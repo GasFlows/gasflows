@@ -24,6 +24,10 @@ departure log rather than a live proximity check. A heatmap above the table plot
 filtered rows currently shown in it — same numbers, same filters, one source of truth instead of
 a separately-computed map. Click a terminal row to see which vessels are there and since when.
 
+A fourth page, **News** (top nav), aggregates LNG shipping news from free public RSS feeds of
+maritime and energy trade publications — see [LNG News Feed](#lng-news-feed) below for the
+curated source list and how articles are filtered to the LNG sector.
+
 ## What's real-time vs. periodic
 
 No free source gives live AIS ship tracking or a live freight rate index (those are
@@ -46,6 +50,7 @@ each panel's actual cadence:
 | LNG carrier positions / laden-ballast-idle | [AISstream.io](https://aisstream.io) (free) | Live, but coastal-only (see below) |
 | Route travel times | Derived from matched AIS arrival/departure events | Builds up over weeks, not instant |
 | Ports page table + congestion heatmap | Derived from the AIS feed above (arrival/departure log) | Live while the backend runs; a lower bound, not a census |
+| LNG shipping news | RSS feeds of trade publications (see below) | Polled every 20 minutes |
 
 The freight index is **not** a market rate forecast — it's a transparent fundamentals model
 (ton-mile export demand vs. the active LNGC fleet + orderbook). See the `methodology` field
@@ -66,10 +71,10 @@ backend/    FastAPI + SQLite. ETL jobs (APScheduler) pull each source and normal
             a common schema; REST endpoints under /api/* serve the frontend. A separate
             long-lived asyncio task (not an APScheduler job - see app/sources/ais.py)
             maintains the AIS websocket connection.
-frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, four routed pages
+frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, five routed pages
             (react-router-dom): "/" the main dashboard, "/map" the trade flow map, "/ports" the
             ports & terminals overview, "/market" gas price benchmarks and listed-company stock
-            data.
+            data, "/news" the LNG shipping news feed.
 ```
 
 ## Running it
@@ -104,6 +109,9 @@ public with no registration.
 
 No key is needed for the company stock/financials panel — it talks to Yahoo Finance directly
 (see `backend/app/sources/stocks.py` for why it bypasses the `yfinance` package).
+
+No key is needed for the news feed either — it's plain public RSS (see
+[LNG News Feed](#lng-news-feed) for the source list).
 
 On first startup the backend also downloads and ingests JODI's full trade-flow dataset and
 seeds the curated terminal/project/company/charter-rate tables — this can take ~20-30 seconds.
@@ -242,6 +250,34 @@ cross-check our numbers and look for better free sources. Findings:
   Pink Sheet monthly Europe/Japan LNG import-price benchmarks, which independently cross-validate
   against each other (World Bank's Henry Hub column and EIA's daily series agree to within a few
   cents) and show economically sensible regional spreads — see the Gas Price Benchmarks panel.
+
+## LNG News Feed
+
+The `/news` page aggregates recent LNG shipping/energy news from a curated list of free public
+RSS feeds — no paid news API (NewsAPI-style aggregators gate meaningful volume behind a paid
+tier). Two kinds of source, both handled in `backend/app/sources/news.py`:
+
+- **Dedicated LNG feeds** — a few publications already publish an LNG-only RSS feed, so their
+  articles are trusted as published, no keyword filtering needed: [LNG Prime](https://lngprime.com/)
+  (LNG-only site), and the LNG-scoped tag/category feeds of [gCaptain](https://gcaptain.com/),
+  [Hellenic Shipping News](https://www.hellenicshippingnews.com/) and
+  [Offshore Energy](https://www.offshore-energy.biz/).
+- **General shipping/energy feeds** — [gCaptain](https://gcaptain.com/), [Splash247](https://splash247.com/),
+  [Hellenic Shipping News](https://www.hellenicshippingnews.com/), [Offshore Energy](https://www.offshore-energy.biz/),
+  [Seatrade Maritime](https://www.seatrade-maritime.com/), [MarineLink](https://www.marinelink.com/)
+  and [Natural Gas Intelligence](https://www.naturalgasintel.com/) cover all cargo types or all
+  of gas (not just LNG shipping), so every entry is checked against `LNG_KEYWORDS` (a word-
+  boundary regex for "LNG", "liquefied natural gas", "liquefaction", "regasification", "FSRU",
+  "Q-Flex", "Q-Max", "methane carrier") and only kept on a title/summary match. This is what
+  "filter for LNG-sector articles" means in practice — these sites publish mostly non-LNG
+  shipping/energy content, so most of what they publish is correctly excluded.
+
+Feeds are polled every 20 minutes; articles are deduplicated by URL (the same story often
+appears in both a publication's general feed and its own LNG tag feed) and pruned after 60 days,
+since a news tab only needs recent items. Some maritime trade titles with real editorial weight
+here (TradeWinds, Lloyd's List, Riviera Maritime Media, The Maritime Executive) don't publish a
+free/working RSS feed as of this writing — checked directly, not assumed — so they aren't
+included; add them if that changes.
 
 ## Known data-quality caveats
 

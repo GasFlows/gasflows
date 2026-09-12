@@ -14,6 +14,7 @@ from app.sources import (
     eia,
     jodi,
     lng_fleet_seed,
+    news,
     projects_seed,
     stocks,
     terminals_seed,
@@ -58,6 +59,17 @@ def _run_gas_benchmarks_job() -> None:
         logger.info("Gas benchmarks: upserted %d Henry Hub days, %d World Bank monthly points", hh, wb)
     except Exception:
         logger.exception("Gas benchmarks job failed")
+    finally:
+        session.close()
+
+
+def _run_news_job() -> None:
+    session = get_session()
+    try:
+        count = news.run_ingest(session)
+        logger.info("News ingest: fetched %d LNG-relevant articles across %d feeds", count, len(news.FEEDS))
+    except Exception:
+        logger.exception("News ingest job failed")
     finally:
         session.close()
 
@@ -139,6 +151,12 @@ def start_scheduler() -> None:
     # and risks tripping Yahoo's rate limiting).
     _scheduler.add_job(_run_stocks_job, "interval", minutes=30, id="stocks_interval")
     _scheduler.add_job(_run_stocks_job, id="stocks_startup")
+
+    # News feeds update continuously through the day; poll every 20 minutes
+    # rather than more often out of courtesy to the free RSS feeds we don't
+    # control the infrastructure for.
+    _scheduler.add_job(_run_news_job, "interval", minutes=20, id="news_interval")
+    _scheduler.add_job(_run_news_job, id="news_startup")
 
     if not _scheduler.running:
         _scheduler.start()

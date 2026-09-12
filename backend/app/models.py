@@ -323,3 +323,21 @@ class PortVisitEvent(Base):
     event_time: Mapped[datetime] = mapped_column(DateTime, index=True)
     vessel_state_at_event: Mapped[str | None] = mapped_column(String(16), nullable=True)  # laden/ballast at the time
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class NewsArticle(Base):
+    """LNG shipping news, pulled from free public RSS feeds of maritime/
+    energy trade publications - see app/sources/news.py for the curated feed
+    list and the keyword filter applied to general shipping feeds (a few
+    sources publish an LNG-only feed already; those are trusted as-is)."""
+
+    __tablename__ = "news_articles"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(512))
+    url: Mapped[str] = mapped_column(String(512), unique=True)
+    source: Mapped[str] = mapped_column(String(64), index=True)
+    summary: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    published_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    matched_keywords: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
