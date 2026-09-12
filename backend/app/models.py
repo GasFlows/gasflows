@@ -62,6 +62,8 @@ class Terminal(Base):
     status: Mapped[str] = mapped_column(String(24), default="operating")
     start_year: Mapped[int | None] = mapped_column(nullable=True)
     operator: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     source: Mapped[str] = mapped_column(String(32), default="GIIGNL")
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
@@ -208,3 +210,91 @@ class FreightIndex(Base):
     fleet_supply_index: Mapped[float] = mapped_column(Float)
     tightness_index: Mapped[float] = mapped_column(Float)
     computed_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class DominantRoute(Base):
+    """Curated major LNG trade lanes for the map's flow-arrow overlay.
+
+    Real-time bilateral vessel-flow volume isn't available for free (see
+    app/sources/ais.py's coverage caveats), so route "dominance" here is a
+    curated figure from public reporting (e.g. IGU's most-frequent-voyage
+    counts) rather than a live-computed flow - refresh manually like the
+    other curated datasets, not on a schedule."""
+
+    __tablename__ = "dominant_routes"
+    __table_args__ = (UniqueConstraint("origin_country", "destination_country", name="uq_route_pair"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    origin_country: Mapped[str] = mapped_column(String(64))
+    origin_lat: Mapped[float] = mapped_column(Float)
+    origin_lon: Mapped[float] = mapped_column(Float)
+    destination_country: Mapped[str] = mapped_column(String(64))
+    destination_lat: Mapped[float] = mapped_column(Float)
+    destination_lon: Mapped[float] = mapped_column(Float)
+    annual_voyages: Mapped[int | None] = mapped_column(nullable=True)  # e.g. IGU's reported voyage counts
+    volume_bcm_per_year: Mapped[float | None] = mapped_column(Float, nullable=True)
+    as_of: Mapped[date] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    source: Mapped[str] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class LngVessel(Base):
+    """Reference list of known LNG carriers (IGU World LNG Report 2026,
+    Appendix 3: Global Active LNG Fleet) - used to identify which AIS
+    contacts are actually LNG carriers, since AIS ship-type codes don't
+    distinguish LNG carriers from other tankers."""
+
+    __tablename__ = "lng_vessels"
+
+    imo: Mapped[str] = mapped_column(String(16), primary_key=True)
+    name: Mapped[str] = mapped_column(String(128), index=True)
+    capacity_cbm: Mapped[int] = mapped_column()
+    vessel_type: Mapped[str] = mapped_column(String(32))  # e.g. "Q-Max", "Q-Flex", "Conventional", "FSRU"
+    propulsion: Mapped[str] = mapped_column(String(24))
+    delivery_year: Mapped[int] = mapped_column()
+    source: Mapped[str] = mapped_column(String(32), default="IGU_2026")
+
+
+class VesselPosition(Base):
+    """Latest known AIS position per LNG carrier - a live snapshot, not a
+    history (see PortVisitEvent for the derived event log used for travel
+    times). Populated only for vessels within free terrestrial AIS coverage
+    (AISstream.io) - open-ocean transits are structurally invisible to any
+    free AIS source; see app/sources/ais.py."""
+
+    __tablename__ = "vessel_positions"
+
+    imo: Mapped[str] = mapped_column(String(16), primary_key=True)
+    mmsi: Mapped[str] = mapped_column(String(16), index=True)
+    name: Mapped[str] = mapped_column(String(128))
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    speed_over_ground_knots: Mapped[float | None] = mapped_column(Float, nullable=True)
+    navigational_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    draught_m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    inferred_state: Mapped[str | None] = mapped_column(String(16), nullable=True)  # "laden" | "ballast" | "idle"
+    destination: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    observed_at: Mapped[datetime] = mapped_column(DateTime)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class PortVisitEvent(Base):
+    """Derived arrival/departure events near a known terminal, built from
+    VesselPosition history - the basis for both the congestion heatmap
+    (recent arrivals/vessels-at-anchor) and route travel times (time
+    between a departure from one terminal and the next arrival at
+    another, for the same vessel)."""
+
+    __tablename__ = "port_visit_events"
+    __table_args__ = (UniqueConstraint("imo", "terminal_name", "event_type", "event_time", name="uq_port_visit"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    imo: Mapped[str] = mapped_column(String(16), index=True)
+    vessel_name: Mapped[str] = mapped_column(String(128))
+    terminal_name: Mapped[str] = mapped_column(String(128))
+    country: Mapped[str] = mapped_column(String(64))
+    event_type: Mapped[str] = mapped_column(String(16))  # "arrival" | "departure"
+    event_time: Mapped[datetime] = mapped_column(DateTime, index=True)
+    vessel_state_at_event: Mapped[str | None] = mapped_column(String(16), nullable=True)  # laden/ballast at the time
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

@@ -10,6 +10,12 @@ opens a timeline chart of that country's history for the metric shown, with a fi
 shorten or extend the displayed time range. Vessel value bars are clickable too — each opens
 the individual vessels/assessments behind that segment's average.
 
+A second page, **Trade Flow Map** (top nav), shows dominant LNG trade routes as arrows on a
+world map, live LNG carrier positions and laden/ballast/idle status from free AIS data, a
+port-congestion heatmap, and observed route travel times — see
+[Trade Flow Map & AIS tracking](#trade-flow-map--ais-tracking) below for what's real-time here
+and what structurally can't be for free.
+
 ## What's real-time vs. periodic
 
 No free source gives live AIS ship tracking or a live freight rate index (those are
@@ -26,6 +32,10 @@ each panel's actual cadence:
 | Listed company quotes & metrics | Yahoo Finance (free, unofficial) | ~15-20min delayed, refreshed every 30min |
 | LNGC time charter fixtures | Curated from trade press / earnings | Point-in-time sample, irregularly updated |
 | LNGC newbuild / secondhand values | Curated from trade press / earnings | Point-in-time sample, irregularly updated |
+| Dominant trade route arrows | 2 cited to IGU voyage counts; rest estimated | Annual snapshot |
+| LNG carrier positions / laden-ballast-idle | [AISstream.io](https://aisstream.io) (free) | Live, but coastal-only (see below) |
+| Port congestion heatmap | Derived from the AIS feed above | Live, coastal terminals only |
+| Route travel times | Derived from matched AIS arrival/departure events | Builds up over weeks, not instant |
 
 The freight index is **not** a market rate forecast — it's a transparent fundamentals model
 (ton-mile export demand vs. the active LNGC fleet + orderbook). See the `methodology` field
@@ -43,8 +53,11 @@ fixture's source).
 
 ```
 backend/    FastAPI + SQLite. ETL jobs (APScheduler) pull each source and normalize it into
-            a common schema; REST endpoints under /api/* serve the frontend.
-frontend/   Vite + React + Tailwind + Recharts dashboard, single page.
+            a common schema; REST endpoints under /api/* serve the frontend. A separate
+            long-lived asyncio task (not an APScheduler job - see app/sources/ais.py)
+            maintains the AIS websocket connection.
+frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, two routed pages
+            (react-router-dom): "/" the main dashboard, "/map" the trade flow map.
 ```
 
 ## Running it
@@ -64,6 +77,9 @@ Free API keys (both take a couple of minutes to register):
 
 - `GIE_API_KEY` — register at [alsi.gie.eu/account](https://alsi.gie.eu/account). Without it,
   the EU storage panel stays empty (everything else still works).
+- `AIS_API_KEY` — register at [aisstream.io/authenticate](https://aisstream.io/authenticate)
+  (GitHub or email login, no payment info, no paid tier exists). Without it, the trade flow
+  map page still shows the curated route arrows but no live vessels/congestion/travel times.
 - `EIA_API_KEY` / `COMTRADE_API_KEY` — reserved for future US-specific and bilateral-flow
   detail; not required by the current endpoints.
 
@@ -122,6 +138,39 @@ pricing — confirmed via research, not a search gap, since all such vessels rem
 QatarEnergy-controlled and the newbuild program has moved on to the 271k cbm QC-Max standard.
 Mid-scale (~40-100k cbm) is a genuine gap in public reporting — no price of any kind has
 surfaced for it anywhere.
+
+## Trade Flow Map & AIS tracking
+
+The map page (`/map`) has four panels, each with a genuinely different relationship to
+"real-time":
+
+- **Trade flow arrows** — curated, not live. Two routes (Australia→Japan, US→Netherlands) cite
+  IGU's actual 2025 most-frequent-voyage counts; the rest are estimated from known export
+  capacity and publicly-known buyer relationships, clearly marked as such in each route's note
+  (see `backend/app/sources/dominant_routes_seed.py`). Real bilateral trade-flow data (UN
+  Comtrade) isn't integrated yet.
+- **Vessel positions / laden-ballast-idle** — genuinely live, via a persistent websocket
+  connection to AISstream.io (see `backend/app/sources/ais.py`), but with a structural
+  limitation that no free source escapes: AISstream aggregates *terrestrial* AIS receivers
+  (~40nm/75km range from shore). A vessel mid-Pacific or mid-Atlantic is invisible to it -
+  global real-time satellite AIS coverage (Spire, exactEarth, ORBCOMM) is paid-only, full stop.
+  What you see here is a partial, coastal-biased sample: vessels near a port, strait, or
+  coastline. AIS also has no ship-type code specific to "LNG carrier" (tanker hazard categories
+  don't distinguish LNG from oil/chemical tankers), so contacts are matched by name against
+  `backend/app/data/lng_fleet.json` (~800 vessels, parsed from IGU's fleet appendix) - a
+  same-name coincidence with an unrelated vessel is a real, observed failure mode; when AIS
+  does broadcast an IMO number (often it doesn't), a mismatch against the fleet list's IMO gets
+  the match rejected. Laden/ballast is a best-effort heuristic off a single draught threshold,
+  not authoritative - AIS's draught field is meant to be updated by the crew per voyage but
+  often isn't.
+- **Port congestion heatmap** — the strongest AIS use case here, precisely because terminals
+  are coastal and well within free AIS range, unlike open-ocean transit. Shows vessels
+  currently at anchor/moored within ~30km of a tracked terminal.
+- **Route travel times** — computed from real matched AIS departure/arrival events for the
+  same vessel (not a distance/speed model), but this needs the ingestion pipeline to have
+  actually seen a vessel leave one tracked terminal and later arrive at another - for a
+  multi-week LNG voyage, expect this panel to stay empty for a while after first deploying,
+  then fill in gradually. That's expected, not a bug.
 
 ## Known data-quality caveats
 

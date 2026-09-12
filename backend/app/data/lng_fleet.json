@@ -1,0 +1,7193 @@
+[
+  {
+    "imo": "9443401",
+    "name": "Aamira",
+    "raw_identity": "Aamira Nakilat HD Hyundai",
+    "capacity_cbm": 266000,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9501186",
+    "name": "Adam LNG",
+    "raw_identity": "Adam LNG Asyad Shipping HD Hyundai",
+    "capacity_cbm": 162000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9879698",
+    "name": "Adamastos",
+    "raw_identity": "Adamastos Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9831220",
+    "name": "Adriano",
+    "raw_identity": "Adriano Knutsen Knutsen OAS HD Hyundai",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9958286",
+    "name": "Aktoras",
+    "raw_identity": "Aktoras Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9338266",
+    "name": "Al Aamriya",
+    "raw_identity": "Al Aamriya NYK Line, K Line, Hanwha Ocean",
+    "capacity_cbm": 216200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9325697",
+    "name": "Al Areesh",
+    "raw_identity": "Al Areesh Seapeak Hanwha Ocean",
+    "capacity_cbm": 151700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9431147",
+    "name": "Al Bahiya",
+    "raw_identity": "Al Bahiya Nakilat Hanwha Ocean",
+    "capacity_cbm": 210100,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9132741",
+    "name": "Al Bidda",
+    "raw_identity": "Al Bidda J4 Consortium Kawasaki",
+    "capacity_cbm": 137300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1999
+  },
+  {
+    "imo": "9325702",
+    "name": "Al Daayen",
+    "raw_identity": "Al Daayen Seapeak Hanwha Ocean",
+    "capacity_cbm": 151700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9443683",
+    "name": "Al Dafna",
+    "raw_identity": "Al Dafna Nakilat Samsung",
+    "capacity_cbm": 266400,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9307176",
+    "name": "Al Deebel",
+    "raw_identity": "Al Deebel MOL, NYK Line, Samsung",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9337705",
+    "name": "Al Gattara",
+    "raw_identity": "Al Gattara Nakilat, Asyad HD Hyundai",
+    "capacity_cbm": 216200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9337987",
+    "name": "Al Ghariya",
+    "raw_identity": "Al Ghariya Commerz Real, Hanwha Ocean",
+    "capacity_cbm": 210200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9337717",
+    "name": "Al Gharrafa",
+    "raw_identity": "Al Gharrafa Nakilat, Asyad HD Hyundai",
+    "capacity_cbm": 216200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9397286",
+    "name": "Al Ghashamiya",
+    "raw_identity": "Al Ghashamiya Nakilat Samsung",
+    "capacity_cbm": 217600,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9372743",
+    "name": "Al Ghuwairiya",
+    "raw_identity": "Al Ghuwairiya Nakilat Hanwha Ocean",
+    "capacity_cbm": 263300,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9337743",
+    "name": "Al Hamla",
+    "raw_identity": "Al Hamla Nakilat, Asyad Samsung",
+    "capacity_cbm": 216200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9074640",
+    "name": "Al Hamra National",
+    "raw_identity": "Al Hamra National Gas Kvaerner Masa",
+    "capacity_cbm": 135000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1997
+  },
+  {
+    "imo": "9360879",
+    "name": "Al Huwaila",
+    "raw_identity": "Al Huwaila Nakilat, Seapeak Samsung",
+    "capacity_cbm": 217000,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9132791",
+    "name": "Al Jasra",
+    "raw_identity": "Al Jasra J4 Consortium Mitsubishi",
+    "capacity_cbm": 137200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2000
+  },
+  {
+    "imo": "9324435",
+    "name": "Al Jassasiya",
+    "raw_identity": "Al Jassasiya Maran Gas Maritime, Hanwha Ocean",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9431123",
+    "name": "Al Karaana",
+    "raw_identity": "Al Karaana Nakilat Hanwha Ocean",
+    "capacity_cbm": 210100,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9397327",
+    "name": "Al Kharaitiyat",
+    "raw_identity": "Al Kharaitiyat Nakilat HD Hyundai",
+    "capacity_cbm": 216300,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9360881",
+    "name": "Al Kharsaah",
+    "raw_identity": "Al Kharsaah Nakilat, Seapeak Samsung",
+    "capacity_cbm": 217000,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9431111",
+    "name": "Al Khattiya",
+    "raw_identity": "Al Khattiya Nakilat Hanwha Ocean",
+    "capacity_cbm": 210200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9085613",
+    "name": "Al Khor",
+    "raw_identity": "Al Khor J4 Consortium Mitsubishi",
+    "capacity_cbm": 137400,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1996
+  },
+  {
+    "imo": "9360908",
+    "name": "Al Khuwair",
+    "raw_identity": "Al Khuwair Nakilat, Seapeak Samsung",
+    "capacity_cbm": 217000,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9397315",
+    "name": "Al Mafyar",
+    "raw_identity": "Al Mafyar Nakilat Samsung",
+    "capacity_cbm": 266400,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9325685",
+    "name": "Al Marrouna",
+    "raw_identity": "Al Marrouna Nakilat, Seapeak Hanwha Ocean",
+    "capacity_cbm": 152600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9397298",
+    "name": "Al Mayeda",
+    "raw_identity": "Al Mayeda Nakilat Samsung",
+    "capacity_cbm": 266000,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9431135",
+    "name": "Al Nuaman",
+    "raw_identity": "Al Nuaman Nakilat Hanwha Ocean",
+    "capacity_cbm": 210100,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9360790",
+    "name": "Al Oraiq",
+    "raw_identity": "Al Oraiq NYK Line, K Line, Hanwha Ocean",
+    "capacity_cbm": 210200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9976812",
+    "name": "Al Qaiyyah",
+    "raw_identity": "Al Qaiyyah K3 Consortium Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9086734",
+    "name": "Al Rayyan",
+    "raw_identity": "Al Rayyan J4 Consortium Kawasaki",
+    "capacity_cbm": 137400,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1997
+  },
+  {
+    "imo": "9397339",
+    "name": "Al Rekayyat",
+    "raw_identity": "Al Rekayyat Nakilat HD Hyundai",
+    "capacity_cbm": 216300,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9337951",
+    "name": "Al Ruwais",
+    "raw_identity": "Al Ruwais Commerz Real, Hanwha Ocean",
+    "capacity_cbm": 210200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9397341",
+    "name": "Al Sadd",
+    "raw_identity": "Al Sadd Nakilat Hanwha Ocean",
+    "capacity_cbm": 210200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9606950",
+    "name": "Asia Energy",
+    "raw_identity": "Asia Energy Chevron Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9337963",
+    "name": "Al Safliya",
+    "raw_identity": "Al Safliya Commerz Real, Hanwha Ocean",
+    "capacity_cbm": 210200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9610767",
+    "name": "Asia Excellence",
+    "raw_identity": "Asia Excellence Chevron Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9680188",
+    "name": "Asia Integrity",
+    "raw_identity": "Asia Integrity Chevron Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9360855",
+    "name": "Al Sahla",
+    "raw_identity": "Al Sahla NYK Line, K Line, HD Hyundai",
+    "capacity_cbm": 216200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9680190",
+    "name": "Asia Venture",
+    "raw_identity": "Asia Venture Chevron Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9606948",
+    "name": "Asia Vision",
+    "raw_identity": "Asia Vision Chevron Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9388821",
+    "name": "Al Samriya",
+    "raw_identity": "Al Samriya Nakilat Hanwha Ocean",
+    "capacity_cbm": 263300,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9884021",
+    "name": "Asklipios",
+    "raw_identity": "Asklipios Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9360893",
+    "name": "Al Shamal",
+    "raw_identity": "Al Shamal Nakilat, Seapeak Samsung",
+    "capacity_cbm": 217000,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9957725",
+    "name": "Assos (ex-3341)",
+    "raw_identity": "Assos (ex-3341) Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9360831",
+    "name": "Al Sheehaniya",
+    "raw_identity": "Al Sheehaniya Nakilat Hanwha Ocean",
+    "capacity_cbm": 210200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9892298",
+    "name": "Asterix I",
+    "raw_identity": "Asterix I Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9965423",
+    "name": "Al Shelila (ex- ADNOC L&S",
+    "raw_identity": "Al Shelila (ex- ADNOC L&S Jiangnan",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9972672",
+    "name": "Athos LNG (ex-",
+    "raw_identity": "Athos LNG (ex- TMS Cardiff Gas Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9298399",
+    "name": "Al Thakhira",
+    "raw_identity": "Al Thakhira K Line, Qatar Shpg. Samsung",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9862920",
+    "name": "Attalos",
+    "raw_identity": "Attalos Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9360843",
+    "name": "Al Thumama",
+    "raw_identity": "Al Thumama NYK Line, K Line, HD Hyundai",
+    "capacity_cbm": 216200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9943853",
+    "name": "Axios II",
+    "raw_identity": "Axios II Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9401295",
+    "name": "Barcelona",
+    "raw_identity": "Barcelona Knutsen OAS Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9360867",
+    "name": "Al Utouriya",
+    "raw_identity": "Al Utouriya NYK Line, K Line, HD Hyundai",
+    "capacity_cbm": 215000,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9713105",
+    "name": "Bauhinia Spirit",
+    "raw_identity": "Bauhinia Spirit MOL Hanwha Ocean",
+    "capacity_cbm": 263000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9613159",
+    "name": "Beidou Star",
+    "raw_identity": "Beidou Star MOL, China LNG Hudong-",
+    "capacity_cbm": 171800,
+    "vessel_type": "Conventional",
+    "propulsion": "SSD",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9085625",
+    "name": "Al Wajbah",
+    "raw_identity": "Al Wajbah J4 Consortium Mitsubishi",
+    "capacity_cbm": 137300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1997
+  },
+  {
+    "imo": "9256597",
+    "name": "Berge Arzew",
+    "raw_identity": "Berge Arzew BW Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9086746",
+    "name": "Al Wakrah",
+    "raw_identity": "Al Wakrah J4 Consortium Kawasaki",
+    "capacity_cbm": 137600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1998
+  },
+  {
+    "imo": "9236432",
+    "name": "Bilbao",
+    "raw_identity": "Bilbao Knutsen Knutsen OAS IZAR",
+    "capacity_cbm": 138000,
+    "vessel_type": "FSU",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9085649",
+    "name": "Al Zubarah",
+    "raw_identity": "Al Zubarah J4 Consortium Mitsui",
+    "capacity_cbm": 137600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1996
+  },
+  {
+    "imo": "9691137",
+    "name": "Bishu Maru",
+    "raw_identity": "Bishu Maru Trans Pacific Kawasaki",
+    "capacity_cbm": 164700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9390185",
+    "name": "Alexandroupolis",
+    "raw_identity": "Alexandroupolis GasLog Hanjin H.I.",
+    "capacity_cbm": 153000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9904194",
+    "name": "Alicante",
+    "raw_identity": "Alicante Knutsen Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9845788",
+    "name": "Bonito LNG",
+    "raw_identity": "Bonito LNG TMS Cardiff Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9343106",
+    "name": "LNGT",
+    "raw_identity": "LNGT Karadeniz Karadeniz Mitsubishi",
+    "capacity_cbm": 147798,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9768394",
+    "name": "Boris Davydov",
+    "raw_identity": "Boris Davydov Sovcomflot Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9768368",
+    "name": "Boris Vilkitsky",
+    "raw_identity": "Boris Vilkitsky Sovcomflot Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9682552",
+    "name": "Amadi Brunei",
+    "raw_identity": "Amadi Brunei Gas Carriers HD Hyundai",
+    "capacity_cbm": 154800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9766542",
+    "name": "British Achiever",
+    "raw_identity": "British Achiever BP Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9496317",
+    "name": "Amali Brunei",
+    "raw_identity": "Amali Brunei Gas Carriers Hanwha Ocean",
+    "capacity_cbm": 147000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "9766554",
+    "name": "British",
+    "raw_identity": "British BP Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9661869",
+    "name": "Amani Brunei",
+    "raw_identity": "Amani Brunei Gas Carriers HD Hyundai",
+    "capacity_cbm": 154800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9845776",
+    "name": "Amberjack LNG",
+    "raw_identity": "Amberjack LNG TMS Cardiff Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9766566",
+    "name": "British Listener",
+    "raw_identity": "British Listener BP Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9943841",
+    "name": "Amore Mio I",
+    "raw_identity": "Amore Mio I Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9766578",
+    "name": "British Mentor",
+    "raw_identity": "British Mentor BP Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9317999",
+    "name": "Amur River CDB Leasing HD",
+    "raw_identity": "Amur River CDB Leasing HD Hyundai",
+    "capacity_cbm": 149700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9766530",
+    "name": "British Partner",
+    "raw_identity": "British Partner BP Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9957737",
+    "name": "Apostolos (ex-",
+    "raw_identity": "Apostolos (ex- Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9766580",
+    "name": "British Sponsor",
+    "raw_identity": "British Sponsor BP Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9085651",
+    "name": "Broog",
+    "raw_identity": "Broog J4 Consortium Mitsui",
+    "capacity_cbm": 137500,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1998
+  },
+  {
+    "imo": "9645970",
+    "name": "Arctic Aurora CDB Leasing HD",
+    "raw_identity": "Arctic Aurora CDB Leasing HD Hyundai",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9976824",
+    "name": "Bu Fintas",
+    "raw_identity": "Bu Fintas K3 Consortium Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9276389",
+    "name": "Arctic Discoverer",
+    "raw_identity": "Arctic Discoverer K Line, Equinor, Mitsui",
+    "capacity_cbm": 142600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9388833",
+    "name": "Bu Samra",
+    "raw_identity": "Bu Samra Nakilat Samsung",
+    "capacity_cbm": 266000,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9284192",
+    "name": "Arctic Lady",
+    "raw_identity": "Arctic Lady Hoegh Mitsubishi",
+    "capacity_cbm": 148000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9796793",
+    "name": "Bushu Maru",
+    "raw_identity": "Bushu Maru NYK Line, JERA Mitsubishi",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "STaGE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9271248",
+    "name": "Arctic Princess",
+    "raw_identity": "Arctic Princess Hoegh, MOL, Equinor Mitsubishi",
+    "capacity_cbm": 148000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9368302",
+    "name": "BW",
+    "raw_identity": "BW Batangas BW Hanwha Ocean",
+    "capacity_cbm": 162400,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9275335",
+    "name": "Arctic Voyager",
+    "raw_identity": "Arctic Voyager K Line, Equinor, Kawasaki",
+    "capacity_cbm": 142800,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9230062",
+    "name": "BW",
+    "raw_identity": "BW Boston BW, Total Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9368314",
+    "name": "BW",
+    "raw_identity": "BW Brussels BW Hanwha Ocean",
+    "capacity_cbm": 162500,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9862918",
+    "name": "Aristarchos",
+    "raw_identity": "Aristarchos Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9896933",
+    "name": "BW",
+    "raw_identity": "BW Cassia BW Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9862906",
+    "name": "Aristidis I",
+    "raw_identity": "Aristidis I Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9413327",
+    "name": "BW",
+    "raw_identity": "BW Clear Sky BW Hanwha Ocean",
+    "capacity_cbm": 173000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "9862891",
+    "name": "Aristos I",
+    "raw_identity": "Aristos I Capital Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9383900",
+    "name": "BW",
+    "raw_identity": "BW ENN Crystal BW Hanwha Ocean",
+    "capacity_cbm": 173000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "9496305",
+    "name": "Arkat Brunei",
+    "raw_identity": "Arkat Brunei Gas Carriers Hanwha Ocean",
+    "capacity_cbm": 147000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "8125868",
+    "name": "Armada",
+    "raw_identity": "Armada LNG Bumi Armada Mitsui",
+    "capacity_cbm": 127209,
+    "vessel_type": "FSU",
+    "propulsion": "Steam",
+    "delivery_year": 1985
+  },
+  {
+    "imo": "9896921",
+    "name": "BW",
+    "raw_identity": "BW ENN Snow BW Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9319404",
+    "name": "Arrow Spirit",
+    "raw_identity": "Arrow Spirit Jovo Group Imabari",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9873852",
+    "name": "BW",
+    "raw_identity": "BW Helios BW Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9377547",
+    "name": "Aseem",
+    "raw_identity": "Aseem MOL, NYK Line, K Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9724946",
+    "name": "BW",
+    "raw_identity": "BW Integrity BW, MOL Samsung",
+    "capacity_cbm": 173400,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9873840",
+    "name": "BW",
+    "raw_identity": "BW Lesmes BW Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9758076",
+    "name": "BW",
+    "raw_identity": "BW Lilac BW Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9610779",
+    "name": "Asia Endeavour",
+    "raw_identity": "Asia Endeavour Chevron Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9792591",
+    "name": "BW",
+    "raw_identity": "BW Magna BW Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9324344",
+    "name": "Cheikh",
+    "raw_identity": "Cheikh HYPROC, Sonatrach, Universal",
+    "capacity_cbm": 75500,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9850666",
+    "name": "BW",
+    "raw_identity": "BW Magnolia BW Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9324332",
+    "name": "Cheikh El",
+    "raw_identity": "Cheikh El HYPROC, Sonatrach, Universal",
+    "capacity_cbm": 75500,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9792606",
+    "name": "BW",
+    "raw_identity": "BW Pavilion BW, Pavilion LNG Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9737187",
+    "name": "Christophe",
+    "raw_identity": "Christophe Sovcomflot Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9850678",
+    "name": "Bw Pavilion",
+    "raw_identity": "Bw Pavilion BW Hanwha Ocean",
+    "capacity_cbm": 170800,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9886732",
+    "name": "Clean Cajun",
+    "raw_identity": "Clean Cajun Dynagas HD Hyundai",
+    "capacity_cbm": 200000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9640645",
+    "name": "BW",
+    "raw_identity": "BW Pavilion BW, Pavilion LNG HD Hyundai",
+    "capacity_cbm": 162000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9886744",
+    "name": "Clean Copano",
+    "raw_identity": "Clean Copano Dynagas HD Hyundai",
+    "capacity_cbm": 200000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9640437",
+    "name": "BW",
+    "raw_identity": "BW Pavilion BW, Pavilion LNG HD Hyundai",
+    "capacity_cbm": 162000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9943487",
+    "name": "Clean Destiny",
+    "raw_identity": "Clean Destiny Dynagas HD Hyundai",
+    "capacity_cbm": 200000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9323687",
+    "name": "Clean Energy CDB Leasing HD",
+    "raw_identity": "Clean Energy CDB Leasing HD Hyundai",
+    "capacity_cbm": 149700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9684495",
+    "name": "BW",
+    "raw_identity": "BW Singapore Snam Samsung",
+    "capacity_cbm": 170200,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9943504",
+    "name": "Clean Future",
+    "raw_identity": "Clean Future Dynagas HD Hyundai",
+    "capacity_cbm": 200000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9236626",
+    "name": "BW",
+    "raw_identity": "BW Tatiana BW, Invenenergy Mitsubishi",
+    "capacity_cbm": 136600,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2002
+  },
+  {
+    "imo": "9655444",
+    "name": "Clean Horizon",
+    "raw_identity": "Clean Horizon Dynagas HD Hyundai",
+    "capacity_cbm": 162000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9758064",
+    "name": "BW",
+    "raw_identity": "BW Tulip BW Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9637492",
+    "name": "Clean",
+    "raw_identity": "Clean Ocean Dynagas HD Hyundai",
+    "capacity_cbm": 162000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9246578",
+    "name": "Cadiz",
+    "raw_identity": "Cadiz Knutsen Knutsen OAS IZAR",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9637507",
+    "name": "Clean Planet",
+    "raw_identity": "Clean Planet Dynagas HD Hyundai",
+    "capacity_cbm": 162000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9390680",
+    "name": "Cape Ann",
+    "raw_identity": "Cape Ann Hoegh, MOL, TLTC Samsung",
+    "capacity_cbm": 145000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9943475",
+    "name": "Clean Resolution",
+    "raw_identity": "Clean Resolution Dynagas HD Hyundai",
+    "capacity_cbm": 200000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9742819",
+    "name": "Castillo De Elcano Imabari",
+    "raw_identity": "Castillo De Elcano Imabari",
+    "capacity_cbm": 178800,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9655456",
+    "name": "Clean Vision",
+    "raw_identity": "Clean Vision Dynagas HD Hyundai",
+    "capacity_cbm": 162000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9943499",
+    "name": "Clean Vitality",
+    "raw_identity": "Clean Vitality Dynagas HD Hyundai",
+    "capacity_cbm": 200000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9742807",
+    "name": "Castillo De Elcano Imabari",
+    "raw_identity": "Castillo De Elcano Imabari",
+    "capacity_cbm": 178800,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9869306",
+    "name": "Cobia LNG",
+    "raw_identity": "Cobia LNG TMS Cardiff Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9433717",
+    "name": "Castillo De Elcano",
+    "raw_identity": "Castillo De Elcano STX",
+    "capacity_cbm": 173600,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9307205",
+    "name": "LNG Soars",
+    "raw_identity": "LNG Soars TMS Cardiff Gas Samsung",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9236418",
+    "name": "Castillo De Elcano",
+    "raw_identity": "Castillo De Elcano IZAR",
+    "capacity_cbm": 138200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9861031",
+    "name": "Cool Discoverer Thenamaris HD",
+    "raw_identity": "Cool Discoverer Thenamaris HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9864796",
+    "name": "Celsius",
+    "raw_identity": "Celsius Canberra Celsius Shipping Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9640023",
+    "name": "Cool Explorer Thenamaris",
+    "raw_identity": "Cool Explorer Thenamaris Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9878723",
+    "name": "Celsius",
+    "raw_identity": "Celsius Carolina Celsius Shipping, Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9869265",
+    "name": "Cool Racer Thenamaris HD",
+    "raw_identity": "Cool Racer Thenamaris HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9333606",
+    "name": "Cool Ranger",
+    "raw_identity": "Cool Ranger BP HD Hyundai",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9878711",
+    "name": "Celsius",
+    "raw_identity": "Celsius Charlotte Celsius Shipping Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9333591",
+    "name": "Cool Rider",
+    "raw_identity": "Cool Rider BP HD Hyundai",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9864784",
+    "name": "Celsius",
+    "raw_identity": "Celsius Celsius Shipping, Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9333618",
+    "name": "Cool Rover",
+    "raw_identity": "Cool Rover BP HD Hyundai",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9636797",
+    "name": "Cool Runner Thenamaris",
+    "raw_identity": "Cool Runner Thenamaris Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9946829",
+    "name": "Celsius",
+    "raw_identity": "Celsius Celsius Shipping Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9636785",
+    "name": "Cool Voyager Thenamaris",
+    "raw_identity": "Cool Voyager Thenamaris Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9693719",
+    "name": "Coral Encanto",
+    "raw_identity": "Coral Encanto Anthony Veder Ningbo Xinle",
+    "capacity_cbm": 30000,
+    "vessel_type": "Small-scale",
+    "propulsion": "DFDE",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9945435",
+    "name": "Celsius",
+    "raw_identity": "Celsius Geneva Celsius Shipping Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9945447",
+    "name": "Celsius",
+    "raw_identity": "Celsius Giza Celsius Shipping Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9955521",
+    "name": "Coral",
+    "raw_identity": "Coral Anthony Veder HD Hyundai",
+    "capacity_cbm": 30000,
+    "vessel_type": "Small-scale",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9945459",
+    "name": "Celsius",
+    "raw_identity": "Celsius Glarus Celsius Shipping Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9948736",
+    "name": "Celsius",
+    "raw_identity": "Celsius Granada Celsius Shipping Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9919890",
+    "name": "Coral Nordic",
+    "raw_identity": "Coral Nordic Anthony Veder Jiangnan",
+    "capacity_cbm": 30000,
+    "vessel_type": "Small-scale",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9636711",
+    "name": "Corcovado LNG",
+    "raw_identity": "Corcovado LNG TMS Cardiff Gas Hanwha Ocean",
+    "capacity_cbm": 160100,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9948724",
+    "name": "Celsius",
+    "raw_identity": "Celsius Celsius Shipping Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9491812",
+    "name": "Cubal",
+    "raw_identity": "Cubal Mitsui, NYK Line, Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2012
+  },
+  {
+    "imo": "9672844",
+    "name": "Cesi Beihai",
+    "raw_identity": "Cesi Beihai China Shipping Hudong-",
+    "capacity_cbm": 174100,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9376294",
+    "name": "Cygnus Passage TEPCO,",
+    "raw_identity": "Cygnus Passage TEPCO, NYK Line, Mitsubishi",
+    "capacity_cbm": 147000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9672820",
+    "name": "Cesi Gladstone Chuo Kaiun/Shinwa Hudong-",
+    "raw_identity": "Cesi Gladstone Chuo Kaiun/Shinwa Hudong-",
+    "capacity_cbm": 174100,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9308481",
+    "name": "Dapeng Moon",
+    "raw_identity": "Dapeng Moon China LNG Ship Hudong-",
+    "capacity_cbm": 147200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9672818",
+    "name": "Cesi",
+    "raw_identity": "Cesi China Shipping Hudong-",
+    "capacity_cbm": 174100,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9937907",
+    "name": "Dapeng Princess Shenzhen",
+    "raw_identity": "Dapeng Princess Shenzhen Gas Hudong-",
+    "capacity_cbm": 80000,
+    "vessel_type": "Mid-scale",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9672832",
+    "name": "Cesi Qingdao",
+    "raw_identity": "Cesi Qingdao China Shipping Hudong-",
+    "capacity_cbm": 174100,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9369473",
+    "name": "Dapeng Star",
+    "raw_identity": "Dapeng Star China LNG Ship Hudong-",
+    "capacity_cbm": 147600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9694749",
+    "name": "Cesi Tianjin",
+    "raw_identity": "Cesi Tianjin China Shipping Hudong-",
+    "capacity_cbm": 174100,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9308479",
+    "name": "Dapeng Sun",
+    "raw_identity": "Dapeng Sun China LNG Ship Hudong-",
+    "capacity_cbm": 147200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9694751",
+    "name": "Cesi Wenzhou",
+    "raw_identity": "Cesi Wenzhou China Shipping Hudong-",
+    "capacity_cbm": 174100,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9874454",
+    "name": "Diamond",
+    "raw_identity": "Diamond Gas MISC, Mitsubishi, HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9862487",
+    "name": "Diamond",
+    "raw_identity": "Diamond Gas NYK Line HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9948695",
+    "name": "Energy Alpha",
+    "raw_identity": "Energy Alpha Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9779226",
+    "name": "Diamond",
+    "raw_identity": "Diamond Gas NYK Line Mitsubishi",
+    "capacity_cbm": 165000,
+    "vessel_type": "Conventional",
+    "propulsion": "STaGE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9540089",
+    "name": "Energy Fidelity Alpha",
+    "raw_identity": "Energy Fidelity Alpha Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9779238",
+    "name": "Diamond",
+    "raw_identity": "Diamond Gas NYK Line Mitsubishi",
+    "capacity_cbm": 165000,
+    "vessel_type": "Conventional",
+    "propulsion": "STaGE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9948700",
+    "name": "Energy Fortitude Alpha",
+    "raw_identity": "Energy Fortitude Alpha Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9810020",
+    "name": "Diamond",
+    "raw_identity": "Diamond Gas NYK Line Mitsubishi",
+    "capacity_cbm": 165000,
+    "vessel_type": "Conventional",
+    "propulsion": "STaGE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9245720",
+    "name": "Arunika Jaya Tokyo",
+    "raw_identity": "Arunika Jaya Tokyo Gas Kawasaki",
+    "capacity_cbm": 147000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9874466",
+    "name": "Diamond",
+    "raw_identity": "Diamond Gas MISC, Mitsubishi, HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9250713",
+    "name": "Disha",
+    "raw_identity": "Disha MOL, NYK Line, K Hanwha Ocean",
+    "capacity_cbm": 138100,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9483877",
+    "name": "Energy Horizon",
+    "raw_identity": "Energy Horizon NYK Line, TLTC Kawasaki",
+    "capacity_cbm": 177000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "9085637",
+    "name": "Doha",
+    "raw_identity": "Doha J4 Consortium Mitsubishi",
+    "capacity_cbm": 137300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1999
+  },
+  {
+    "imo": "9863182",
+    "name": "Dorado LNG",
+    "raw_identity": "Dorado LNG TMS Cardiff Gas Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9859739",
+    "name": "Energy Integrity Alpha",
+    "raw_identity": "Energy Integrity Alpha Gas Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9337975",
+    "name": "Duhail",
+    "raw_identity": "Duhail Commerz Real, Hanwha Ocean",
+    "capacity_cbm": 210200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9881201",
+    "name": "Energy Alpha",
+    "raw_identity": "Energy Alpha Gas Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9216298",
+    "name": "Arctic Vostok Nur Global Shipping HD",
+    "raw_identity": "Arctic Vostok Nur Global Shipping HD Hyundai",
+    "capacity_cbm": 137000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2002
+  },
+  {
+    "imo": "9750696",
+    "name": "Eduard Toll",
+    "raw_identity": "Eduard Toll Seapeak Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9334076",
+    "name": "Ejnan",
+    "raw_identity": "Ejnan K Line, MOL, NYK Samsung",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9355264",
+    "name": "Energy",
+    "raw_identity": "Energy MOL, Tokyo Gas Kawasaki",
+    "capacity_cbm": 147000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "8706155",
+    "name": "Ekaputra 1 P.T. Humpuss",
+    "raw_identity": "Ekaputra 1 P.T. Humpuss Trans Mitsubishi",
+    "capacity_cbm": 137000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1990
+  },
+  {
+    "imo": "9854612",
+    "name": "Energy",
+    "raw_identity": "Energy Pacific Alpha Gas Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9884473",
+    "name": "Elisa Aquila",
+    "raw_identity": "Elisa Aquila NYK Line HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9274226",
+    "name": "Energy Progress",
+    "raw_identity": "Energy Progress MOL Kawasaki",
+    "capacity_cbm": 147000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9980540",
+    "name": "Elisa Ardea",
+    "raw_identity": "Elisa Ardea NYK Line HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9269207",
+    "name": "Energy Spirit",
+    "raw_identity": "Energy Spirit Jovo Group Chantiers de",
+    "capacity_cbm": 74500,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9852975",
+    "name": "Elisa Larus GazOcean HD",
+    "raw_identity": "Elisa Larus GazOcean HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9958640",
+    "name": "Emei Cosco Shipping Hudong-",
+    "raw_identity": "Emei Cosco Shipping Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9749609",
+    "name": "Enshu Maru",
+    "raw_identity": "Enshu Maru K Line Kawasaki",
+    "capacity_cbm": 164700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9626027",
+    "name": "Energos",
+    "raw_identity": "Energos Celsius Energos Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9859820",
+    "name": "Ertugrul Gazi Turkish Petroleum HD",
+    "raw_identity": "Ertugrul Gazi Turkish Petroleum HD Hyundai",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9624940",
+    "name": "Energos Eskimo Energos",
+    "raw_identity": "Energos Eskimo Energos Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9861811",
+    "name": "Energos Force Energos Hudong-",
+    "raw_identity": "Energos Force Energos Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9666560",
+    "name": "Esshu Maru",
+    "raw_identity": "Esshu Maru MOL, Tokyo Gas Mitsubishi",
+    "capacity_cbm": 153000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9236614",
+    "name": "Etyfa Natural",
+    "raw_identity": "Etyfa Natural Gas Mitsubishi",
+    "capacity_cbm": 135000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2002
+  },
+  {
+    "imo": "7361922",
+    "name": "Energos Freeze Energos HDW",
+    "raw_identity": "Energos Freeze Energos HDW",
+    "capacity_cbm": 125000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 1977
+  },
+  {
+    "imo": "9303560",
+    "name": "Energos Grand Energos",
+    "raw_identity": "Energos Grand Energos Hanwha Ocean",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9230050",
+    "name": "Excalibur Exmar",
+    "raw_identity": "Excalibur Exmar Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "FSU",
+    "propulsion": "Steam",
+    "delivery_year": 2002
+  },
+  {
+    "imo": "9633991",
+    "name": "Energos Igloo Energos",
+    "raw_identity": "Energos Igloo Energos Samsung",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9820843",
+    "name": "Excelerate",
+    "raw_identity": "Excelerate Excelerate Energy Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9320374",
+    "name": "Energos Maria Energos",
+    "raw_identity": "Energos Maria Energos Hanwha Ocean",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9785500",
+    "name": "Energos Nanook Energos",
+    "raw_identity": "Energos Nanook Energos Samsung",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9252539",
+    "name": "Excellence",
+    "raw_identity": "Excellence Excelerate Energy Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9624938",
+    "name": "Energos Penguin Energos",
+    "raw_identity": "Energos Penguin Energos Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9239616",
+    "name": "Excelsior",
+    "raw_identity": "Excelsior Excelerate Energy Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9861809",
+    "name": "Energos Power Energos Hudong-",
+    "raw_identity": "Energos Power Energos Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9444649",
+    "name": "Exemplar",
+    "raw_identity": "Exemplar Excelerate Energy Hanwha Ocean",
+    "capacity_cbm": 150900,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9389643",
+    "name": "Expedient",
+    "raw_identity": "Expedient Excelerate Energy Hanwha Ocean",
+    "capacity_cbm": 150900,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9253715",
+    "name": "Energos Energos",
+    "raw_identity": "Energos Energos Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9638525",
+    "name": "Experience",
+    "raw_identity": "Experience Excelerate Energy Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9256614",
+    "name": "Energos Winter Energos",
+    "raw_identity": "Energos Winter Energos Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9361079",
+    "name": "Explorer",
+    "raw_identity": "Explorer Excelerate Energy Hanwha Ocean",
+    "capacity_cbm": 150900,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9269180",
+    "name": "Energy Advance Tokyo",
+    "raw_identity": "Energy Advance Tokyo Gas Kawasaki",
+    "capacity_cbm": 147000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9361445",
+    "name": "Express",
+    "raw_identity": "Express Excelerate Energy Hanwha Ocean",
+    "capacity_cbm": 150900,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9649328",
+    "name": "Energy Atlantic Alpha",
+    "raw_identity": "Energy Atlantic Alpha Gas STX",
+    "capacity_cbm": 159700,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9381134",
+    "name": "Exquisite",
+    "raw_identity": "Exquisite Excelerate Energy, Hanwha Ocean",
+    "capacity_cbm": 150900,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9405588",
+    "name": "Energy",
+    "raw_identity": "Energy NYK Line, Tokyo Gas Kawasaki",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9918157",
+    "name": "Extremadura",
+    "raw_identity": "Extremadura Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9854624",
+    "name": "Energy Alpha",
+    "raw_identity": "Energy Alpha Gas Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9768370",
+    "name": "Fedor Litke LITKE",
+    "raw_identity": "Fedor Litke LITKE Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9626285",
+    "name": "Gaslog Skagen CDB Leasing",
+    "raw_identity": "Gaslog Skagen CDB Leasing Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9918145",
+    "name": "Ferrol",
+    "raw_identity": "Ferrol Knutsen Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9626273",
+    "name": "Gaslog Sydney CDB Leasing",
+    "raw_identity": "Gaslog Sydney CDB Leasing Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9857377",
+    "name": "Flex",
+    "raw_identity": "Flex Amber Flex LNG HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9853137",
+    "name": "Gaslog Wales",
+    "raw_identity": "Gaslog Wales GasLog Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9851634",
+    "name": "Flex",
+    "raw_identity": "Flex Artemis Flex LNG Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9816763",
+    "name": "Gaslog Warsaw",
+    "raw_identity": "Gaslog Warsaw GasLog Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9857365",
+    "name": "Flex",
+    "raw_identity": "Flex Aurora Flex LNG HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9876660",
+    "name": "Gaslog",
+    "raw_identity": "Gaslog GasLog Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9825427",
+    "name": "Flex",
+    "raw_identity": "Flex Flex LNG Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9855812",
+    "name": "Gaslog",
+    "raw_identity": "Gaslog GasLog Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9825439",
+    "name": "Flex",
+    "raw_identity": "Flex Courageous Flex LNG Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9876737",
+    "name": "Gaslog",
+    "raw_identity": "Gaslog GasLog Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9762261",
+    "name": "Flex",
+    "raw_identity": "Flex Endeavour Flex LNG Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9762273",
+    "name": "Flex",
+    "raw_identity": "Flex Enterprise Flex LNG Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9819650",
+    "name": "Gaslog Windsor",
+    "raw_identity": "Gaslog Windsor GasLog Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9862308",
+    "name": "Flex",
+    "raw_identity": "Flex Freedom Flex LNG Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9768382",
+    "name": "Georgiy Brusilov",
+    "raw_identity": "Georgiy Brusilov Dynagas Hanwha Ocean",
+    "capacity_cbm": 172600,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9709037",
+    "name": "Flex",
+    "raw_identity": "Flex Rainbow Flex LNG Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9750749",
+    "name": "Georgiy Ushakov",
+    "raw_identity": "Georgiy Ushakov Seapeak, China LNG Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9709025",
+    "name": "Flex",
+    "raw_identity": "Flex Ranger Flex LNG Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9851646",
+    "name": "Flex",
+    "raw_identity": "Flex Resolute Flex LNG Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9360922",
+    "name": "Gigira Laitebo",
+    "raw_identity": "Gigira Laitebo MOL, Itochu HD Hyundai",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9862475",
+    "name": "Flex",
+    "raw_identity": "Flex Vigilant Flex LNG HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9845013",
+    "name": "Global Energy",
+    "raw_identity": "Global Energy Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9862463",
+    "name": "Flex",
+    "raw_identity": "Flex Volunteer Flex LNG HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9880465",
+    "name": "Global Sea Spirit",
+    "raw_identity": "Global Sea Spirit Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9360817",
+    "name": "Fraiha",
+    "raw_identity": "Fraiha NYK Line, K Line, Hanwha Ocean",
+    "capacity_cbm": 210100,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9880477",
+    "name": "Global Sealine",
+    "raw_identity": "Global Sealine Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9859741",
+    "name": "Global Star",
+    "raw_identity": "Global Star Maran Gas Maritime, Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9253284",
+    "name": "FSRU Toscana OLT Offshore LNG HD",
+    "raw_identity": "FSRU Toscana OLT Offshore LNG HD Hyundai",
+    "capacity_cbm": 137100,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9253105",
+    "name": "SC SERENITY Soechi Lines",
+    "raw_identity": "SC SERENITY Soechi Lines Hanwha Ocean",
+    "capacity_cbm": 140000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9655808",
+    "name": "Italis LNG (ex-",
+    "raw_identity": "Italis LNG (ex- Snam Samsung",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9256200",
+    "name": "Fuwairit",
+    "raw_identity": "Fuwairit MOL Samsung",
+    "capacity_cbm": 138300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9877145",
+    "name": "Gail Bhuwan",
+    "raw_identity": "Gail Bhuwan MOL Hanwha Ocean",
+    "capacity_cbm": 176500,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9321756",
+    "name": "Golden Isaia (ex- Sillo Maritime",
+    "raw_identity": "Golden Isaia (ex- Sillo Maritime Samsung",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9949027",
+    "name": "Gail Urja",
+    "raw_identity": "Gail Urja MOL Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9864928",
+    "name": "Gaslog",
+    "raw_identity": "Gaslog GasLog Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9946374",
+    "name": "Gordonwaters",
+    "raw_identity": "Gordonwaters Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9707508",
+    "name": "Gaslog Geneva",
+    "raw_identity": "Gaslog Geneva GasLog Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9315707",
+    "name": "Grace Acacia",
+    "raw_identity": "Grace Acacia NYK Line HD Hyundai",
+    "capacity_cbm": 150000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9744013",
+    "name": "Gaslog Genoa",
+    "raw_identity": "Gaslog Genoa GasLog Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9315719",
+    "name": "Grace Barleria",
+    "raw_identity": "Grace Barleria NYK Line HD Hyundai",
+    "capacity_cbm": 150000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9864916",
+    "name": "Gaslog",
+    "raw_identity": "Gaslog GasLog Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9323675",
+    "name": "Grace Cosmos Sino Commerce HD",
+    "raw_identity": "Grace Cosmos Sino Commerce HD Hyundai",
+    "capacity_cbm": 150000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9707510",
+    "name": "Gaslog Gibraltar",
+    "raw_identity": "Gaslog Gibraltar GasLog Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9540716",
+    "name": "Grace Dahlia",
+    "raw_identity": "Grace Dahlia NYK Line Kawasaki",
+    "capacity_cbm": 177400,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9744025",
+    "name": "Gaslog",
+    "raw_identity": "Gaslog GasLog Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9884174",
+    "name": "Grace Emelia",
+    "raw_identity": "Grace Emelia NYK Line HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9687021",
+    "name": "Gaslog Glasgow",
+    "raw_identity": "Gaslog Glasgow GasLog Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9903920",
+    "name": "Grace Freesia",
+    "raw_identity": "Grace Freesia NYK Line HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9687019",
+    "name": "Gaslog Greece",
+    "raw_identity": "Gaslog Greece GasLog Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9338955",
+    "name": "Grand Aniva",
+    "raw_identity": "Grand Aniva NYK Line, Sovcomflot Mitsubishi",
+    "capacity_cbm": 147000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9748904",
+    "name": "Gaslog",
+    "raw_identity": "Gaslog GasLog HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9332054",
+    "name": "Grand Elena",
+    "raw_identity": "Grand Elena NYK Line, Sovcomflot Mitsubishi",
+    "capacity_cbm": 147000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9338929",
+    "name": "Grand Mereya",
+    "raw_identity": "Grand Mereya MOL, K Line, Mitsui",
+    "capacity_cbm": 147600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9748899",
+    "name": "Gaslog Houston",
+    "raw_identity": "Gaslog Houston GasLog HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9962407",
+    "name": "Gaslog Italy Gaslog",
+    "raw_identity": "Gaslog Italy Gaslog Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9922988",
+    "name": "Grazyna Gesicka",
+    "raw_identity": "Grazyna Gesicka Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9961477",
+    "name": "Greenergy",
+    "raw_identity": "Greenergy MOL Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9638915",
+    "name": "Gaslog Salem CDB Leasing",
+    "raw_identity": "Gaslog Salem CDB Leasing Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9600530",
+    "name": "Gaslog Santiago",
+    "raw_identity": "Gaslog Santiago GasLog Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9961489",
+    "name": "Greenergy Pearl",
+    "raw_identity": "Greenergy Pearl MOL Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9638903",
+    "name": "Gaslog Saratoga CDB Leasing",
+    "raw_identity": "Gaslog Saratoga CDB Leasing Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9352860",
+    "name": "Gaslog",
+    "raw_identity": "Gaslog GasLog Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9878888",
+    "name": "Gui Ying CSSC",
+    "raw_identity": "Gui Ying CSSC Shpg Leasing Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9634086",
+    "name": "Gaslog Seattle",
+    "raw_identity": "Gaslog Seattle GasLog Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9600528",
+    "name": "Gaslog Shanghai CDB Leasing",
+    "raw_identity": "Gaslog Shanghai CDB Leasing Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9696266",
+    "name": "Hai Yang Shi You CNOOC",
+    "raw_identity": "Hai Yang Shi You CNOOC Jiangnan",
+    "capacity_cbm": 30000,
+    "vessel_type": "Bunkering",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9355604",
+    "name": "Gaslog",
+    "raw_identity": "Gaslog GasLog Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "FSU",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9872999",
+    "name": "Hellas Athina Latsco (London) HD",
+    "raw_identity": "Hellas Athina Latsco (London) HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9872987",
+    "name": "Hellas Diana Latsco (London) HD",
+    "raw_identity": "Hellas Diana Latsco (London) HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9043677",
+    "name": "Karmol LNGT Karpowership,",
+    "raw_identity": "Karmol LNGT Karpowership, MOL Mitsubishi",
+    "capacity_cbm": 127386,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 1994
+  },
+  {
+    "imo": "9155078",
+    "name": "HL Muscat H-Line Shipping Hanjin H.I.",
+    "raw_identity": "HL Muscat H-Line Shipping Hanjin H.I.",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1999
+  },
+  {
+    "imo": "9953262",
+    "name": "Hlaitan (ex-",
+    "raw_identity": "Hlaitan (ex- MOL Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "8608705",
+    "name": "Karmol LNGT Karpowership,",
+    "raw_identity": "Karmol LNGT Karpowership, MOL Kawasaki",
+    "capacity_cbm": 127000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 1991
+  },
+  {
+    "imo": "9941013",
+    "name": "HLS Bilbao",
+    "raw_identity": "HLS Bilbao Hyundai LNG Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9947691",
+    "name": "HLS Cartagena",
+    "raw_identity": "HLS Cartagena Hyundai LNG Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9020766",
+    "name": "Karmol LNGT Karpowership,",
+    "raw_identity": "Karmol LNGT Karpowership, MOL Mitsubishi",
+    "capacity_cbm": 128000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 1994
+  },
+  {
+    "imo": "9780354",
+    "name": "Hoegh",
+    "raw_identity": "Hoegh Hoegh HD Hyundai",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9785158",
+    "name": "Kinisis Chandris Group",
+    "raw_identity": "Kinisis Chandris Group Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9653678",
+    "name": "Hoegh",
+    "raw_identity": "Hoegh Gallant Hoegh HD Hyundai",
+    "capacity_cbm": 170100,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9636723",
+    "name": "Kita LNG",
+    "raw_identity": "Kita LNG TMS Cardiff Gas Hanwha Ocean",
+    "capacity_cbm": 160100,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9820013",
+    "name": "Hoegh",
+    "raw_identity": "Hoegh Galleon Hoegh Samsung",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9064073",
+    "name": "Karadeniz",
+    "raw_identity": "Karadeniz LNGT MISC Sestri",
+    "capacity_cbm": 65000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1996
+  },
+  {
+    "imo": "9822451",
+    "name": "Hoegh",
+    "raw_identity": "Hoegh Gannet Hoegh HD Hyundai",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9762962",
+    "name": "Hoegh",
+    "raw_identity": "Hoegh Giant Hoegh HD Hyundai",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9674907",
+    "name": "Hoegh",
+    "raw_identity": "Hoegh Grace Hoegh HD Hyundai",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9250725",
+    "name": "Hongkong Sinokor Merchant",
+    "raw_identity": "Hongkong Sinokor Merchant Hanwha Ocean",
+    "capacity_cbm": 140500,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9064085",
+    "name": "Karadeniz",
+    "raw_identity": "Karadeniz LNGT MISC Sestri",
+    "capacity_cbm": 65000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1998
+  },
+  {
+    "imo": "9958652",
+    "name": "Huashan United Liquefied",
+    "raw_identity": "Huashan United Liquefied Gas Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9904209",
+    "name": "Huelva",
+    "raw_identity": "Huelva Knutsen Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9372999",
+    "name": "Hyundai",
+    "raw_identity": "Hyundai Ecopia Hyundai LNG HD Hyundai",
+    "capacity_cbm": 150000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9333620",
+    "name": "Kmarin",
+    "raw_identity": "Kmarin BP HD Hyundai",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9183269",
+    "name": "Hyundai",
+    "raw_identity": "Hyundai Hyundai LNG HD Hyundai",
+    "capacity_cbm": 135000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2000
+  },
+  {
+    "imo": "9958664",
+    "name": "Kongtong United Liquefied",
+    "raw_identity": "Kongtong United Liquefied Gas Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9761853",
+    "name": "Hyundai",
+    "raw_identity": "Hyundai Hyundai LNG Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9761841",
+    "name": "Hyundai",
+    "raw_identity": "Hyundai Hyundai LNG Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9654878",
+    "name": "Cool Baltic (ex- CoolCo",
+    "raw_identity": "Cool Baltic (ex- CoolCo STX",
+    "capacity_cbm": 170200,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9018555",
+    "name": "Hyundai",
+    "raw_identity": "Hyundai Utopia Hyundai LNG HD Hyundai",
+    "capacity_cbm": 125200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1994
+  },
+  {
+    "imo": "9635315",
+    "name": "Kool Blizzard CoolCo",
+    "raw_identity": "Kool Blizzard CoolCo Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9654880",
+    "name": "Kool Boreas (ex- CoolCo",
+    "raw_identity": "Kool Boreas (ex- CoolCo STX",
+    "capacity_cbm": 170200,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9326603",
+    "name": "Iberica",
+    "raw_identity": "Iberica Knutsen Knutsen OAS Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9326689",
+    "name": "Ibra LNG",
+    "raw_identity": "Ibra LNG Asyad Shipping, MOL Samsung",
+    "capacity_cbm": 147600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9624926",
+    "name": "Kool Crystal CoolCo",
+    "raw_identity": "Kool Crystal CoolCo Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9317315",
+    "name": "Ibri LNG",
+    "raw_identity": "Ibri LNG Asyad Shipping, Mitsubishi",
+    "capacity_cbm": 147600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9864746",
+    "name": "Kool Firn (ex-SCF CoolCo HD",
+    "raw_identity": "Kool Firn (ex-SCF CoolCo HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9977220",
+    "name": "Id'Asah (2596) JP Morgan",
+    "raw_identity": "Id'Asah (2596) JP Morgan Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9655042",
+    "name": "Kool Frost CoolCo",
+    "raw_identity": "Kool Frost CoolCo Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9946398",
+    "name": "Ignacy",
+    "raw_identity": "Ignacy Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9654696",
+    "name": "Kool Glacier CoolCo HD",
+    "raw_identity": "Kool Glacier CoolCo HD Hyundai",
+    "capacity_cbm": 162000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9626039",
+    "name": "Kool Husky CoolCo",
+    "raw_identity": "Kool Husky CoolCo Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9629536",
+    "name": "Independence Klaipedos Nafta HD",
+    "raw_identity": "Independence Klaipedos Nafta HD Hyundai",
+    "capacity_cbm": 170100,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9637325",
+    "name": "Kool Ice CoolCo",
+    "raw_identity": "Kool Ice CoolCo Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9874820",
+    "name": "Isabella",
+    "raw_identity": "Isabella Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9654701",
+    "name": "Kool Kelvin CoolCo HD",
+    "raw_identity": "Kool Kelvin CoolCo HD Hyundai",
+    "capacity_cbm": 162000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9035864",
+    "name": "Ish National",
+    "raw_identity": "Ish National Gas Mitsubishi",
+    "capacity_cbm": 137300,
+    "vessel_type": "FSU",
+    "propulsion": "Steam",
+    "delivery_year": 1995
+  },
+  {
+    "imo": "9870525",
+    "name": "Kool Orca CoolCo HD",
+    "raw_identity": "Kool Orca CoolCo HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9854935",
+    "name": "Jawa Satu Jawa Satu Regas",
+    "raw_identity": "Jawa Satu Jawa Satu Regas Samsung",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9976135",
+    "name": "Kool Tiger (HSHI- CoolCo HD",
+    "raw_identity": "Kool Tiger (HSHI- CoolCo HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9901350",
+    "name": "John A",
+    "raw_identity": "John A Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9613161",
+    "name": "Kumul",
+    "raw_identity": "Kumul MOL, China LNG Hudong-",
+    "capacity_cbm": 172000,
+    "vessel_type": "Conventional",
+    "propulsion": "SSD",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9157636",
+    "name": "K. Acacia Korea Line",
+    "raw_identity": "K. Acacia Korea Line Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2000
+  },
+  {
+    "imo": "9915911",
+    "name": "Kunlun",
+    "raw_identity": "Kunlun COSCO Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9186584",
+    "name": "K. Freesia Korea Line",
+    "raw_identity": "K. Freesia Korea Line Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2000
+  },
+  {
+    "imo": "9373008",
+    "name": "K. Jasmine Korea Line",
+    "raw_identity": "K. Jasmine Korea Line Hanwha Ocean",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9721724",
+    "name": "La Mancha",
+    "raw_identity": "La Mancha Knutsen OAS HD Hyundai",
+    "capacity_cbm": 176000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9373010",
+    "name": "K. Mugungwha Korea Line",
+    "raw_identity": "K. Mugungwha Korea Line Hanwha Ocean",
+    "capacity_cbm": 151700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9306495",
+    "name": "Karadeniz",
+    "raw_identity": "Karadeniz LNGT Karpowership Chantiers de",
+    "capacity_cbm": 154472,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9845764",
+    "name": "La Seine",
+    "raw_identity": "La Seine TMS Cardiff Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9165011",
+    "name": "Lady Eva PT Mitrausaha",
+    "raw_identity": "Lady Eva PT Mitrausaha Mitsubishi",
+    "capacity_cbm": 135225,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2000
+  },
+  {
+    "imo": "9905980",
+    "name": "Lagenda",
+    "raw_identity": "Lagenda K Line Hudong-",
+    "capacity_cbm": 80000,
+    "vessel_type": "Mid-scale",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9666998",
+    "name": "LNG Jurojin",
+    "raw_identity": "LNG Jurojin MOL, KEPCO Mitsubishi",
+    "capacity_cbm": 155300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9952816",
+    "name": "Lagenda Setia",
+    "raw_identity": "Lagenda Setia K Line Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9311567",
+    "name": "LNG Kano",
+    "raw_identity": "LNG Kano BW Hanwha Ocean",
+    "capacity_cbm": 148300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9372963",
+    "name": "LNG Kolt Pan",
+    "raw_identity": "LNG Kolt Pan Ocean Hanjin H.I.",
+    "capacity_cbm": 153000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9905978",
+    "name": "Lagenda Suria",
+    "raw_identity": "Lagenda Suria K Line Hudong-",
+    "capacity_cbm": 80000,
+    "vessel_type": "Mid-scale",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9692014",
+    "name": "LNG Lagos II BGT LTD HD",
+    "raw_identity": "LNG Lagos II BGT LTD HD Hyundai",
+    "capacity_cbm": 177000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9269960",
+    "name": "LNG Lokoja",
+    "raw_identity": "LNG Lokoja BW Hanwha Ocean",
+    "capacity_cbm": 148300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9275347",
+    "name": "Lalla Fatma",
+    "raw_identity": "Lalla Fatma HYPROC Kawasaki",
+    "capacity_cbm": 147300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "8701791",
+    "name": "LNG Maleo",
+    "raw_identity": "LNG Maleo MOL, NYK Line, K Mitsui",
+    "capacity_cbm": 127700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1989
+  },
+  {
+    "imo": "9922976",
+    "name": "Lech Kaczynski",
+    "raw_identity": "Lech Kaczynski Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9645748",
+    "name": "LNG Mars",
+    "raw_identity": "LNG Mars MOL, Osaka Gas Mitsubishi",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9629598",
+    "name": "Lena River",
+    "raw_identity": "Lena River Dynagas HD Hyundai",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9388819",
+    "name": "Lijmiliya",
+    "raw_identity": "Lijmiliya Nakilat Hanwha Ocean",
+    "capacity_cbm": 263300,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9834325",
+    "name": "LNG Megrez",
+    "raw_identity": "LNG Megrez MOL, COSCO Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9690171",
+    "name": "LNG Abalamabie BGT LTD",
+    "raw_identity": "LNG Abalamabie BGT LTD Samsung",
+    "capacity_cbm": 175000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9690169",
+    "name": "LNG Abuja II BGT LTD",
+    "raw_identity": "LNG Abuja II BGT LTD Samsung",
+    "capacity_cbm": 175000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9834301",
+    "name": "LNG Merak",
+    "raw_identity": "LNG Merak MOL, COSCO Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9262211",
+    "name": "LNG Adamawa BGT LTD HD",
+    "raw_identity": "LNG Adamawa BGT LTD HD Hyundai",
+    "capacity_cbm": 141000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9322815",
+    "name": "LNG Ogun",
+    "raw_identity": "LNG Ogun NYK Line Samsung",
+    "capacity_cbm": 149600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9870159",
+    "name": "LNG Adventure France LNG Shipping",
+    "raw_identity": "LNG Adventure France LNG Shipping Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9311579",
+    "name": "LNG Ondo",
+    "raw_identity": "LNG Ondo BW Hanwha Ocean",
+    "capacity_cbm": 148300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9262209",
+    "name": "LNG Akwa Ibom BGT LTD HD",
+    "raw_identity": "LNG Akwa Ibom BGT LTD HD Hyundai",
+    "capacity_cbm": 141000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9267003",
+    "name": "LNG Oyo",
+    "raw_identity": "LNG Oyo BW Hanwha Ocean",
+    "capacity_cbm": 145800,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9320075",
+    "name": "LNG Alliance GazOcean Chantiers de",
+    "raw_identity": "LNG Alliance GazOcean Chantiers de",
+    "capacity_cbm": 154500,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9834313",
+    "name": "LNG Phecda",
+    "raw_identity": "LNG Phecda MOL, COSCO Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "7390181",
+    "name": "LNG Aquarius Hanochem General",
+    "raw_identity": "LNG Aquarius Hanochem General",
+    "capacity_cbm": 126300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1977
+  },
+  {
+    "imo": "9690157",
+    "name": "LNG Port- BGT LTD",
+    "raw_identity": "LNG Port- BGT LTD Samsung",
+    "capacity_cbm": 175000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9341299",
+    "name": "LNG Barka",
+    "raw_identity": "LNG Barka Asyad Shipping, Kawasaki",
+    "capacity_cbm": 153600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9902938",
+    "name": "LNG Prosperity JP Morgan HD",
+    "raw_identity": "LNG Prosperity JP Morgan HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9262235",
+    "name": "LNG River Niger BGT LTD HD",
+    "raw_identity": "LNG River Niger BGT LTD HD Hyundai",
+    "capacity_cbm": 141000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9241267",
+    "name": "LNG Bayelsa BGT LTD HD",
+    "raw_identity": "LNG Bayelsa BGT LTD HD Hyundai",
+    "capacity_cbm": 137000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9266982",
+    "name": "Gas",
+    "raw_identity": "Gas Garuda BW Hanwha Ocean",
+    "capacity_cbm": 145900,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9267015",
+    "name": "LNG Benue",
+    "raw_identity": "LNG Benue BW Hanwha Ocean",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9692002",
+    "name": "LNG Bonny II BGT LTD HD",
+    "raw_identity": "LNG Bonny II BGT LTD HD Hyundai",
+    "capacity_cbm": 177000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9877133",
+    "name": "LNG Rosenrot",
+    "raw_identity": "LNG Rosenrot MOL Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9322803",
+    "name": "LNG Borno",
+    "raw_identity": "LNG Borno NYK Line Samsung",
+    "capacity_cbm": 149600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9774135",
+    "name": "LNG Sakura",
+    "raw_identity": "LNG Sakura NYK Line, KEPCO Kawasaki",
+    "capacity_cbm": 177000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9256767",
+    "name": "LNG Croatia LNG Hrvatska HD",
+    "raw_identity": "LNG Croatia LNG Hrvatska HD Hyundai",
+    "capacity_cbm": 138000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9696149",
+    "name": "LNG Saturn",
+    "raw_identity": "LNG Saturn MOL Mitsubishi",
+    "capacity_cbm": 155700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9262223",
+    "name": "LNG Cross River BGT LTD HD",
+    "raw_identity": "LNG Cross River BGT LTD HD Hyundai",
+    "capacity_cbm": 141000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9277620",
+    "name": "LNG Dream",
+    "raw_identity": "LNG Dream NYK Line Kawasaki",
+    "capacity_cbm": 145300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9771913",
+    "name": "LNG",
+    "raw_identity": "LNG MOL Hanwha Ocean",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9834296",
+    "name": "LNG Dubhe",
+    "raw_identity": "LNG Dubhe MOL, COSCO Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9216303",
+    "name": "LNG Sokoto BGT LTD HD",
+    "raw_identity": "LNG Sokoto BGT LTD HD Hyundai",
+    "capacity_cbm": 137000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2002
+  },
+  {
+    "imo": "9329291",
+    "name": "LNG Ebisu",
+    "raw_identity": "LNG Ebisu MOL, KEPCO Kawasaki",
+    "capacity_cbm": 147500,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9645736",
+    "name": "LNG Venus",
+    "raw_identity": "LNG Venus MOL, Osaka Gas Mitsubishi",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9893606",
+    "name": "LNG Endeavour",
+    "raw_identity": "LNG Endeavour NYK Line Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9872949",
+    "name": "LNGships",
+    "raw_identity": "LNGships TMS Cardiff Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9874492",
+    "name": "LNG Endurance",
+    "raw_identity": "LNG Endurance NYK Line Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9874480",
+    "name": "LNG Enterprise",
+    "raw_identity": "LNG Enterprise NYK Line Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9875800",
+    "name": "LNGships",
+    "raw_identity": "LNGships TMS Cardiff Gas Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9266994",
+    "name": "LNG Enugu",
+    "raw_identity": "LNG Enugu BW Hanwha Ocean",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9872901",
+    "name": "LNGships",
+    "raw_identity": "LNGships TMS Cardiff Gas HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9690145",
+    "name": "LNG Finima II BGT LTD",
+    "raw_identity": "LNG Finima II BGT LTD Samsung",
+    "capacity_cbm": 175000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9666986",
+    "name": "LNG Fukurokuju",
+    "raw_identity": "LNG Fukurokuju MOL, KEPCO Kawasaki",
+    "capacity_cbm": 165100,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9045132",
+    "name": "Karadeniz",
+    "raw_identity": "Karadeniz Karpowership Mitsubishi",
+    "capacity_cbm": 126800,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1994
+  },
+  {
+    "imo": "9892133",
+    "name": "LNG Geneva CSSC",
+    "raw_identity": "LNG Geneva CSSC Shpg Leasing Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9917555",
+    "name": "LNG Harmony JP Morgan HD",
+    "raw_identity": "LNG Harmony JP Morgan HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9490961",
+    "name": "Lobito",
+    "raw_identity": "Lobito Mitsui, NYK Line, Samsung",
+    "capacity_cbm": 160400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "9311581",
+    "name": "LNG Imo",
+    "raw_identity": "LNG Imo BW Hanwha Ocean",
+    "capacity_cbm": 148500,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9285952",
+    "name": "Lusail",
+    "raw_identity": "Lusail K Line, MOL, NYK Samsung",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9705653",
+    "name": "Macoma",
+    "raw_identity": "Macoma Seapeak Hanwha Ocean",
+    "capacity_cbm": 173000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9774628",
+    "name": "LNG Juno",
+    "raw_identity": "LNG Juno MOL Mitsubishi",
+    "capacity_cbm": 177300,
+    "vessel_type": "Conventional",
+    "propulsion": "STaGE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9770921",
+    "name": "Magdala",
+    "raw_identity": "Magdala Seapeak Hanwha Ocean",
+    "capacity_cbm": 173000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9341689",
+    "name": "LNG Jupiter",
+    "raw_identity": "LNG Jupiter NYK Line, Osaka Gas Kawasaki",
+    "capacity_cbm": 156000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9904182",
+    "name": "Malaga",
+    "raw_identity": "Malaga Knutsen Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9490959",
+    "name": "Malanje",
+    "raw_identity": "Malanje Mitsui, NYK Line, Samsung",
+    "capacity_cbm": 160400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "9844863",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9682588",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9701229",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9682590",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9650042",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 161900,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9650054",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 161900,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9767950",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime, Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9887217",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9658240",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Troy Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 159800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9709491",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9701217",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9732369",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9810379",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9659725",
+    "name": "Maria Energy Tsakos HD",
+    "raw_identity": "Maria Energy Tsakos HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9941520",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9778313",
+    "name": "Marshal Gazprom HD",
+    "raw_identity": "Marshal Gazprom HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9633422",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 161900,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9770438",
+    "name": "Marvel Crane",
+    "raw_identity": "Marvel Crane NYK Line Mitsubishi",
+    "capacity_cbm": 177000,
+    "vessel_type": "Conventional",
+    "propulsion": "STaGE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9964182",
+    "name": "Marvel Dove SK Shipping HD",
+    "raw_identity": "Marvel Dove SK Shipping HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9302499",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime, Hanwha Ocean",
+    "capacity_cbm": 145800,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9759240",
+    "name": "Marvel Eagle",
+    "raw_identity": "Marvel Eagle MOL Kawasaki",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9753014",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9760768",
+    "name": "Marvel Falcon",
+    "raw_identity": "Marvel Falcon MOL Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9331048",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime, Hanwha Ocean",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9760770",
+    "name": "Marvel Hawk",
+    "raw_identity": "Marvel Hawk MOL Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9770440",
+    "name": "Marvel Heron",
+    "raw_identity": "Marvel Heron MOL Mitsubishi",
+    "capacity_cbm": 177000,
+    "vessel_type": "Conventional",
+    "propulsion": "STaGE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9633173",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 159800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9760782",
+    "name": "Marvel Kite Meiji Shipping",
+    "raw_identity": "Marvel Kite Meiji Shipping Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9759252",
+    "name": "Marvel Pelican",
+    "raw_identity": "Marvel Pelican MOL Kawasaki",
+    "capacity_cbm": 155985,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9627497",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 159800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9962419",
+    "name": "Marvel Phoenix Gaslog",
+    "raw_identity": "Marvel Phoenix Gaslog Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9682605",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9963449",
+    "name": "Marvel Swallow",
+    "raw_identity": "Marvel Swallow MOL Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9767962",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9880192",
+    "name": "Marvel Swan Navigare",
+    "raw_identity": "Marvel Swan Navigare Capital Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9892717",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9770945",
+    "name": "Megara",
+    "raw_identity": "Megara Seapeak Hanwha Ocean",
+    "capacity_cbm": 173000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9397303",
+    "name": "Mekaines",
+    "raw_identity": "Mekaines Nakilat Samsung",
+    "capacity_cbm": 266500,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9883742",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9250191",
+    "name": "Merchant Sinokor Merchant",
+    "raw_identity": "Merchant Sinokor Merchant Samsung",
+    "capacity_cbm": 138200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9956408",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9337729",
+    "name": "Mesaimeer",
+    "raw_identity": "Mesaimeer Nakilat HD Hyundai",
+    "capacity_cbm": 216300,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9243148",
+    "name": "Arctic Metagas Nur Global Shipping",
+    "raw_identity": "Arctic Metagas Nur Global Shipping Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9956393",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9682576",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Leto Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9321768",
+    "name": "Methane Alison Gaslog",
+    "raw_identity": "Methane Alison Gaslog Samsung",
+    "capacity_cbm": 145000,
+    "vessel_type": "FSU",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9627502",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 159800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9516129",
+    "name": "Methane Becki",
+    "raw_identity": "Methane Becki GasLog Samsung",
+    "capacity_cbm": 170000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9924869",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9321744",
+    "name": "Shandong Huaxia Financial",
+    "raw_identity": "Shandong Huaxia Financial Samsung",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9658238",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 159800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9941518",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Nice Maran Gas Maritime Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9307190",
+    "name": "Methane Jane",
+    "raw_identity": "Methane Jane GasLog Samsung",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9732371",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9412880",
+    "name": "Methane Julia",
+    "raw_identity": "Methane Julia MOL Samsung",
+    "capacity_cbm": 170000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9709489",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9520376",
+    "name": "Methane Mickie Meiji Shipping",
+    "raw_identity": "Methane Mickie Meiji Shipping Samsung",
+    "capacity_cbm": 170000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9633434",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 161900,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9321770",
+    "name": "Methane Nile",
+    "raw_identity": "Methane Nile Shell, Gaslog Samsung",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9953509",
+    "name": "North Air White Fox Ship",
+    "raw_identity": "North Air White Fox Ship Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9425277",
+    "name": "Methane Patricia Meiji Shipping",
+    "raw_identity": "Methane Patricia Meiji Shipping Samsung",
+    "capacity_cbm": 170000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9958298",
+    "name": "North Light (Hull",
+    "raw_identity": "North Light (Hull MOL Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9307188",
+    "name": "Methane Rita",
+    "raw_identity": "Methane Rita Shell, Gaslog Samsung",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9958303",
+    "name": "North Moon",
+    "raw_identity": "North Moon MOL Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9321732",
+    "name": "Milaha",
+    "raw_identity": "Milaha Qatar Nakilat, Qatar Shpg., Samsung",
+    "capacity_cbm": 145600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9953511",
+    "name": "Voskhod White Fox Ship",
+    "raw_identity": "Voskhod White Fox Ship Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9255854",
+    "name": "Milaha Ras",
+    "raw_identity": "Milaha Ras Nakilat, Qatar Shpg., Samsung",
+    "capacity_cbm": 138300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9958315",
+    "name": "North",
+    "raw_identity": "North Ocean MOL Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9953523",
+    "name": "North Star White Fox Ship",
+    "raw_identity": "North Star White Fox Ship Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9305128",
+    "name": "Min Lu",
+    "raw_identity": "Min Lu China LNG Ship Hudong-",
+    "capacity_cbm": 147200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9953535",
+    "name": "North Way (Hull White Fox Ship",
+    "raw_identity": "North Way (Hull White Fox Ship Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9305116",
+    "name": "Min Rong",
+    "raw_identity": "Min Rong China LNG Ship Hudong-",
+    "capacity_cbm": 147600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9976903",
+    "name": "Nuaijah (Hull",
+    "raw_identity": "Nuaijah (Hull K3 Consortium Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9885855",
+    "name": "Minerva Minerva Marine",
+    "raw_identity": "Minerva Minerva Marine Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "7382744",
+    "name": "Nusantara Energos Rosenberg Verft",
+    "raw_identity": "Nusantara Energos Rosenberg Verft",
+    "capacity_cbm": 125000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 1977
+  },
+  {
+    "imo": "9877341",
+    "name": "Minerva Chios Minerva Marine",
+    "raw_identity": "Minerva Chios Minerva Marine Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9869942",
+    "name": "Minerva Minerva Marine",
+    "raw_identity": "Minerva Minerva Marine Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9315692",
+    "name": "Ob River CDB Leasing HD",
+    "raw_identity": "Ob River CDB Leasing HD Hyundai",
+    "capacity_cbm": 149700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9698111",
+    "name": "Oceanic Breeze",
+    "raw_identity": "Oceanic Breeze K Line, Inpex Mitsubishi",
+    "capacity_cbm": 155300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9854375",
+    "name": "Minerva Limnos Minerva Marine",
+    "raw_identity": "Minerva Limnos Minerva Marine Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9854363",
+    "name": "Minerva Psara Minerva Marine",
+    "raw_identity": "Minerva Psara Minerva Marine Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9397353",
+    "name": "Onaiza",
+    "raw_identity": "Onaiza Nakilat Hanwha Ocean",
+    "capacity_cbm": 210200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9885996",
+    "name": "MOL",
+    "raw_identity": "MOL Hestia MOL Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9902926",
+    "name": "Orion Bohemia JP Morgan HD",
+    "raw_identity": "Orion Bohemia JP Morgan HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9337755",
+    "name": "Mozah",
+    "raw_identity": "Mozah Nakilat Samsung",
+    "capacity_cbm": 266300,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9956604",
+    "name": "Orion Iris (2594) JP Morgan",
+    "raw_identity": "Orion Iris (2594) JP Morgan Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9074638",
+    "name": "Mraweh National",
+    "raw_identity": "Mraweh National Gas Kvaerner Masa",
+    "capacity_cbm": 135000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1996
+  },
+  {
+    "imo": "9917543",
+    "name": "Orion Jessica JP Morgan HD",
+    "raw_identity": "Orion Jessica JP Morgan HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9888766",
+    "name": "Orion Monet JP Morgan",
+    "raw_identity": "Orion Monet JP Morgan Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9878876",
+    "name": "Mu Lan CSSC",
+    "raw_identity": "Mu Lan CSSC Shpg Leasing Hudong-",
+    "capacity_cbm": 178000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9889904",
+    "name": "Orion Sea JP Morgan",
+    "raw_identity": "Orion Sea JP Morgan Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9926922",
+    "name": "Orion Sinead JP Morgan HD",
+    "raw_identity": "Orion Sinead JP Morgan HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9074626",
+    "name": "Mubaraz National",
+    "raw_identity": "Mubaraz National Gas Kvaerner Masa",
+    "capacity_cbm": 135000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1996
+  },
+  {
+    "imo": "9956587",
+    "name": "Orion Spirit (ex- JP Morgan",
+    "raw_identity": "Orion Spirit (ex- JP Morgan Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9864837",
+    "name": "Mulan Spirit Nur Global Shipping",
+    "raw_identity": "Mulan Spirit Nur Global Shipping Jiangnan",
+    "capacity_cbm": 79800,
+    "vessel_type": "Mid-scale",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9889916",
+    "name": "Orion Sun JP Morgan",
+    "raw_identity": "Orion Sun JP Morgan Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9705641",
+    "name": "Murex",
+    "raw_identity": "Murex Seapeak Hanwha Ocean",
+    "capacity_cbm": 173000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9761267",
+    "name": "Ougarta",
+    "raw_identity": "Ougarta HYPROC HD Hyundai",
+    "capacity_cbm": 171800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9360805",
+    "name": "Murwab",
+    "raw_identity": "Murwab NYK Line, K Line, Hanwha Ocean",
+    "capacity_cbm": 210100,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9621077",
+    "name": "Pacific",
+    "raw_identity": "Pacific Arcadia NYK Line Mitsubishi",
+    "capacity_cbm": 145400,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9698123",
+    "name": "Pacific",
+    "raw_identity": "Pacific Breeze K Line Kawasaki",
+    "capacity_cbm": 182000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9770933",
+    "name": "Myrina",
+    "raw_identity": "Myrina Seapeak Hanwha Ocean",
+    "capacity_cbm": 173000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9351971",
+    "name": "Pacific",
+    "raw_identity": "Pacific Enlighten Kyushu Electric, Mitsubishi",
+    "capacity_cbm": 145000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9926714",
+    "name": "Nantes",
+    "raw_identity": "Nantes Knutsen Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9324277",
+    "name": "Neo Energy Nur Global Shipping HD",
+    "raw_identity": "Neo Energy Nur Global Shipping HD Hyundai",
+    "capacity_cbm": 150000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9743875",
+    "name": "Pacific",
+    "raw_identity": "Pacific Mimosa NYK Line Mitsubishi",
+    "capacity_cbm": 155300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9385673",
+    "name": "Neptune",
+    "raw_identity": "Neptune Hoegh, MOL, TLTC Samsung",
+    "capacity_cbm": 145000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9929106",
+    "name": "New Apex Pan",
+    "raw_identity": "New Apex Pan Ocean Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9247962",
+    "name": "Pacific",
+    "raw_identity": "Pacific Notus TEPCO, NYK Line, Mitsubishi",
+    "capacity_cbm": 137000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9926908",
+    "name": "New Brave (ex- Pan",
+    "raw_identity": "New Brave (ex- Pan Ocean HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9903425",
+    "name": "Pacific",
+    "raw_identity": "Pacific Success Sinokor Maritime Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9947500",
+    "name": "New Green ST Pan",
+    "raw_identity": "New Green ST Pan Ocean HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9926910",
+    "name": "New Nature (ex- Pan",
+    "raw_identity": "New Nature (ex- Pan Ocean HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9636735",
+    "name": "Palu LNG",
+    "raw_identity": "Palu LNG TMS Cardiff Gas Hanwha Ocean",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9750660",
+    "name": "Nikolay",
+    "raw_identity": "Nikolay MOL, COSCO Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9750256",
+    "name": "Pan Africa",
+    "raw_identity": "Pan Africa Seapeak, China Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9750725",
+    "name": "Nikolay",
+    "raw_identity": "Nikolay Seapeak, China LNG Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9750232",
+    "name": "Pan Americas",
+    "raw_identity": "Pan Americas Seapeak Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9768526",
+    "name": "Nikolay Zubov",
+    "raw_identity": "Nikolay Zubov Dynagas Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9294264",
+    "name": "Nizwa LNG",
+    "raw_identity": "Nizwa LNG Asyad Shipping, MOL Kawasaki",
+    "capacity_cbm": 147700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9796781",
+    "name": "Nohshu Maru",
+    "raw_identity": "Nohshu Maru MOL, JERA Mitsubishi",
+    "capacity_cbm": 177300,
+    "vessel_type": "Conventional",
+    "propulsion": "STaGE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9750220",
+    "name": "Pan Asia",
+    "raw_identity": "Pan Asia Seapeak Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9443413",
+    "name": "Rasheeda",
+    "raw_identity": "Rasheeda Nakilat Samsung",
+    "capacity_cbm": 266300,
+    "vessel_type": "Q-Max",
+    "propulsion": "ME-GI",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9874040",
+    "name": "Ravenna",
+    "raw_identity": "Ravenna Knutsen OAS HD Hyundai",
+    "capacity_cbm": 30000,
+    "vessel_type": "Small-scale",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9750244",
+    "name": "Pan Europe",
+    "raw_identity": "Pan Europe Seapeak Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9953248",
+    "name": "Rex Tillerson",
+    "raw_identity": "Rex Tillerson MOL Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9613135",
+    "name": "Papua",
+    "raw_identity": "Papua MOL, China LNG Hudong-",
+    "capacity_cbm": 172000,
+    "vessel_type": "Conventional",
+    "propulsion": "SSD",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9825568",
+    "name": "Rias Baixas",
+    "raw_identity": "Rias Baixas Knutsen OAS HD Hyundai",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9946350",
+    "name": "Paris",
+    "raw_identity": "Paris Knutsen Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9766889",
+    "name": "Patris Chandris Group",
+    "raw_identity": "Patris Chandris Group Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9477593",
+    "name": "Ribera Duero",
+    "raw_identity": "Ribera Duero Knutsen OAS Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9862346",
+    "name": "Pearl LNG",
+    "raw_identity": "Pearl LNG TMS Cardiff Gas Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9721736",
+    "name": "Rioja",
+    "raw_identity": "Rioja Knutsen Knutsen OAS HD Hyundai",
+    "capacity_cbm": 176000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9629524",
+    "name": "PGN FSRU",
+    "raw_identity": "PGN FSRU Hoegh HD Hyundai",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9750713",
+    "name": "Rudolf",
+    "raw_identity": "Rudolf Seapeak Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9256602",
+    "name": "Arctic Pioneer Nur Global Shipping",
+    "raw_identity": "Arctic Pioneer Nur Global Shipping Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9946386",
+    "name": "Saint Barbara",
+    "raw_identity": "Saint Barbara Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9300817",
+    "name": "Salalah LNG",
+    "raw_identity": "Salalah LNG Asyad Shipping, MOL Samsung",
+    "capacity_cbm": 147000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9904170",
+    "name": "Santander",
+    "raw_identity": "Santander Knutsen OAS HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9375721",
+    "name": "Point Fortin",
+    "raw_identity": "Point Fortin MOL, Sumitomo, Imabari",
+    "capacity_cbm": 154200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9849887",
+    "name": "La Perouse (ex-",
+    "raw_identity": "La Perouse (ex- Sovcomflot HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9246621",
+    "name": "Portovyy Gazprom",
+    "raw_identity": "Portovyy Gazprom Hanwha Ocean",
+    "capacity_cbm": 138100,
+    "vessel_type": "FSU",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9723801",
+    "name": "Prachi",
+    "raw_identity": "Prachi MOL, NYK Line, K HD Hyundai",
+    "capacity_cbm": 173000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9339260",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Arwa Seapeak, Marubeni Samsung",
+    "capacity_cbm": 168900,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9771080",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Bahrain Seapeak Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "FSU",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9264910",
+    "name": "Prima Carrier Soechi Lines",
+    "raw_identity": "Prima Carrier Soechi Lines Mitsubishi",
+    "capacity_cbm": 137000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9681687",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Creole Seapeak Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9247364",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Galicia Seapeak Hanwha Ocean",
+    "capacity_cbm": 140500,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9781918",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Seapeak HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9256793",
+    "name": "Prima Concord Soechi Lines",
+    "raw_identity": "Prima Concord Soechi Lines Samsung",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9810549",
+    "name": "Prism Agility SK Shipping HD",
+    "raw_identity": "Prism Agility SK Shipping HD Hyundai",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9230048",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Jupiter Seapeak Hanwha Ocean",
+    "capacity_cbm": 140500,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2002
+  },
+  {
+    "imo": "9810551",
+    "name": "Prism Brilliance SK Shipping HD",
+    "raw_identity": "Prism Brilliance SK Shipping HD Hyundai",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9342487",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Seapeak, Marubeni Samsung",
+    "capacity_cbm": 165500,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9888481",
+    "name": "Prism Courage SK Shipping HD",
+    "raw_identity": "Prism Courage SK Shipping HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9904651",
+    "name": "Prism Diversity SK Shipping HD",
+    "raw_identity": "Prism Diversity SK Shipping HD Hyundai",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9336749",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Marib Seapeak Samsung",
+    "capacity_cbm": 165500,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9630028",
+    "name": "Pskov",
+    "raw_identity": "Pskov Sovcomflot STX",
+    "capacity_cbm": 170200,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9369904",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Seapeak, Marubeni Samsung",
+    "capacity_cbm": 165500,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9030802",
+    "name": "American Energy",
+    "raw_identity": "American Energy MISC Chantiers de",
+    "capacity_cbm": 130000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1994
+  },
+  {
+    "imo": "9336737",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Seapeak, Marubeni Samsung",
+    "capacity_cbm": 165500,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9947598",
+    "name": "Puteri Ledang",
+    "raw_identity": "Puteri Ledang Hyundai LNG HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9681699",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Oak Seapeak Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9947603",
+    "name": "Puteri Mahsuri",
+    "raw_identity": "Puteri Mahsuri Hyundai LNG HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9721401",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Seapeak Hanwha Ocean",
+    "capacity_cbm": 173000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9229647",
+    "name": "Puteri Nilam",
+    "raw_identity": "Puteri Nilam MISC Mitsubishi",
+    "capacity_cbm": 134833,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9781920",
+    "name": "Seapeak",
+    "raw_identity": "Seapeak Yamal Seapeak HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9666558",
+    "name": "Seishu Maru",
+    "raw_identity": "Seishu Maru Mitsubishi, NYK Line, Mitsubishi",
+    "capacity_cbm": 153000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9937945",
+    "name": "Puteri Saadong",
+    "raw_identity": "Puteri Saadong Hyundai LNG HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9293832",
+    "name": "Seri Alam",
+    "raw_identity": "Seri Alam MISC Samsung",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9937957",
+    "name": "Puteri",
+    "raw_identity": "Puteri Hyundai LNG HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9293844",
+    "name": "Seri Amanah",
+    "raw_identity": "Seri Amanah MISC Samsung",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9321653",
+    "name": "Seri Anggun",
+    "raw_identity": "Seri Anggun MISC Samsung",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9937969",
+    "name": "Puteri Sejinjang -",
+    "raw_identity": "Puteri Sejinjang - Hyundai LNG HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9321665",
+    "name": "Seri Angkasa",
+    "raw_identity": "Seri Angkasa MISC Samsung",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9329679",
+    "name": "Seri Ayu",
+    "raw_identity": "Seri Ayu MISC Samsung",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9030838",
+    "name": "Puteri Zamrud",
+    "raw_identity": "Puteri Zamrud MISC Chantiers de",
+    "capacity_cbm": 130000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1996
+  },
+  {
+    "imo": "9331634",
+    "name": "Seri Bakti",
+    "raw_identity": "Seri Bakti MISC Mitsubishi",
+    "capacity_cbm": 152300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9331660",
+    "name": "Seri Balhaf",
+    "raw_identity": "Seri Balhaf MISC Mitsubishi",
+    "capacity_cbm": 157000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9851787",
+    "name": "Qogir",
+    "raw_identity": "Qogir TMS Cardiff Gas Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9331672",
+    "name": "Seri Balqis",
+    "raw_identity": "Seri Balqis MISC Mitsubishi",
+    "capacity_cbm": 152000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9963853",
+    "name": "Quest Kirishima",
+    "raw_identity": "Quest Kirishima NYK Line Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9331646",
+    "name": "Seri Begawan",
+    "raw_identity": "Seri Begawan MISC Mitsubishi",
+    "capacity_cbm": 152300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9253703",
+    "name": "Raahi",
+    "raw_identity": "Raahi MOL, NYK Line, K Hanwha Ocean",
+    "capacity_cbm": 138100,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9331658",
+    "name": "Seri Bijaksana",
+    "raw_identity": "Seri Bijaksana MISC Mitsubishi",
+    "capacity_cbm": 152300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9714305",
+    "name": "Seri Camar PETRONAS HD",
+    "raw_identity": "Seri Camar PETRONAS HD Hyundai",
+    "capacity_cbm": 150200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9714276",
+    "name": "Seri Camellia PETRONAS HD",
+    "raw_identity": "Seri Camellia PETRONAS HD Hyundai",
+    "capacity_cbm": 150200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9330745",
+    "name": "Symphonic",
+    "raw_identity": "Symphonic K Line Kawasaki",
+    "capacity_cbm": 147600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9756389",
+    "name": "Seri Cemara PETRONAS HD",
+    "raw_identity": "Seri Cemara PETRONAS HD Hyundai",
+    "capacity_cbm": 150200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9403669",
+    "name": "Taitar No.1 CPC,",
+    "raw_identity": "Taitar No.1 CPC, Mitsui, NYK Line Mitsubishi",
+    "capacity_cbm": 145300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9403645",
+    "name": "Taitar No.2",
+    "raw_identity": "Taitar No.2 MOL, NYK Line Kawasaki",
+    "capacity_cbm": 145300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9714290",
+    "name": "Seri Cempaka PETRONAS HD",
+    "raw_identity": "Seri Cempaka PETRONAS HD Hyundai",
+    "capacity_cbm": 150200,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9403671",
+    "name": "Taitar No.3",
+    "raw_identity": "Taitar No.3 MOL, NYK Line Mitsubishi",
+    "capacity_cbm": 145300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9714288",
+    "name": "Seri PETRONAS HD",
+    "raw_identity": "Seri PETRONAS HD Hyundai",
+    "capacity_cbm": 150200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9403657",
+    "name": "Taitar No.4 CPC,",
+    "raw_identity": "Taitar No.4 CPC, Mitsui, NYK Line Kawasaki",
+    "capacity_cbm": 145300,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9334284",
+    "name": "Tangguh Batur",
+    "raw_identity": "Tangguh Batur NYK Line, Sovcomflot Hanwha Ocean",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9896440",
+    "name": "Seri Damai",
+    "raw_identity": "Seri Damai MISC Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9349007",
+    "name": "Tangguh Foja",
+    "raw_identity": "Tangguh Foja K Line, PT Meratus Samsung",
+    "capacity_cbm": 154800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9896452",
+    "name": "Seri Daya",
+    "raw_identity": "Seri Daya MISC Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9333632",
+    "name": "Tangguh Hiri",
+    "raw_identity": "Tangguh Hiri Seapeak HD Hyundai",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9338797",
+    "name": "Sestao",
+    "raw_identity": "Sestao Knutsen Knutsen OAS IZAR",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9349019",
+    "name": "Tangguh Jaya",
+    "raw_identity": "Tangguh Jaya K Line, PT Meratus Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9414632",
+    "name": "Sevilla",
+    "raw_identity": "Sevilla Knutsen Knutsen OAS Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9355379",
+    "name": "Tangguh Palung",
+    "raw_identity": "Tangguh Palung K Line, PT Meratus Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9418365",
+    "name": "Shagra",
+    "raw_identity": "Shagra Nakilat Samsung",
+    "capacity_cbm": 266300,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9361990",
+    "name": "Tangguh Sago",
+    "raw_identity": "Tangguh Sago Seapeak HD Hyundai",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9035852",
+    "name": "Shahamah National",
+    "raw_identity": "Shahamah National Gas Kawasaki",
+    "capacity_cbm": 135000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1994
+  },
+  {
+    "imo": "9325893",
+    "name": "Tangguh Towuti",
+    "raw_identity": "Tangguh Towuti NYK Line, PT Hanwha Ocean",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9253222",
+    "name": "Shandong",
+    "raw_identity": "Shandong Shell Mitsubishi",
+    "capacity_cbm": 135000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2004
+  },
+  {
+    "imo": "9337731",
+    "name": "Tembek",
+    "raw_identity": "Tembek Nakilat, Asyad Samsung",
+    "capacity_cbm": 216200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2007
+  },
+  {
+    "imo": "9915894",
+    "name": "Shaolin",
+    "raw_identity": "Shaolin COSCO Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "7428433",
+    "name": "Tenaga Empat",
+    "raw_identity": "Tenaga Empat MISC CNIM",
+    "capacity_cbm": 130000,
+    "vessel_type": "FSU",
+    "propulsion": "Steam",
+    "delivery_year": 1981
+  },
+  {
+    "imo": "9583677",
+    "name": "Shen Hai",
+    "raw_identity": "Shen Hai China LNG, CNOOC, Hudong-",
+    "capacity_cbm": 147600,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2012
+  },
+  {
+    "imo": "7428457",
+    "name": "Tenaga Satu",
+    "raw_identity": "Tenaga Satu MISC Dunkerque",
+    "capacity_cbm": 130000,
+    "vessel_type": "FSU",
+    "propulsion": "Steam",
+    "delivery_year": 1982
+  },
+  {
+    "imo": "9791200",
+    "name": "Shinshu Maru",
+    "raw_identity": "Shinshu Maru MOL Kawasaki",
+    "capacity_cbm": 177000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9892456",
+    "name": "Tenergy Tsakos HD",
+    "raw_identity": "Tenergy Tsakos HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9320386",
+    "name": "Simaisma",
+    "raw_identity": "Simaisma Maran Gas Maritime, Hanwha Ocean",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9761243",
+    "name": "Tessala",
+    "raw_identity": "Tessala HYPROC HD Hyundai",
+    "capacity_cbm": 171800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2016
+  },
+  {
+    "imo": "9238040",
+    "name": "Singapore Sinokor Merchant",
+    "raw_identity": "Singapore Sinokor Merchant Samsung",
+    "capacity_cbm": 138000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9006681",
+    "name": "Torman II (ex-",
+    "raw_identity": "Torman II (ex- NYK Line Kawasaki",
+    "capacity_cbm": 127700,
+    "vessel_type": "FSU",
+    "propulsion": "Steam",
+    "delivery_year": 1993
+  },
+  {
+    "imo": "9693161",
+    "name": "SK Audace SK Shipping,",
+    "raw_identity": "SK Audace SK Shipping, Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9854765",
+    "name": "Traiano",
+    "raw_identity": "Traiano Knutsen Knutsen OAS HD Hyundai",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9350927",
+    "name": "Trinity Glory",
+    "raw_identity": "Trinity Glory K Line Imabari",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9693173",
+    "name": "SK Resolute SK Shipping,",
+    "raw_identity": "SK Resolute SK Shipping, Samsung",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9823883",
+    "name": "Turquoise P Pardus Energy HD",
+    "raw_identity": "Turquoise P Pardus Energy HD Hyundai",
+    "capacity_cbm": 170000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9360829",
+    "name": "Umm Al Amad",
+    "raw_identity": "Umm Al Amad NYK Line, K Line, Hanwha Ocean",
+    "capacity_cbm": 210200,
+    "vessel_type": "Q-Flex",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9247194",
+    "name": "SK Sunrise SK Shipping",
+    "raw_identity": "SK Sunrise SK Shipping Samsung",
+    "capacity_cbm": 138200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2003
+  },
+  {
+    "imo": "9902902",
+    "name": "SM Albatross Korea Line HD",
+    "raw_identity": "SM Albatross Korea Line HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9902914",
+    "name": "SM Bluebird Korea Line HD",
+    "raw_identity": "SM Bluebird Korea Line HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9074652",
+    "name": "Umm Al Ashtan National",
+    "raw_identity": "Umm Al Ashtan National Gas Kvaerner Masa",
+    "capacity_cbm": 135000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1997
+  },
+  {
+    "imo": "9761827",
+    "name": "SM Eagle Korea Line",
+    "raw_identity": "SM Eagle Korea Line Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9308431",
+    "name": "Umm Bab",
+    "raw_identity": "Umm Bab Maran Gas Maritime, Hanwha Ocean",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2005
+  },
+  {
+    "imo": "9917567",
+    "name": "SM Golden Eagle Korea Line HD",
+    "raw_identity": "SM Golden Eagle Korea Line HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9917579",
+    "name": "SM Kestrel Korea Line HD",
+    "raw_identity": "SM Kestrel Korea Line HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9953250",
+    "name": "Umm",
+    "raw_identity": "Umm MOL Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9761839",
+    "name": "SM Seahawk Korea Line",
+    "raw_identity": "SM Seahawk Korea Line Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2017
+  },
+  {
+    "imo": "9210816",
+    "name": "Sohar LNG",
+    "raw_identity": "Sohar LNG Asyad Shipping, MOL Mitsubishi",
+    "capacity_cbm": 137200,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2001
+  },
+  {
+    "imo": "9977232",
+    "name": "Umm Graybah JP Morgan",
+    "raw_identity": "Umm Graybah JP Morgan Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9791212",
+    "name": "Sohshu Maru",
+    "raw_identity": "Sohshu Maru MOL, JERA Kawasaki",
+    "capacity_cbm": 177300,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9634098",
+    "name": "Solaris",
+    "raw_identity": "Solaris GasLog Samsung",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9372731",
+    "name": "Umm Slal",
+    "raw_identity": "Umm Slal Nakilat Samsung",
+    "capacity_cbm": 266000,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2008
+  },
+  {
+    "imo": "9482304",
+    "name": "Sonangol",
+    "raw_identity": "Sonangol Mitsui, Sonangol, Hanwha Ocean",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "9434266",
+    "name": "Valencia",
+    "raw_identity": "Valencia Knutsen OAS Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9482299",
+    "name": "Sonangol Etosha",
+    "raw_identity": "Sonangol Etosha Mitsui, Sonangol, Hanwha Ocean",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "9837066",
+    "name": "Vasant 1 Botas HD",
+    "raw_identity": "Vasant 1 Botas HD Hyundai",
+    "capacity_cbm": 180000,
+    "vessel_type": "FSRU",
+    "propulsion": "DFDE",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9630004",
+    "name": "Velikiy Novgorod",
+    "raw_identity": "Velikiy Novgorod Sovcomflot STX",
+    "capacity_cbm": 170200,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9475600",
+    "name": "Sonangol",
+    "raw_identity": "Sonangol Mitsui, Sonangol, Hanwha Ocean",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "9958846",
+    "name": "Venture Bayou Venture Global",
+    "raw_identity": "Venture Bayou Venture Global Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9613147",
+    "name": "Southern Cross",
+    "raw_identity": "Southern Cross MOL, China LNG Hudong-",
+    "capacity_cbm": 168400,
+    "vessel_type": "Conventional",
+    "propulsion": "SSD",
+    "delivery_year": 2015
+  },
+  {
+    "imo": "9956599",
+    "name": "Venture Gator Venture Global",
+    "raw_identity": "Venture Gator Venture Global Samsung",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9895238",
+    "name": "Vivit City LNG H-Line Shipping HD",
+    "raw_identity": "Vivit City LNG H-Line Shipping HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9475208",
+    "name": "Soyo",
+    "raw_identity": "Soyo Mitsui, NYK Line, Samsung",
+    "capacity_cbm": 160400,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2011
+  },
+  {
+    "imo": "9950105",
+    "name": "Vivit Africa LNG H-Line Shipping HD",
+    "raw_identity": "Vivit Africa LNG H-Line Shipping HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9864667",
+    "name": "Vivit Americas",
+    "raw_identity": "Vivit Americas TMS Cardiff Gas HD Hyundai",
+    "capacity_cbm": 170520,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9361639",
+    "name": "Spirit Of Hela",
+    "raw_identity": "Spirit Of Hela MOL, Itochu HD Hyundai",
+    "capacity_cbm": 177000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9315393",
+    "name": "Blue Dragon I Unknown",
+    "raw_identity": "Blue Dragon I Unknown Hanwha Ocean",
+    "capacity_cbm": 145700,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9902756",
+    "name": "Vivit Arabia LNG H-Line Shipping HD",
+    "raw_identity": "Vivit Arabia LNG H-Line Shipping HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9322255",
+    "name": "Summit LNG",
+    "raw_identity": "Summit LNG Excelerate Energy Hanwha Ocean",
+    "capacity_cbm": 138000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 2006
+  },
+  {
+    "imo": "9750701",
+    "name": "Vladimir",
+    "raw_identity": "Vladimir MOL Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9958999",
+    "name": "Celsius",
+    "raw_identity": "Celsius Galway Celsius Shipping Samsung Heavy",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9750658",
+    "name": "Vladimir Vize",
+    "raw_identity": "Vladimir Vize MOL Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2018
+  },
+  {
+    "imo": "9975521",
+    "name": "Puteri Sabah SK Shipping",
+    "raw_identity": "Puteri Sabah SK Shipping Hyundai Heavy",
+    "capacity_cbm": 175000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9750737",
+    "name": "Vladimir Voronin",
+    "raw_identity": "Vladimir Voronin Seapeak, China LNG Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9982689",
+    "name": "Al Qassar (2612) H-Line Shipping",
+    "raw_identity": "Al Qassar (2612) H-Line Shipping Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9892121",
+    "name": "Wen Cheng CSSC",
+    "raw_identity": "Wen Cheng CSSC Shpg Leasing Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2023
+  },
+  {
+    "imo": "9969388",
+    "name": "Ignacy Jan",
+    "raw_identity": "Ignacy Jan Knutsen OAS Hyundai Samho",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9627954",
+    "name": "Wilforce CDB Leasing",
+    "raw_identity": "Wilforce CDB Leasing Hanwha Ocean",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9627966",
+    "name": "Wilpride CDB Leasing",
+    "raw_identity": "Wilpride CDB Leasing Hanwha Ocean",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9967328",
+    "name": "Clean Mistral",
+    "raw_identity": "Clean Mistral Dynagas Hyundai Heavy",
+    "capacity_cbm": 200000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9753026",
+    "name": "Woodside",
+    "raw_identity": "Woodside Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9958327",
+    "name": "North Valley",
+    "raw_identity": "North Valley MOL Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9859753",
+    "name": "Woodside",
+    "raw_identity": "Woodside Maran Gas Maritime HD Hyundai",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2020
+  },
+  {
+    "imo": "9972359",
+    "name": "HL Alyssa H-Line Shipping",
+    "raw_identity": "HL Alyssa H-Line Shipping Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9369899",
+    "name": "Woodside",
+    "raw_identity": "Woodside Seapeak, Marubeni Samsung",
+    "capacity_cbm": 165500,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2009
+  },
+  {
+    "imo": "9947512",
+    "name": "New Oasis (ex- Pan",
+    "raw_identity": "New Oasis (ex- Pan Ocean Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9633161",
+    "name": "Woodside",
+    "raw_identity": "Woodside Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 159800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9959008",
+    "name": "Celsius",
+    "raw_identity": "Celsius Celsius Shipping Samsung Heavy",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9810367",
+    "name": "Woodside Rees",
+    "raw_identity": "Woodside Rees Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 173400,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9627485",
+    "name": "Woodside",
+    "raw_identity": "Woodside Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 159800,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9986283",
+    "name": "HL Fortuna H-Line Shipping",
+    "raw_identity": "HL Fortuna H-Line Shipping Hyundai Samho",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9975040",
+    "name": "Woodside",
+    "raw_identity": "Woodside Hyundai Glovis HD Hyundai",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2024
+  },
+  {
+    "imo": "9960588",
+    "name": "Venture Acadia Venture Global",
+    "raw_identity": "Venture Acadia Venture Global Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9967330",
+    "name": "Clean Levant",
+    "raw_identity": "Clean Levant Dynagas Hyundai Heavy",
+    "capacity_cbm": 200000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9915909",
+    "name": "Wudang",
+    "raw_identity": "Wudang COSCO Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2022
+  },
+  {
+    "imo": "9972945",
+    "name": "Al Reef (",
+    "raw_identity": "Al Reef (Jiangnan ADNOC L&S Jiangnan",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9210828",
+    "name": "Xinhang Energy Xinhang Shipping",
+    "raw_identity": "Xinhang Energy Xinhang Shipping Mitsubishi",
+    "capacity_cbm": 137000,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 2002
+  },
+  {
+    "imo": "9972361",
+    "name": "HL Edward H-Line Shipping",
+    "raw_identity": "HL Edward H-Line Shipping Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9750672",
+    "name": "Yakov Gakkel",
+    "raw_identity": "Yakov Gakkel Seapeak, China LNG Hanwha Ocean",
+    "capacity_cbm": 172000,
+    "vessel_type": "Icebreaker",
+    "propulsion": "DFDE",
+    "delivery_year": 2019
+  },
+  {
+    "imo": "9975519",
+    "name": "Mesaieed (3381)",
+    "raw_identity": "Mesaieed (3381) Knutsen OAS Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9636747",
+    "name": "Yari LNG",
+    "raw_identity": "Yari LNG TMS Cardiff Gas Hanwha Ocean",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2014
+  },
+  {
+    "imo": "9986609",
+    "name": "Al Tuwar",
+    "raw_identity": "Al Tuwar MISC, NYK Line, K Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9629586",
+    "name": "Yenisei River",
+    "raw_identity": "Yenisei River Dynagas HD Hyundai",
+    "capacity_cbm": 155000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9879674",
+    "name": "Yiannis",
+    "raw_identity": "Yiannis Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2021
+  },
+  {
+    "imo": "9977268",
+    "name": "Leshatt (2638) JP Morgan",
+    "raw_identity": "Leshatt (2638) JP Morgan Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9431214",
+    "name": "Zarga",
+    "raw_identity": "Zarga Nakilat Samsung",
+    "capacity_cbm": 266000,
+    "vessel_type": "Q-Max",
+    "propulsion": "SSD",
+    "delivery_year": 2010
+  },
+  {
+    "imo": "9975507",
+    "name": "Mraikh (3380)",
+    "raw_identity": "Mraikh (3380) Knutsen OAS Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9132818",
+    "name": "Zekreet",
+    "raw_identity": "Zekreet J4 Consortium Mitsui",
+    "capacity_cbm": 137500,
+    "vessel_type": "Conventional",
+    "propulsion": "Steam",
+    "delivery_year": 1998
+  },
+  {
+    "imo": "9976915",
+    "name": "Umm Swayyah",
+    "raw_identity": "Umm Swayyah K3 Consortium Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9977244",
+    "name": "Umm Al Houl JP Morgan",
+    "raw_identity": "Umm Al Houl JP Morgan Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9976147",
+    "name": "Gail Sagar CoolCo",
+    "raw_identity": "Gail Sagar CoolCo Hyundai Samho",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9965435",
+    "name": "Al Rahba ADNOC L&S",
+    "raw_identity": "Al Rahba ADNOC L&S Jiangnan",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9947615",
+    "name": "Puteri Mayang",
+    "raw_identity": "Puteri Mayang Hyundai LNG Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9974149",
+    "name": "Puteri Pahang H-Line Shipping",
+    "raw_identity": "Puteri Pahang H-Line Shipping Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9982677",
+    "name": "Al Kheesah H-Line Shipping",
+    "raw_identity": "Al Kheesah H-Line Shipping Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9947627",
+    "name": "Orion Hugo JP Morgan",
+    "raw_identity": "Orion Hugo JP Morgan Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9956616",
+    "name": "Orion Sirius JP Morgan",
+    "raw_identity": "Orion Sirius JP Morgan Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9977256",
+    "name": "Imsaikah (2637) JP Morgan",
+    "raw_identity": "Imsaikah (2637) JP Morgan Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9958858",
+    "name": "Orion Saint JP Morgan",
+    "raw_identity": "Orion Saint JP Morgan Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9981374",
+    "name": "Wadi Al Syl",
+    "raw_identity": "Wadi Al Syl Knutsen OAS Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9976927",
+    "name": "Lebrethah",
+    "raw_identity": "Lebrethah K3 Consortium Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9972373",
+    "name": "HL Sea Eagle H-Line Shipping",
+    "raw_identity": "HL Sea Eagle H-Line Shipping Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9953274",
+    "name": "Limail (ex-",
+    "raw_identity": "Limail (ex- MOL Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9947639",
+    "name": "Orion Gaugin JP Morgan",
+    "raw_identity": "Orion Gaugin JP Morgan Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9956953",
+    "name": "MOL",
+    "raw_identity": "MOL Azure MOL Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9991850",
+    "name": "Esteem Fuji Meiji Shipping",
+    "raw_identity": "Esteem Fuji Meiji Shipping Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9986611",
+    "name": "Al Mashabiyyah",
+    "raw_identity": "Al Mashabiyyah MISC, NYK Line, K Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9980552",
+    "name": "Elisa Halycon",
+    "raw_identity": "Elisa Halycon NYK Line Hyundai Samho",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9976109",
+    "name": "Puteri Selangor SK Shipping",
+    "raw_identity": "Puteri Selangor SK Shipping Hyundai Samho",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9961398",
+    "name": "Maran",
+    "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9976111",
+    "name": "Puteri SK Shipping",
+    "raw_identity": "Puteri SK Shipping Hyundai Samho",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9980851",
+    "name": "Umm Al Hanaya JP Morgan",
+    "raw_identity": "Umm Al Hanaya JP Morgan Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9961491",
+    "name": "Greenergy Star",
+    "raw_identity": "Greenergy Star MOL Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9970650",
+    "name": "Sea Spirit (Dalian",
+    "raw_identity": "Sea Spirit (Dalian China Merchants Dalian",
+    "capacity_cbm": 175000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9972385",
+    "name": "HL Puffin (2610) H-Line Shipping",
+    "raw_identity": "HL Puffin (2610) H-Line Shipping Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9975533",
+    "name": "Puteri Sarawak SK Shipping",
+    "raw_identity": "Puteri Sarawak SK Shipping Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9979761",
+    "name": "Ocean",
+    "raw_identity": "Ocean United LNG Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9904546",
+    "name": "Alexey Kosygin Smart LNG",
+    "raw_identity": "Alexey Kosygin Smart LNG Samsung",
+    "capacity_cbm": 172600,
+    "vessel_type": "Icebreaker",
+    "propulsion": "TFDE",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9970674",
+    "name": "Archy Vanguard",
+    "raw_identity": "Archy Vanguard MOL Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9981386",
+    "name": "Al Zore",
+    "raw_identity": "Al Zore Knutsen OAS Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9946362",
+    "name": "Zoe",
+    "raw_identity": "Zoe Knutsen Knutsen OAS Hyundai Samho",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9970571",
+    "name": "Venture Iberia Venture Global",
+    "raw_identity": "Venture Iberia Venture Global Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9962421",
+    "name": "Woodside Gaslog",
+    "raw_identity": "Woodside Gaslog Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9972218",
+    "name": "Amaryllis",
+    "raw_identity": "Amaryllis Knutsen OAS Hyundai Samho",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "1023865",
+    "name": "Qingcheng United Liquefied",
+    "raw_identity": "Qingcheng United Liquefied Gas Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9960590",
+    "name": "Venture Creole Venture Global",
+    "raw_identity": "Venture Creole Venture Global Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9977270",
+    "name": "Al Sailiya (2641) JP Morgan",
+    "raw_identity": "Al Sailiya (2641) JP Morgan Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9969223",
+    "name": "Celsius",
+    "raw_identity": "Celsius Celsius Shipping Samsung Heavy",
+    "capacity_cbm": 180000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9974151",
+    "name": "Puteri Perak H-Line Shipping",
+    "raw_identity": "Puteri Perak H-Line Shipping Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9986623",
+    "name": "Fath Al Khair",
+    "raw_identity": "Fath Al Khair MISC, NYK Line, K Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9977282",
+    "name": "Simsimah JP Morgan",
+    "raw_identity": "Simsimah JP Morgan Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9986635",
+    "name": "Mizhem",
+    "raw_identity": "Mizhem MISC, NYK Line, K Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9981506",
+    "name": "Sharq (ex-",
+    "raw_identity": "Sharq (ex- MISC, NYK Line, K Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9976939",
+    "name": "Al Kharrarah",
+    "raw_identity": "Al Kharrarah K3 Consortium Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9972957",
+    "name": "Al Sadaf ADNOC L&S",
+    "raw_identity": "Al Sadaf ADNOC L&S Jiangnan",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9986051",
+    "name": "Al Sakhamah",
+    "raw_identity": "Al Sakhamah K3 Consortium Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9986116",
+    "name": "Shafallah (ex-",
+    "raw_identity": "Shafallah (ex- K3 Consortium Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9986087",
+    "name": "Al Slaimi",
+    "raw_identity": "Al Slaimi K3 Consortium Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9986104",
+    "name": "Al Galayel",
+    "raw_identity": "Al Galayel K3 Consortium Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9979773",
+    "name": "Ocean",
+    "raw_identity": "Ocean Oasis United LNG Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9986063",
+    "name": "Bu Nakhlah",
+    "raw_identity": "Bu Nakhlah K3 Consortium Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9962433",
+    "name": "Woodside Gaslog",
+    "raw_identity": "Woodside Gaslog Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GI",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9986647",
+    "name": "IDD Al Shargi",
+    "raw_identity": "IDD Al Shargi MISC, NYK Line, K Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9986099",
+    "name": "Al Sene",
+    "raw_identity": "Al Sene K3 Consortium Hanwha Ocean",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9961506",
+    "name": "GREENERGY",
+    "raw_identity": "GREENERGY MOL Hudong-",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9969376",
+    "name": "Josef Pilsudski",
+    "raw_identity": "Josef Pilsudski Knutsen OAS Hyundai Samho",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "8608872",
+    "name": "Karadeniz",
+    "raw_identity": "Karadeniz LNGT Karpowership, MOL Mitsubishi",
+    "capacity_cbm": 125000,
+    "vessel_type": "FSRU",
+    "propulsion": "Steam",
+    "delivery_year": 1989
+  },
+  {
+    "imo": "9970569",
+    "name": "Venture Pelican Venture Global",
+    "raw_identity": "Venture Pelican Venture Global Hanwha Ocean",
+    "capacity_cbm": 200000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9624914",
+    "name": "Hoegh",
+    "raw_identity": "Hoegh Gandria Hoegh Samsung",
+    "capacity_cbm": 160000,
+    "vessel_type": "Conventional",
+    "propulsion": "DFDE",
+    "delivery_year": 2013
+  },
+  {
+    "imo": "9981049",
+    "name": "Qtaifan (Hull JP Morgan",
+    "raw_identity": "Qtaifan (Hull JP Morgan Samsung Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "ME-GA",
+    "delivery_year": 2025
+  },
+  {
+    "imo": "9981491",
+    "name": "Al Zuwair (3395)",
+    "raw_identity": "Al Zuwair (3395) MISC, NYK Line, K Hyundai Heavy",
+    "capacity_cbm": 174000,
+    "vessel_type": "Conventional",
+    "propulsion": "X-DF",
+    "delivery_year": 2025
+  }
+]

@@ -25,4 +25,9 @@ export const api = {
   vesselValuesBySegment: () => get("/api/vessel-values/by-segment"),
   vesselValuesList: (segment, valueType) =>
     get(`/api/vessel-values/list?segment=${encodeURIComponent(segment)}&value_type=${encodeURIComponent(valueType)}`),
+  mapRoutes: () => get("/api/map/routes"),
+  mapVessels: () => get("/api/map/vessels"),
+  mapFleetSummary: () => get("/api/map/fleet-summary"),
+  mapCongestion: () => get("/api/map/congestion"),
+  mapTravelTimes: () => get("/api/map/travel-times"),
 };

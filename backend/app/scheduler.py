@@ -3,13 +3,16 @@ import logging
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.analytics import freight_model
+from app.analytics.port_activity import detect_port_visits
 from app.config import GIE_API_KEY
 from app.db import get_session
 from app.sources import (
     alsi,
     charter_fixtures_seed,
     companies_seed,
+    dominant_routes_seed,
     jodi,
+    lng_fleet_seed,
     projects_seed,
     stocks,
     terminals_seed,
@@ -56,12 +59,26 @@ def _run_curated_seed_job() -> None:
         c = companies_seed.run_seed(session)
         r = charter_fixtures_seed.run_seed(session)
         v = vessel_values_seed.run_seed(session)
+        f = lng_fleet_seed.run_seed(session)
+        d = dominant_routes_seed.run_seed(session)
         logger.info(
-            "Curated seed: upserted %d terminals, %d projects, %d companies, %d charter fixtures, %d vessel values",
-            t, p, c, r, v,
+            "Curated seed: upserted %d terminals, %d projects, %d companies, %d charter fixtures, "
+            "%d vessel values, %d LNG fleet vessels, %d dominant routes",
+            t, p, c, r, v, f, d,
         )
     except Exception:
         logger.exception("Curated seed job failed")
+    finally:
+        session.close()
+
+
+def _run_port_visits_job() -> None:
+    session = get_session()
+    try:
+        count = detect_port_visits(session)
+        logger.info("Port visit detection: recorded %d new events", count)
+    except Exception:
+        logger.exception("Port visit detection job failed")
     finally:
         session.close()
 
@@ -92,6 +109,11 @@ def start_scheduler() -> None:
     _scheduler.add_job(_run_jodi_job, id="jodi_startup")
 
     _scheduler.add_job(_run_curated_seed_job, id="curated_seed_startup")
+
+    # Port-visit (arrival/departure) detection from AIS positions - runs
+    # regardless of AIS_API_KEY being set (it's a no-op with 0 vessels if
+    # AIS isn't configured yet, cheap to just let it run).
+    _scheduler.add_job(_run_port_visits_job, "interval", minutes=10, id="port_visits_interval")
 
     # Live-ish stock quotes: refresh every 30 minutes (Yahoo's free data is
     # itself ~15-20min delayed, so more-frequent polling wouldn't add value

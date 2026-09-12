@@ -8,3 +8,4 @@ python-dotenv==1.0.1
 pydantic==2.10.4
 pycountry==24.6.1
 python-dateutil==2.9.0.post0
+websockets==14.1

@@ -1,18 +1,26 @@
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db import init_db
-from app.routers import charter_rates, companies, freight, overview, projects, storage, terminals, trade, vessel_values
+from app.routers import charter_rates, companies, freight, map as map_router, overview, projects, storage, terminals, trade, vessel_values
 from app.scheduler import start_scheduler, stop_scheduler
+from app.sources.ais import ingestor as ais_ingestor
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
     start_scheduler()
+    ais_task = asyncio.create_task(ais_ingestor.run())
     yield
+    ais_ingestor.stop()
+    ais_task.cancel()
     stop_scheduler()
 
 
@@ -34,6 +42,7 @@ app.include_router(freight.router, prefix="/api/freight", tags=["freight"])
 app.include_router(companies.router, prefix="/api/companies", tags=["companies"])
 app.include_router(charter_rates.router, prefix="/api/charter-rates", tags=["charter-rates"])
 app.include_router(vessel_values.router, prefix="/api/vessel-values", tags=["vessel-values"])
+app.include_router(map_router.router, prefix="/api/map", tags=["map"])
 
 
 @app.get("/api/health")
