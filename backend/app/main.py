@@ -1,0 +1,38 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.db import init_db
+from app.routers import freight, overview, projects, storage, terminals, trade
+from app.scheduler import start_scheduler, stop_scheduler
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    start_scheduler()
+    yield
+    stop_scheduler()
+
+
+app = FastAPI(title="GasFlows LNG Dashboard API", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # dashboard is read-only/public; tighten to your embed domain in production
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
+app.include_router(overview.router, prefix="/api/overview", tags=["overview"])
+app.include_router(storage.router, prefix="/api/storage", tags=["storage"])
+app.include_router(trade.router, prefix="/api/trade", tags=["trade"])
+app.include_router(terminals.router, prefix="/api/terminals", tags=["terminals"])
+app.include_router(projects.router, prefix="/api/projects", tags=["projects"])
+app.include_router(freight.router, prefix="/api/freight", tags=["freight"])
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}
