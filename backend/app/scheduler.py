@@ -2,6 +2,7 @@ import logging
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
+from app.analytics import freight_model
 from app.config import GIE_API_KEY
 from app.db import get_session
 from app.sources import alsi, jodi, projects_seed, terminals_seed
@@ -27,8 +28,10 @@ def _run_jodi_job() -> None:
     try:
         count = jodi.run_ingest(session)
         logger.info("JODI ingest: upserted %d rows", count)
+        freight_count = freight_model.run_compute(session)
+        logger.info("Freight index: computed %d periods", freight_count)
     except Exception:
-        logger.exception("JODI ingest job failed")
+        logger.exception("JODI ingest / freight index job failed")
     finally:
         session.close()
 
