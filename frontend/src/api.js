@@ -10,10 +10,10 @@ export const api = {
   overview: () => get("/api/overview/summary"),
   exporters: () => get("/api/trade/exporters"),
   importers: () => get("/api/trade/importers"),
-  countryTrend: (country, direction) =>
-    get(`/api/trade/country/${encodeURIComponent(country)}?direction=${direction}`),
+  countryTrend: (country, direction, months = 36) =>
+    get(`/api/trade/country/${encodeURIComponent(country)}?direction=${direction}&months=${months}`),
   storageLatest: () => get("/api/storage/latest"),
-  storageTrend: (country, days = 180) =>
+  storageTrend: (country, days = 365) =>
     get(`/api/storage/trend?country=${encodeURIComponent(country)}&days=${days}`),
   terminalsByCountry: () => get("/api/terminals/by-country"),
   terminalsList: () => get("/api/terminals/list"),
