@@ -327,6 +327,17 @@ collision bug documented below. See the Charter Rates and Vessel Values panels o
 dashboard for that data instead - shown at the segment/fixture level, not attached to a specific
 hull.
 
+**No flag/registry field, and no flag-distribution chart** - checked directly (not assumed):
+IGU's Appendix 3 fleet table (`backend/app/data/lng_fleet.json`'s source) has no Flag column at
+all - confirmed by reading the actual source PDF's column headers (IMO, Name, Shipowner,
+Shipbuilder, Capacity, Cargo Type, Vessel Type, Propulsion, Delivery Year only). The only flag
+signal available for free is AIS: a vessel's MMSI encodes its flag state in its first 3 digits
+(a public ITU MID allocation table), but we only have an MMSI for vessels actually observed via
+AIS - 39 of 799 at the time this was checked (~5%), too small and geographically biased (by
+which terminals happen to have coverage) to represent as "the fleet's" flag distribution.
+Deferred rather than built on a misleading sample; revisit if AIS coverage grows substantially,
+or if a legitimately fleet-wide free flag dataset turns up.
+
 ## Known data-quality caveats
 
 - JODI is self-reported and voluntary; some countries' month-to-month figures are inconsistent
