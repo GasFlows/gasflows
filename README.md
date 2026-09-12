@@ -11,8 +11,8 @@ shorten or extend the displayed time range. Vessel value bars are clickable too 
 the individual vessels/assessments behind that segment's average.
 
 A second page, **Trade Flow Map** (top nav), shows dominant LNG trade routes as arrows on a
-world map, live LNG carrier positions and laden/ballast/idle status from free AIS data, a
-port-congestion heatmap, and observed route travel times — see
+world map, live LNG carrier positions and laden/ballast/idle status from free AIS data, and
+observed route travel times — see
 [Trade Flow Map & AIS tracking](#trade-flow-map--ais-tracking) below for what's real-time here
 and what structurally can't be for free.
 
@@ -20,8 +20,9 @@ A third page, **Ports** (top nav), lists every tracked LNG terminal (export/liqu
 import/regasification) with country, capacity and a live "vessels in port now" count, filterable
 by type and country and sortable on any column — modeled on the ports overview pages that
 tanker-tracking sites like tankermap.com publish, rebuilt here from our own AIS-derived arrival/
-departure log rather than a live proximity check. Click a terminal row to see which vessels are
-there and since when.
+departure log rather than a live proximity check. A heatmap above the table plots exactly the
+filtered rows currently shown in it — same numbers, same filters, one source of truth instead of
+a separately-computed map. Click a terminal row to see which vessels are there and since when.
 
 ## What's real-time vs. periodic
 
@@ -43,9 +44,8 @@ each panel's actual cadence:
 | LNGC newbuild / secondhand values | Curated from trade press / earnings | Point-in-time sample, irregularly updated |
 | Dominant trade route arrows | 2 cited to IGU voyage counts; rest estimated | Annual snapshot |
 | LNG carrier positions / laden-ballast-idle | [AISstream.io](https://aisstream.io) (free) | Live, but coastal-only (see below) |
-| Port congestion heatmap | Derived from the AIS feed above | Live, 97 curated coastal terminals |
 | Route travel times | Derived from matched AIS arrival/departure events | Builds up over weeks, not instant |
-| Ports page "vessels in port" | Derived from the AIS feed above (arrival/departure log) | Live while the backend runs; a lower bound, not a census |
+| Ports page table + congestion heatmap | Derived from the AIS feed above (arrival/departure log) | Live while the backend runs; a lower bound, not a census |
 
 The freight index is **not** a market rate forecast — it's a transparent fundamentals model
 (ton-mile export demand vs. the active LNGC fleet + orderbook). See the `methodology` field
@@ -91,7 +91,8 @@ Free API keys (both take a couple of minutes to register):
   the EU storage panel stays empty (everything else still works).
 - `AIS_API_KEY` — register at [aisstream.io/authenticate](https://aisstream.io/authenticate)
   (GitHub or email login, no payment info, no paid tier exists). Without it, the trade flow
-  map page still shows the curated route arrows but no live vessels/congestion/travel times.
+  map page still shows the curated route arrows but no live vessels/travel times, and the
+  Ports page's "vessels in port" counts and heatmap stay empty.
 - `EIA_API_KEY` — register at [eia.gov/opendata/register.php](https://www.eia.gov/opendata/register.php).
   Powers the Henry Hub gas price panel; falls back to EIA's shared `DEMO_KEY` (tighter rate limit)
   if unset, so the panel still works without registering.
@@ -159,8 +160,9 @@ surfaced for it anywhere.
 
 ## Trade Flow Map & AIS tracking
 
-The map page (`/map`) has four panels, each with a genuinely different relationship to
-"real-time":
+The map page (`/map`) has three panels, each with a genuinely different relationship to
+"real-time" (the port congestion heatmap that used to live here has moved to the Ports page,
+described below):
 
 - **Trade flow arrows** — curated, not live. Two routes (Australia→Japan, US→Netherlands) cite
   IGU's actual 2025 most-frequent-voyage counts; the rest are estimated from known export
@@ -181,28 +183,29 @@ The map page (`/map`) has four panels, each with a genuinely different relations
   the match rejected. Laden/ballast is a best-effort heuristic off a single draught threshold,
   not authoritative - AIS's draught field is meant to be updated by the crew per voyage but
   often isn't.
-- **Port congestion heatmap** — the strongest AIS use case here, precisely because terminals
-  are coastal and well within free AIS range, unlike open-ocean transit. Shows vessels
-  currently at anchor/moored within `PROXIMITY_THRESHOLD_KM` (50km - see
-  `backend/app/analytics/port_activity.py`) of a tracked terminal. Widened from an initial
-  30km after live data showed real anchored vessels sitting 35-48km from their obvious
-  nearest terminal (designated waiting anchorages are often well offshore); the terminal list
-  itself was also expanded (97 terminals now, up from 71) after several tracked vessels turned
-  up nowhere near any of them. Both are still non-exhaustive - there are ~170+ LNG import
-  terminals globally and this covers a curated subset of the major ones.
 - **Route travel times** — computed from real matched AIS departure/arrival events for the
   same vessel (not a distance/speed model), but this needs the ingestion pipeline to have
   actually seen a vessel leave one tracked terminal and later arrive at another - for a
   multi-week LNG voyage, expect this panel to stay empty for a while after first deploying,
   then fill in gradually. That's expected, not a bug.
-- **Ports page ("vessels in port")** — `/ports` lists every tracked terminal with a live count
-  of vessels currently there, defined as: this vessel's own latest recorded AIS event is an
-  arrival at this terminal with no departure yet (`app/analytics/port_activity.py`'s
-  `vessels_currently_in_port`) - a precise, event-based definition, not a proximity snapshot
-  like the congestion heatmap above. It only updates while the backend's 10-minute port-visit
-  job is running, so counts go stale (not wrong, just frozen) if the backend has been stopped -
-  and like everything else on this page, it only sees vessels within free AIS's coastal
-  coverage, so it is a lower bound on real port traffic, not a census.
+
+The **Ports page** (`/ports`) is the strongest AIS use case here, precisely because terminals
+are coastal and well within free AIS range, unlike open-ocean transit - its table and heatmap
+both read from one number per terminal: `app/analytics/port_activity.py`'s
+`vessels_currently_in_port`, where "in port" means a vessel's own latest recorded AIS event is
+an arrival at that terminal with no departure yet (an event-based definition, not a live
+anchor/moor proximity check - an earlier separate `/congestion` endpoint did that; it's been
+retired in favor of this single shared figure so the map can never disagree with the table).
+Terminal-proximity matching for these events uses `PROXIMITY_THRESHOLD_KM` (50km - see the same
+file), widened from an initial 30km after live data showed real anchored vessels sitting 35-48km
+from their obvious nearest terminal (designated waiting anchorages are often well offshore); the
+terminal list itself was also expanded (97 terminals now, up from 71) after several tracked
+vessels turned up nowhere near any of them. Both are still non-exhaustive - there are ~170+ LNG
+import terminals globally and this covers a curated subset of the major ones. The count only
+updates while the backend's 10-minute port-visit job is running, so it goes stale (not wrong,
+just frozen) if the backend has been stopped - and like everything else here, it only sees
+vessels within free AIS's coastal coverage, so it's a lower bound on real port traffic, not a
+census.
 
 ## Comparison against TankerMap (tankermap.com)
 

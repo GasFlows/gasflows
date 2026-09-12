@@ -97,54 +97,17 @@ def fleet_summary():
         session.close()
 
 
-@router.get("/congestion")
-def congestion():
-    """Heatmap data: per-terminal count of currently at-anchor/moored LNG
-    carriers nearby (from the latest AIS snapshot) - the most reliable AIS
-    use case here since terminals are coastal and well within free AIS
-    receiver range, unlike open-ocean transit."""
-    session = get_session()
-    try:
-        terminals = session.scalars(
-            select(Terminal).where(Terminal.latitude.is_not(None), Terminal.longitude.is_not(None))
-        ).all()
-        vessels = session.scalars(
-            select(VesselPosition).where(VesselPosition.navigational_status.in_(["at anchor", "moored"]))
-        ).all()
-
-        from app.analytics.port_activity import PROXIMITY_THRESHOLD_KM, haversine_km
-
-        points = []
-        for t in terminals:
-            nearby = [
-                v for v in vessels if haversine_km(t.latitude, t.longitude, v.latitude, v.longitude) <= PROXIMITY_THRESHOLD_KM
-            ]
-            if nearby:
-                points.append(
-                    {
-                        "terminal_name": t.name,
-                        "country": t.country,
-                        "facility_type": t.facility_type,
-                        "latitude": t.latitude,
-                        "longitude": t.longitude,
-                        "vessels_waiting": len(nearby),
-                    }
-                )
-        points.sort(key=lambda p: p["vessels_waiting"], reverse=True)
-        return {"source": AIS_SOURCE_NOTE, "points": points}
-    finally:
-        session.close()
-
-
 @router.get("/ports-overview")
 def ports_overview():
     """Per-terminal snapshot modeled on tanker-tracking sites' "ports" pages
     (e.g. terminal / country / type / vessels-in-port-now), built from our
-    own AIS-derived PortVisitEvent log rather than a live proximity check -
-    "in port" here means the vessel's own latest recorded event at that
-    terminal is an arrival with no departure yet, not just "nearby right
-    now" (see /congestion for the anchor/moor proximity view used for the
-    heatmap). Same free-AIS coastal-coverage limits apply - see
+    own AIS-derived PortVisitEvent log - "in port" here means the vessel's
+    own latest recorded event at that terminal is an arrival with no
+    departure yet. This is the single source of truth for both the ports
+    table and its congestion heatmap on the frontend (previously a separate
+    /congestion endpoint computed its own anchor/moor-proximity figure;
+    retired in favor of this one number so the map always matches the
+    table). Same free-AIS coastal-coverage limits apply - see
     AIS_SOURCE_NOTE."""
     session = get_session()
     try:
@@ -160,6 +123,8 @@ def ports_overview():
                     "country": t.country,
                     "facility_type": t.facility_type,  # "liquefaction" | "regasification"
                     "capacity_mtpa": t.capacity_mtpa,
+                    "latitude": t.latitude,
+                    "longitude": t.longitude,
                     "vessels_in_port": len(vessels),
                     "vessels": [
                         {

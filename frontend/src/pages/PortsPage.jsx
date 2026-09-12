@@ -2,6 +2,8 @@ import { Fragment, useMemo, useState } from "react";
 import { useApi } from "../useApi";
 import { api } from "../api";
 import KpiCard from "../components/KpiCard";
+import Panel from "../components/Panel";
+import PortCongestionMap from "../components/PortCongestionMap";
 
 const TYPE_LABEL = { liquefaction: "LNG Export", regasification: "LNG Import" };
 
@@ -75,7 +77,7 @@ export default function PortsPage() {
           </div>
 
           <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
-            <div className="flex flex-wrap items-center gap-3 mb-3">
+            <div className="flex flex-wrap items-center gap-3">
               <div className="flex gap-1">
                 <TypeFilterButton label="All" active={typeFilter === "all"} onClick={() => setTypeFilter("all")} />
                 <TypeFilterButton
@@ -103,7 +105,19 @@ export default function PortsPage() {
               </select>
               <span className="text-xs text-slate-500 ml-auto">{filtered.length} / {terminals.length} terminals</span>
             </div>
+          </div>
 
+          <Panel title="LNG Port Congestion (Vessels In Port)" source={data.source}>
+            <PortCongestionMap terminals={filtered} />
+            {filtered.every((t) => t.vessels_in_port === 0) && (
+              <p className="text-xs text-slate-500 mt-2">
+                No vessels currently in port among the filtered terminals — either none are there right now, or the
+                AIS pipeline hasn't observed one yet (coastal coverage only, see below).
+              </p>
+            )}
+          </Panel>
+
+          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[640px]">
                 <thead className="text-slate-500 text-xs uppercase">

@@ -28,7 +28,6 @@ export const api = {
   mapRoutes: () => get("/api/map/routes"),
   mapVessels: () => get("/api/map/vessels"),
   mapFleetSummary: () => get("/api/map/fleet-summary"),
-  mapCongestion: () => get("/api/map/congestion"),
   mapTravelTimes: () => get("/api/map/travel-times"),
   mapPortsOverview: () => get("/api/map/ports-overview"),
   marketBenchmarks: () => get("/api/market/benchmarks"),
