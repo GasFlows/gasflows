@@ -5,6 +5,11 @@ import { useApi } from "../useApi";
 export default function TradeBarPanel({ title, fetcher, dataKey, color, direction, onSelectCountry }) {
   const { data, loading, error } = useApi(fetcher, [fetcher]);
   const rows = data?.[dataKey] ?? [];
+  // Fixed-height charts with many categories crush the per-row band down to
+  // almost nothing, which makes recharts drop the top tick label(s) for lack
+  // of room - scale height with row count instead, and give the chart real
+  // top/bottom margin so the first and last labels aren't clipped.
+  const chartHeight = Math.max(280, rows.length * 28);
 
   return (
     <Panel title={title} source={data?.source ? `${data.source} — ${data.cadence ?? ""}` : undefined}>
@@ -17,11 +22,11 @@ export default function TradeBarPanel({ title, fetcher, dataKey, color, directio
       )}
       {rows.length > 0 && (
         <>
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={rows} layout="vertical" margin={{ left: 24 }}>
+          <ResponsiveContainer width="100%" height={chartHeight}>
+            <BarChart data={rows} layout="vertical" margin={{ top: 10, right: 16, bottom: 10, left: 24 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
               <XAxis type="number" stroke="#64748b" fontSize={12} unit=" bcm" />
-              <YAxis type="category" dataKey="country" stroke="#94a3b8" fontSize={12} width={110} />
+              <YAxis type="category" dataKey="country" stroke="#94a3b8" fontSize={12} width={110} interval={0} />
               <Tooltip
                 contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }}
                 formatter={(v) => [`${v.toFixed(2)} bcm`, "Volume"]}
