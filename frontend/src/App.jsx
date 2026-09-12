@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import NavBar from "./components/NavBar";
 import DashboardPage from "./pages/DashboardPage";
 import MapPage from "./pages/MapPage";
+import MarketDataPage from "./pages/MarketDataPage";
 
 export default function App() {
   return (
@@ -11,6 +12,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/map" element={<MapPage />} />
+          <Route path="/market" element={<MarketDataPage />} />
         </Routes>
       </div>
     </BrowserRouter>

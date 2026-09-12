@@ -58,8 +58,9 @@ backend/    FastAPI + SQLite. ETL jobs (APScheduler) pull each source and normal
             a common schema; REST endpoints under /api/* serve the frontend. A separate
             long-lived asyncio task (not an APScheduler job - see app/sources/ais.py)
             maintains the AIS websocket connection.
-frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, two routed pages
-            (react-router-dom): "/" the main dashboard, "/map" the trade flow map.
+frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, three routed pages
+            (react-router-dom): "/" the main dashboard, "/map" the trade flow map, "/market"
+            gas price benchmarks and listed-company stock data.
 ```
 
 ## Running it

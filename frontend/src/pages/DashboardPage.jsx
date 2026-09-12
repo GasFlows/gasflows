@@ -1,12 +1,11 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import OverviewStrip from "../components/OverviewStrip";
 import TradeBarPanel from "../components/TradeBarPanel";
 import StoragePanel from "../components/StoragePanel";
 import TerminalsPanel from "../components/TerminalsPanel";
 import ProjectsPanel from "../components/ProjectsPanel";
 import FreightPanel from "../components/FreightPanel";
-import MarketBenchmarksPanel from "../components/MarketBenchmarksPanel";
-import CompaniesPanel from "../components/CompaniesPanel";
 import CharterRatesPanel from "../components/CharterRatesPanel";
 import VesselValuesPanel from "../components/VesselValuesPanel";
 import CountryTimelineModal from "../components/CountryTimelineModal";
@@ -48,19 +47,16 @@ export default function DashboardPage() {
         <TerminalsPanel />
         <ProjectsPanel />
         <FreightPanel />
-        <MarketBenchmarksPanel />
-        <CompaniesPanel />
         <CharterRatesPanel />
         <VesselValuesPanel />
       </div>
 
       <footer className="text-xs text-slate-600 pt-2">
         Sources: JODI-Gas World Database (monthly trade), GIE ALSI (daily EU terminal storage), IGU World LNG Report
-        2026 (liquefaction capacity &amp; project pipeline, annual), Yahoo Finance (company quotes/metrics), EIA
-        (Henry Hub daily spot) &amp; World Bank Pink Sheet (Europe/Japan LNG monthly benchmarks), curated
-        trade-press samples (charter fixtures, vessel values). Freight index is model-derived; charter fixtures and
-        vessel values are individually-sourced samples, not market rate quotes; Europe/Japan LNG benchmarks
-        approximate but are not identical to TTF/JKM.
+        2026 (liquefaction capacity &amp; project pipeline, annual), curated trade-press samples (charter fixtures,
+        vessel values). Freight index is model-derived; charter fixtures and vessel values are individually-sourced
+        samples, not market rate quotes. Stock quotes and gas price benchmarks have moved to the{" "}
+        <Link to="/market" className="text-sky-400 hover:underline">Market Data</Link> tab.
       </footer>
 
       {selected && (

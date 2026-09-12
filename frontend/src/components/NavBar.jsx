@@ -15,6 +15,9 @@ export default function NavBar() {
       <NavLink to="/map" className={linkClass}>
         Trade Flow Map
       </NavLink>
+      <NavLink to="/market" className={linkClass}>
+        Market Data
+      </NavLink>
     </nav>
   );
 }
