@@ -1,0 +1,97 @@
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useApi } from "../useApi";
+import { api } from "../api";
+
+const TITLES = {
+  storage: (country) => `${country} — LNG Storage Timeline`,
+  export: (country) => `${country} — LNG Export Timeline`,
+  import: (country) => `${country} — LNG Import Timeline`,
+};
+
+export default function CountryTimelineModal({ country, metric, onClose }) {
+  const fetcher =
+    metric === "storage"
+      ? () => api.storageTrend(country, 365)
+      : () => api.countryTrend(country, metric);
+  const { data, loading, error } = useApi(fetcher, [country, metric]);
+
+  const points = metric === "storage" ? data?.points ?? [] : data?.points ?? [];
+  const xKey = metric === "storage" ? "gas_day" : "period";
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        className="bg-slate-900 border border-slate-700 rounded-xl p-5 w-full max-w-3xl max-h-[85vh] overflow-y-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-base font-semibold text-slate-100">{TITLES[metric](country)}</h3>
+          <button
+            onClick={onClose}
+            className="text-slate-400 hover:text-slate-100 text-xl leading-none px-2"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        {loading && <p className="text-slate-500 text-sm">Loading…</p>}
+        {error && <p className="text-red-400 text-sm">Failed to load ({error.message})</p>}
+        {!loading && !error && points.length === 0 && (
+          <p className="text-slate-500 text-sm">No historical data available for {country} yet.</p>
+        )}
+
+        {points.length > 0 && metric === "storage" && (
+          <>
+            <ResponsiveContainer width="100%" height={320}>
+              <LineChart data={points}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <XAxis dataKey="gas_day" stroke="#64748b" fontSize={11} minTickGap={30} />
+                <YAxis
+                  yAxisId="pct"
+                  stroke="#f97316"
+                  fontSize={12}
+                  unit="%"
+                  domain={[0, 100]}
+                  width={45}
+                />
+                <YAxis yAxisId="gwh" orientation="right" stroke="#38bdf8" fontSize={12} width={55} />
+                <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }} />
+                <Line yAxisId="pct" type="monotone" dataKey="fullness_pct" name="Fullness %" stroke="#f97316" strokeWidth={2} dot={false} />
+                <Line yAxisId="gwh" type="monotone" dataKey="inventory_gwh" name="Inventory (GWh)" stroke="#38bdf8" strokeWidth={1.5} dot={false} />
+                <Line yAxisId="gwh" type="monotone" dataKey="send_out_gwh" name="Send-out (GWh/d)" stroke="#4ade80" strokeWidth={1} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+            <p className="text-xs text-slate-500 mt-2">Source: GIE ALSI, daily. Fullness % = inventory / technical capacity.</p>
+          </>
+        )}
+
+        {points.length > 0 && metric !== "storage" && (
+          <>
+            <ResponsiveContainer width="100%" height={320}>
+              <LineChart data={points}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <XAxis dataKey="period" stroke="#64748b" fontSize={11} minTickGap={30} />
+                <YAxis stroke="#64748b" fontSize={12} unit=" bcm" width={55} />
+                <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }} />
+                <Line
+                  type="monotone"
+                  dataKey="volume_bcm"
+                  name="Volume (bcm)"
+                  stroke={metric === "export" ? "#38bdf8" : "#4ade80"}
+                  strokeWidth={2}
+                  dot={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+            <p className="text-xs text-slate-500 mt-2">Source: JODI-Gas, monthly.</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

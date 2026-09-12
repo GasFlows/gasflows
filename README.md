@@ -4,7 +4,8 @@ An analyst-facing dashboard for the global seaborne LNG market, built entirely o
 data sources: monthly trade flows, daily EU terminal storage, liquefaction capacity and the
 upcoming project pipeline, a fundamentals-derived LNG carrier freight tightness index, live
 quotes and comparison metrics for publicly listed LNG shipping companies, and a curated
-overview of current LNGC time charter rate levels.
+overview of current LNGC time charter rate levels. Storage, export, and import country rows
+are clickable — each opens a timeline chart of that country's history for the metric shown.
 
 ## What's real-time vs. periodic
 
@@ -120,8 +121,9 @@ dated, so a growing set of dated points is more honest than overwriting history)
 - The freight index's per-exporter haul distances are single representative figures, not a
   full origin-destination matrix — a deliberate simplification for a "simple fundamentals
   model," documented in `backend/app/analytics/freight_model.py`.
-- ALSI doesn't report a tank-fullness percentage for LNG import terminals the way AGSI does
-  for underground gas storage (confirmed against a live response once a working GIE key was
-  in place) — only inventory and send-out volumes are shown. A send-out-capacity-utilization
-  proxy was tried and dropped after it produced obviously wrong results (>1900% for France,
-  negative for the Netherlands) once real data came back — see `backend/app/sources/alsi.py`.
+- ALSI's storage fullness % is derived (inventory / technical capacity), not a field GIE
+  returns directly — its "dtmi" field is actually each terminal's technical (tank) capacity,
+  confirmed against GIE's own website (the numbers match their "Technical Capacity / DTMI"
+  column), not "days till minimum inventory" as the field name and some community write-ups
+  suggest. An earlier send-out-capacity-utilization proxy was tried and dropped after it
+  produced nonsensical results (>1900% for France) — see `backend/app/sources/alsi.py`.

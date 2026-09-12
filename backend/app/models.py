@@ -18,9 +18,9 @@ class StorageReading(Base):
     country: Mapped[str] = mapped_column(String(64), index=True)
     gas_day: Mapped[date] = mapped_column(Date, index=True)
     inventory_gwh: Mapped[float | None] = mapped_column(Float, nullable=True)
-    fullness_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    technical_capacity_gwh: Mapped[float | None] = mapped_column(Float, nullable=True)  # ALSI's "dtmi" field
+    fullness_pct: Mapped[float | None] = mapped_column(Float, nullable=True)  # inventory / technical_capacity
     send_out_gwh: Mapped[float | None] = mapped_column(Float, nullable=True)
-    dtmi_days: Mapped[float | None] = mapped_column(Float, nullable=True)  # days till min inventory
     source: Mapped[str] = mapped_column(String(32), default="GIE_ALSI")
     fetched_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 

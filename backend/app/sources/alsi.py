@@ -13,26 +13,21 @@ Confirmed against a live response (Sept 2026), country-level query, e.g.:
      "coveredCapacity": "100", "status": "E"}
 
 This does NOT match GIE's AGSI (gas storage) field names, which several
-earlier community write-ups conflated it with - notably there is no "full"
-(cavern-fullness-style) percentage for LNG terminals, and "inventory"/"dtmi"
-are nested {lng, gwh} objects, not flat numbers. There's also no "children"
+earlier community write-ups conflated it with - notably "inventory"/"dtmi"
+are nested {lng, gwh} objects, not flat numbers, and there's no "children"
 breakdown at country level, so this only ever produces country-aggregate
 rows - no per-facility detail.
 
-"dtmi"'s gwh/lng values are volumes, not day-counts, despite the name (LNG
-carrier days-till-minimum-inventory would be a small integer; these are in
-the thousands) - true semantics unclear from the response alone, so it is
-intentionally NOT mapped into the model's dtmi_days column rather than
-storing a mislabeled number.
-
-fullness_pct (sendOut / availableCapacity) was tried as a send-out-capacity
-utilization proxy but produced obviously-wrong results once real data came
-back (e.g. >1900% for France, -297% for Netherlands) - "availableCapacity"
-is evidently not on a consistent, comparable basis across countries/days, so
-this is intentionally left as None rather than shown as a broken number.
-LNG import terminals don't have a storage-fullness concept the way
-underground gas caverns do, and this response doesn't give us a reliable
-substitute - only inventory_gwh and send_out_gwh are populated.
+Despite its name, "dtmi" is NOT "days till minimum inventory" here (its
+values are far too large to be a day-count, e.g. Germany's ~5154 "gwh").
+Confirmed against GIE's own ALSI website (https://alsi.gie.eu), which shows
+the identical numbers under the column header "Technical Capacity / DTMI" -
+so "dtmi" is each terminal's technical (tank) storage capacity. That means
+inventory / dtmi is a genuine fullness percentage, unlike the send-out-
+capacity-utilization proxy tried earlier (sendOut / availableCapacity),
+which produced nonsensical results (>1900% for France, -297% for the
+Netherlands) once real data came back - availableCapacity is a short-term
+regasification throughput figure, not comparable to inventory as a stock.
 """
 
 from __future__ import annotations
@@ -123,7 +118,13 @@ def normalize_entries(entries: list[dict]) -> list[dict]:
         country_name = ALSI_COUNTRY_NAMES.get(country_code) or entry.get("name") or country_code
 
         inventory_gwh = _nested_gwh(entry.get("inventory"))
+        technical_capacity_gwh = _nested_gwh(entry.get("dtmi"))
         send_out_gwh = _to_float(entry.get("sendOut"))
+        fullness_pct = (
+            round(inventory_gwh / technical_capacity_gwh * 100, 1)
+            if inventory_gwh is not None and technical_capacity_gwh
+            else None
+        )
 
         rows.append(
             {
@@ -132,9 +133,9 @@ def normalize_entries(entries: list[dict]) -> list[dict]:
                 "country": country_name,
                 "gas_day": gas_day,
                 "inventory_gwh": inventory_gwh,
-                "fullness_pct": None,  # not reliably derivable from this response - see module docstring
+                "technical_capacity_gwh": technical_capacity_gwh,
+                "fullness_pct": fullness_pct,
                 "send_out_gwh": send_out_gwh,
-                "dtmi_days": None,  # not available from this response - see module docstring
             }
         )
 

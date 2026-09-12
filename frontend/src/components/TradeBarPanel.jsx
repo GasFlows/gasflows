@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import Panel from "./Panel";
 import { useApi } from "../useApi";
 
-export default function TradeBarPanel({ title, fetcher, dataKey, color }) {
+export default function TradeBarPanel({ title, fetcher, dataKey, color, direction, onSelectCountry }) {
   const { data, loading, error } = useApi(fetcher, [fetcher]);
   const rows = data?.[dataKey] ?? [];
 
@@ -16,19 +16,28 @@ export default function TradeBarPanel({ title, fetcher, dataKey, color }) {
         </p>
       )}
       {rows.length > 0 && (
-        <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={rows} layout="vertical" margin={{ left: 24 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
-            <XAxis type="number" stroke="#64748b" fontSize={12} unit=" bcm" />
-            <YAxis type="category" dataKey="country" stroke="#94a3b8" fontSize={12} width={110} />
-            <Tooltip
-              contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }}
-              formatter={(v) => [`${v.toFixed(2)} bcm`, "Volume"]}
-              labelFormatter={(label, payload) => `${label} (as of ${payload?.[0]?.payload?.period ?? "?"})`}
-            />
-            <Bar dataKey="volume_bcm" fill={color} radius={[0, 4, 4, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        <>
+          <ResponsiveContainer width="100%" height={280}>
+            <BarChart data={rows} layout="vertical" margin={{ left: 24 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
+              <XAxis type="number" stroke="#64748b" fontSize={12} unit=" bcm" />
+              <YAxis type="category" dataKey="country" stroke="#94a3b8" fontSize={12} width={110} />
+              <Tooltip
+                contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }}
+                formatter={(v) => [`${v.toFixed(2)} bcm`, "Volume"]}
+                labelFormatter={(label, payload) => `${label} (as of ${payload?.[0]?.payload?.period ?? "?"})`}
+              />
+              <Bar
+                dataKey="volume_bcm"
+                fill={color}
+                radius={[0, 4, 4, 0]}
+                cursor="pointer"
+                onClick={(entry) => onSelectCountry?.(entry.country, direction)}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+          <p className="text-xs text-slate-500 mt-1">Click a bar for that country's full timeline.</p>
+        </>
       )}
     </Panel>
   );

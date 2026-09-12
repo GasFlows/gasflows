@@ -1,3 +1,4 @@
+import { useState } from "react";
 import OverviewStrip from "./components/OverviewStrip";
 import TradeBarPanel from "./components/TradeBarPanel";
 import StoragePanel from "./components/StoragePanel";
@@ -6,9 +7,12 @@ import ProjectsPanel from "./components/ProjectsPanel";
 import FreightPanel from "./components/FreightPanel";
 import CompaniesPanel from "./components/CompaniesPanel";
 import CharterRatesPanel from "./components/CharterRatesPanel";
+import CountryTimelineModal from "./components/CountryTimelineModal";
 import { api } from "./api";
 
 export default function App() {
+  const [selected, setSelected] = useState(null); // { country, metric: "storage" | "export" | "import" }
+
   return (
     <div className="min-h-screen bg-[#0b1220] text-slate-100 p-4 md:p-6 space-y-4">
       <header>
@@ -22,9 +26,23 @@ export default function App() {
       <OverviewStrip />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <TradeBarPanel title="Top LNG Exporters" fetcher={api.exporters} dataKey="exporters" color="#38bdf8" />
-        <TradeBarPanel title="Top LNG Importers" fetcher={api.importers} dataKey="importers" color="#4ade80" />
-        <StoragePanel />
+        <TradeBarPanel
+          title="Top LNG Exporters"
+          fetcher={api.exporters}
+          dataKey="exporters"
+          color="#38bdf8"
+          direction="export"
+          onSelectCountry={(country, direction) => setSelected({ country, metric: direction })}
+        />
+        <TradeBarPanel
+          title="Top LNG Importers"
+          fetcher={api.importers}
+          dataKey="importers"
+          color="#4ade80"
+          direction="import"
+          onSelectCountry={(country, direction) => setSelected({ country, metric: direction })}
+        />
+        <StoragePanel onSelectCountry={(country, metric) => setSelected({ country, metric })} />
         <TerminalsPanel />
         <ProjectsPanel />
         <FreightPanel />
@@ -38,6 +56,14 @@ export default function App() {
         trade-press samples (time charter rates). Freight index and charter-rate levels are model/sample-derived, not
         market rate quotes.
       </footer>
+
+      {selected && (
+        <CountryTimelineModal
+          country={selected.country}
+          metric={selected.metric}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </div>
   );
 }

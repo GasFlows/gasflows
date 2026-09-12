@@ -25,9 +25,9 @@ export default function OverviewStrip() {
         hint={topImporter ? `${topImporter.volume_bcm.toFixed(1)} bcm (${topImporter.period})` : undefined}
       />
       <KpiCard
-        label="EU LNG inventory"
-        value={data.eu_lng_storage?.total_inventory_gwh?.toLocaleString()}
-        unit="GWh"
+        label="EU LNG storage fullness"
+        value={data.eu_lng_storage?.fullness_pct}
+        unit="%"
         hint={data.eu_lng_storage?.as_of ? `as of ${data.eu_lng_storage.as_of}` : "needs GIE_API_KEY"}
       />
       <KpiCard

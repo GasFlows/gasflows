@@ -19,12 +19,13 @@ def latest():
         return {
             "source": "GIE ALSI",
             "cadence": "daily",
-            "note": "ALSI doesn't report a tank-fullness percentage for LNG import terminals the way AGSI does for underground gas storage - only inventory and send-out volumes are available",
             "countries": [
                 {
                     "country": r.country,
                     "gas_day": r.gas_day.isoformat(),
                     "inventory_gwh": r.inventory_gwh,
+                    "technical_capacity_gwh": r.technical_capacity_gwh,
+                    "fullness_pct": r.fullness_pct,
                     "send_out_gwh": r.send_out_gwh,
                 }
                 for r in sorted(rows, key=lambda r: r.country)
@@ -35,8 +36,8 @@ def latest():
 
 
 @router.get("/trend")
-def trend(country: str, days: int = 90):
-    """Daily inventory/send-out trend for one country's aggregate terminals."""
+def trend(country: str, days: int = 365):
+    """Daily inventory/fullness/send-out trend for one country's aggregate terminals."""
     session = get_session()
     try:
         since = date.today() - timedelta(days=days)
@@ -56,6 +57,8 @@ def trend(country: str, days: int = 90):
                 {
                     "gas_day": r.gas_day.isoformat(),
                     "inventory_gwh": r.inventory_gwh,
+                    "technical_capacity_gwh": r.technical_capacity_gwh,
+                    "fullness_pct": r.fullness_pct,
                     "send_out_gwh": r.send_out_gwh,
                 }
                 for r in rows

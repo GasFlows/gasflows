@@ -2,7 +2,7 @@ import Panel from "./Panel";
 import { useApi } from "../useApi";
 import { api } from "../api";
 
-export default function StoragePanel() {
+export default function StoragePanel({ onSelectCountry }) {
   const { data, loading, error } = useApi(api.storageLatest, []);
   const countries = data?.countries ?? [];
 
@@ -25,6 +25,7 @@ export default function StoragePanel() {
             <thead className="text-slate-500 text-xs uppercase sticky top-0 bg-slate-900">
               <tr>
                 <th className="text-left py-1">Country</th>
+                <th className="text-right py-1">Fullness</th>
                 <th className="text-right py-1">Inventory (GWh)</th>
                 <th className="text-right py-1">Send-out (GWh/d)</th>
               </tr>
@@ -32,11 +33,19 @@ export default function StoragePanel() {
             <tbody>
               {countries
                 .slice()
-                .sort((a, b) => (b.inventory_gwh ?? 0) - (a.inventory_gwh ?? 0))
+                .sort((a, b) => (b.fullness_pct ?? -1) - (a.fullness_pct ?? -1))
                 .map((c) => (
-                  <tr key={c.country} className="border-t border-slate-800">
-                    <td className="py-1 text-slate-300">{c.country}</td>
+                  <tr
+                    key={c.country}
+                    onClick={() => onSelectCountry?.(c.country, "storage")}
+                    className="border-t border-slate-800 cursor-pointer hover:bg-slate-800/60"
+                    title={`View ${c.country}'s storage timeline`}
+                  >
+                    <td className="py-1 text-sky-400 hover:underline">{c.country}</td>
                     <td className="py-1 text-right text-slate-200">
+                      {c.fullness_pct != null ? `${c.fullness_pct.toFixed(1)}%` : "—"}
+                    </td>
+                    <td className="py-1 text-right text-slate-300">
                       {c.inventory_gwh != null ? c.inventory_gwh.toLocaleString(undefined, { maximumFractionDigits: 0 }) : "—"}
                     </td>
                     <td className="py-1 text-right text-slate-400">
@@ -47,8 +56,7 @@ export default function StoragePanel() {
             </tbody>
           </table>
           <p className="text-xs text-slate-500 mt-2">
-            ALSI doesn't report a tank-fullness percentage for LNG import terminals the way AGSI does for
-            underground gas storage — inventory and send-out volumes are what's available.
+            Fullness % = inventory / technical (tank) capacity. Click a country for its full timeline.
           </p>
         </div>
       )}
