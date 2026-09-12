@@ -37,11 +37,12 @@ otherwise. Click a vessel to expand full detail. See
 [LNG Fleet](#lng-fleet) below for why charter fixtures and vessel values aren't joined in here
 too.
 
-The main dashboard's freight tightness index, and the Market Data page's new **LNG
-Supply-Demand Equilibrium** panel, are both fundamentals models improved after reviewing FTI
-Consulting's ACCC-commissioned "LNG Freight Rate Estimates" report (June 2024) - see
+A sixth page, **Fundamentals** (top nav), holds the LNGC freight tightness index and the LNG
+supply-demand equilibrium model - two separate fundamentals models (shipping tightness vs. the
+LNG molecule market itself), both improved after reviewing FTI Consulting's ACCC-commissioned
+"LNG Freight Rate Estimates" report (June 2024) - see
 [Freight index & LNG supply-demand equilibrium model](#freight-index--lng-supply-demand-equilibrium-model)
-below for what changed and why.
+below for what changed and why. Neither is a market rate/price forecast.
 
 ## What's real-time vs. periodic
 
@@ -88,10 +89,11 @@ backend/    FastAPI + SQLite. ETL jobs (APScheduler) pull each source and normal
             a common schema; REST endpoints under /api/* serve the frontend. A separate
             long-lived asyncio task (not an APScheduler job - see app/sources/ais.py)
             maintains the AIS websocket connection.
-frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, six routed pages
+frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, seven routed pages
             (react-router-dom): "/" the main dashboard, "/map" the trade flow map, "/ports" the
             ports & terminals overview, "/market" gas price benchmarks and listed-company stock
-            data, "/news" the LNG shipping news feed, "/fleet" the full vessel list.
+            data, "/fundamentals" the freight tightness index and LNG supply-demand equilibrium
+            model, "/news" the LNG shipping news feed, "/fleet" the full vessel list.
 ```
 
 ## Running it
@@ -347,7 +349,7 @@ were directly adoptable with data already in this project, though:
   molecule shipping tightness, not price) over a much shorter, non-overlapping history.
 
 **LNG Supply-Demand Equilibrium** (`backend/app/analytics/supply_demand_model.py`,
-`/api/equilibrium/lng-balance`, shown on the Market Data page) is a genuinely separate model, per
+`/api/equilibrium/lng-balance`, shown on the Fundamentals page) is a genuinely separate model, per
 FTI's equilibrium framing but applied to the LNG COMMODITY market instead of shipping:
 
 - **Supply**: cumulative operating liquefaction capacity (Mtpa), reconstructed from each tracked

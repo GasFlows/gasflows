@@ -24,6 +24,9 @@ export default function NavBar() {
       <NavLink to="/market" className={linkClass}>
         Market Data
       </NavLink>
+      <NavLink to="/fundamentals" className={linkClass}>
+        Fundamentals
+      </NavLink>
       <NavLink to="/news" className={linkClass}>
         News
       </NavLink>

@@ -5,7 +5,6 @@ import TradeBarPanel from "../components/TradeBarPanel";
 import StoragePanel from "../components/StoragePanel";
 import TerminalsPanel from "../components/TerminalsPanel";
 import ProjectsPanel from "../components/ProjectsPanel";
-import FreightPanel from "../components/FreightPanel";
 import CharterRatesPanel from "../components/CharterRatesPanel";
 import VesselValuesPanel from "../components/VesselValuesPanel";
 import CountryTimelineModal from "../components/CountryTimelineModal";
@@ -46,7 +45,6 @@ export default function DashboardPage() {
         <StoragePanel onSelectCountry={(country, metric) => setSelected({ country, metric })} />
         <TerminalsPanel />
         <ProjectsPanel />
-        <FreightPanel />
         <CharterRatesPanel />
         <VesselValuesPanel />
       </div>
@@ -54,9 +52,10 @@ export default function DashboardPage() {
       <footer className="text-xs text-slate-600 pt-2">
         Sources: JODI-Gas World Database (monthly trade), GIE ALSI (daily EU terminal storage), IGU World LNG Report
         2026 (liquefaction capacity &amp; project pipeline, annual), curated trade-press samples (charter fixtures,
-        vessel values). Freight index is model-derived; charter fixtures and vessel values are individually-sourced
-        samples, not market rate quotes. Stock quotes and gas price benchmarks have moved to the{" "}
-        <Link to="/market" className="text-sky-400 hover:underline">Market Data</Link> tab.
+        vessel values) — individually-sourced samples, not market rate quotes. Stock quotes and gas price
+        benchmarks are on the <Link to="/market" className="text-sky-400 hover:underline">Market Data</Link> tab;
+        the freight tightness index and LNG supply-demand equilibrium model are on the{" "}
+        <Link to="/fundamentals" className="text-sky-400 hover:underline">Fundamentals</Link> tab.
       </footer>
 
       {selected && (
