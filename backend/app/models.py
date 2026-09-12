@@ -199,7 +199,12 @@ class CharterFixture(Base):
 
 
 class FreightIndex(Base):
-    """Fundamentals-derived LNGC freight tightness index (not a market price quote)."""
+    """Fundamentals-derived LNGC freight tightness index (not a market price quote).
+
+    reserve_margin_pct and regime were added after reviewing FTI Consulting's
+    ACCC-commissioned LNG freight rate methodology (June 2024) - see
+    app/analytics/freight_model.py for how they're derived from our own
+    (much simpler) indices."""
 
     __tablename__ = "freight_index"
     __table_args__ = (UniqueConstraint("period", name="uq_freight_period"),)
@@ -209,6 +214,8 @@ class FreightIndex(Base):
     ton_mile_demand_index: Mapped[float] = mapped_column(Float)
     fleet_supply_index: Mapped[float] = mapped_column(Float)
     tightness_index: Mapped[float] = mapped_column(Float)
+    reserve_margin_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    regime: Mapped[str | None] = mapped_column(String(8), nullable=True)  # "tight" | "loose"
     computed_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
@@ -235,6 +242,36 @@ class GasBenchmarkPrice(Base):
     source: Mapped[str] = mapped_column(String(64))
     source_url: Mapped[str | None] = mapped_column(String(256), nullable=True)
     fetched_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class GasSupplyDemandBalance(Base):
+    """LNG commodity supply/demand equilibrium model - a separate model from
+    FreightIndex above: that one balances shipping capacity vs shipping
+    demand, this one balances liquefaction (molecule) supply vs import
+    demand, per app/analytics/supply_demand_model.py. Inspired by the
+    supply/demand equilibrium framing in FTI Consulting's ACCC-commissioned
+    LNG freight rate report (June 2024), applied here to the gas market
+    itself rather than the shipping market.
+
+    period_type "monthly" rows are reconstructed from actual historical
+    data (JODI imports, terminal start years); "projected" rows extend the
+    series forward using the known committed project pipeline (supply) and
+    a simple trend extrapolation (demand) - a directional reading, not a
+    price forecast.
+    """
+
+    __tablename__ = "gas_supply_demand_balance"
+    __table_args__ = (UniqueConstraint("period", "period_type", name="uq_supply_demand_period"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    period: Mapped[date] = mapped_column(Date, index=True)
+    period_type: Mapped[str] = mapped_column(String(16))  # "monthly" | "projected"
+    supply_capacity_mtpa: Mapped[float] = mapped_column(Float)
+    demand_annualized_mtpa: Mapped[float] = mapped_column(Float)
+    utilization_pct: Mapped[float] = mapped_column(Float)
+    reserve_margin_pct: Mapped[float] = mapped_column(Float)
+    regime: Mapped[str] = mapped_column(String(8))  # "tight" | "loose"
+    computed_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
 class DominantRoute(Base):

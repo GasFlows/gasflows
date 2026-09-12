@@ -37,6 +37,12 @@ otherwise. Click a vessel to expand full detail. See
 [LNG Fleet](#lng-fleet) below for why charter fixtures and vessel values aren't joined in here
 too.
 
+The main dashboard's freight tightness index, and the Market Data page's new **LNG
+Supply-Demand Equilibrium** panel, are both fundamentals models improved after reviewing FTI
+Consulting's ACCC-commissioned "LNG Freight Rate Estimates" report (June 2024) - see
+[Freight index & LNG supply-demand equilibrium model](#freight-index--lng-supply-demand-equilibrium-model)
+below for what changed and why.
+
 ## What's real-time vs. periodic
 
 No free source gives live AIS ship tracking or a live freight rate index (those are
@@ -61,6 +67,7 @@ each panel's actual cadence:
 | Ports page table + congestion heatmap | Derived from the AIS feed above (arrival/departure log) | Live while the backend runs; a lower bound, not a census |
 | LNG shipping news | RSS feeds of trade publications (see below) | Polled every 20 minutes |
 | Fleet page (list + per-vessel detail) | IGU fleet reference (annual) + the AIS feed above (live/derived parts) | Reference list is a snapshot; position/activity match the cadences above |
+| LNG supply-demand equilibrium (molecule market) | JODI imports + IGU terminal/project data | Monthly (with JODI), recomputed alongside the freight index |
 
 The freight index is **not** a market rate forecast — it's a transparent fundamentals model
 (ton-mile export demand vs. the active LNGC fleet + orderbook). See the `methodology` field
@@ -300,6 +307,72 @@ appears in both a publication's general feed and its own LNG tag feed) and prune
 since a news tab only needs recent items. Riviera Maritime Media and The Maritime Executive don't
 publish a free/working RSS feed as of this writing — checked directly, not assumed — so they
 aren't included; add them if that changes.
+
+## Freight index & LNG supply-demand equilibrium model
+
+Investigated FTI Consulting's "LNG Freight Rate Estimates - Results" (ACCC, June 2024,
+[PDF](https://www.accc.gov.au/system/files/fti-consulting-lng-report-june-2024.pdf)) - a real
+supply/demand equilibrium model FTI built for the Australian energy regulator to forecast LNG
+freight rates. Read the full report (all 27 pages, not just the summary) to extract the actual
+methodology: FTI estimates annual LNG shipping demand (tonne-miles, via a route-dispatch
+optimisation over projected liquefaction/regasification capacity) and shipping supply (a
+per-vessel merit order of the fleet + orderbook, with modelled investment and three exit
+mechanisms - age, economic, and regulatory), then finds the equilibrium price where they
+intersect, explicitly framed as alternating "tight" (reserve margin below a historical threshold,
+scarcity pricing) and "loose" (reserve margin above it, price set by marginal cost) periods. They
+also found shipping prices correlate with both that reserve margin and prevailing LNG prices.
+
+Their model needs licensed data we don't have (ICIS/HRP per-vessel costs, route distances,
+fixture data) - replicating it fully is out of scope for a free-data build. Two of its concepts
+were directly adoptable with data already in this project, though:
+
+- **Age-based fleet exits** (`backend/app/analytics/freight_model.py`). FTI models vessel
+  retirements at an assumed 35-year average lifespan (revised from 37, "upon discussions with
+  market players and shipbrokers"). The freight tightness index's fleet-supply side now uses
+  this directly: for any year within our own fleet reference's coverage (LngVessel, through
+  2025), fleet size is a real per-vessel count (delivered by that year, not yet past 35 years
+  old) instead of a single hardcoded aggregate figure. Years beyond 2025 still fall back to
+  IGU's published orderbook delivery schedule, since undelivered future newbuilds obviously
+  aren't in our per-vessel table.
+- **Reserve margin / tight-loose regime.** The freight index now reports `reserve_margin_pct`
+  (how far the fleet-supply index exceeds the demand index) and a `regime` of "tight" or "loose",
+  split at the window's own median - the same framing FTI uses, on our simpler indices. We do
+  NOT fit FTI's 2-factor price regression (that needs years of matched freight-rate/LNG-price
+  history we don't have) - instead, `/api/freight/latest` reports the ACTUAL computed Pearson
+  correlation between our tightness index and real LNG price benchmarks (Japan LNG, Europe - see
+  Gas Price Benchmarks), with its sample size, as an honest statistic rather than a fabricated
+  regression weight. At the time of writing this correlation is modest and negative for both
+  benchmarks (small sample, ~22 months) - reported as computed, not adjusted to match FTI's own
+  (positive, shipping-market) finding, since our indices measure something different (LNG
+  molecule shipping tightness, not price) over a much shorter, non-overlapping history.
+
+**LNG Supply-Demand Equilibrium** (`backend/app/analytics/supply_demand_model.py`,
+`/api/equilibrium/lng-balance`, shown on the Market Data page) is a genuinely separate model, per
+FTI's equilibrium framing but applied to the LNG COMMODITY market instead of shipping:
+
+- **Supply**: cumulative operating liquefaction capacity (Mtpa), reconstructed from each tracked
+  terminal's start year (`Terminal.start_year`) - not a time series GIE/IGU publish directly, but
+  a reasonable reconstruction since LNG terminals essentially never decommission.
+- **Demand**: global JODI import volumes (Mt), annualised for comparison against Mtpa capacity.
+- **utilization_pct** = demand run-rate / supply capacity; **reserve_margin_pct** = 100 -
+  utilization_pct; tight/loose split at the series' own median, same convention as the freight
+  index.
+- **Forward outlook**: extends supply using the known committed project pipeline (`Project` -
+  every row already has an FID per `projects_seed.py`, matching FTI's own "only FID'd or
+  imminently-FID projects" approach) and extends demand using a simple trailing-CAGR
+  extrapolation (not a bottom-up regional model like FTI/IGU's - genuinely out of scope without
+  licensed regional data). This produces a directional signal only (tightening / loosening /
+  broadly balanced) - **no specific future price is estimated anywhere in this panel.**
+- Real computed correlation against Japan LNG, Europe, and Henry Hub price benchmarks, same
+  honest-statistic approach as the freight index above (Henry Hub's is usually `null` - its free
+  ingest window is only the trailing 30 days, rarely enough overlapping months with the balance
+  series' longer history to compute a meaningful correlation).
+
+**Known limitation**: JODI's import-side country coverage is incomplete (not every importing
+country reports every month), so the model's demand figure - and therefore utilization_pct's
+absolute level - is likely biased low versus true global utilization (this dashboard's own
+computed figures run ~50-70%, well below the 85-90%+ that published industry sources report for
+recent years). Treat the trend and tight/loose regime as the signal, not the exact percentage.
 
 ## LNG Fleet
 

@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db import init_db
-from app.routers import charter_rates, companies, fleet, freight, map as map_router, market, news, overview, projects, storage, terminals, trade, vessel_values
+from app.routers import charter_rates, companies, equilibrium, fleet, freight, map as map_router, market, news, overview, projects, storage, terminals, trade, vessel_values
 from app.scheduler import start_scheduler, stop_scheduler
 from app.sources.ais import ingestor as ais_ingestor
 
@@ -46,6 +46,7 @@ app.include_router(map_router.router, prefix="/api/map", tags=["map"])
 app.include_router(market.router, prefix="/api/market", tags=["market"])
 app.include_router(news.router, prefix="/api/news", tags=["news"])
 app.include_router(fleet.router, prefix="/api/fleet", tags=["fleet"])
+app.include_router(equilibrium.router, prefix="/api/equilibrium", tags=["equilibrium"])
 
 
 @app.get("/api/health")

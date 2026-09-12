@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 from sqlalchemy import select
 
+from app.analytics.freight_model import RETIREMENT_AGE_YEARS, price_correlation
 from app.db import get_session
 from app.models import FreightIndex
 
@@ -9,11 +10,15 @@ router = APIRouter()
 METHODOLOGY = (
     "Fundamentals index, not a market price forecast: tracks ton-mile LNG export demand "
     "(JODI export volumes x representative haul distance per exporter) against the active "
-    "LNGC fleet (IGU World LNG Report 2026 fleet count + published orderbook delivery "
-    "schedule). Rebased to 100 at the start of a rolling 24-month window (an all-time "
-    "baseline would be distorted by JODI's thinner country coverage in its earliest years). "
-    "Above 100 = demand has grown faster than the fleet since the window start (tightening); "
-    "below 100 = the fleet has outgrown demand (oversupply)."
+    "LNGC fleet. Fleet size for years within our own fleet reference's coverage (through 2025) "
+    f"is a real per-vessel count from IGU's ~800-vessel fleet list, aging vessels out after "
+    f"{RETIREMENT_AGE_YEARS} years (per FTI Consulting's ACCC-commissioned LNG freight rate "
+    "report, June 2024); later years use IGU's published orderbook delivery schedule. Rebased "
+    "to 100 at the start of a rolling 24-month window (an all-time baseline would be distorted "
+    "by JODI's thinner country coverage in its earliest years). Above 100 = demand has grown "
+    "faster than the fleet since the window start (tightening); below 100 = the fleet has "
+    "outgrown demand (oversupply). reserve_margin_pct and regime (tight/loose, split at this "
+    "window's own median) mirror FTI's reserve-margin framing, applied to our simpler indices."
 )
 
 
@@ -30,6 +35,8 @@ def freight_index():
                     "ton_mile_demand_index": r.ton_mile_demand_index,
                     "fleet_supply_index": r.fleet_supply_index,
                     "tightness_index": r.tightness_index,
+                    "reserve_margin_pct": r.reserve_margin_pct,
+                    "regime": r.regime,
                 }
                 for r in rows
             ],
@@ -57,7 +64,13 @@ def freight_latest():
                 "tightness_index": latest.tightness_index,
                 "ton_mile_demand_index": latest.ton_mile_demand_index,
                 "fleet_supply_index": latest.fleet_supply_index,
+                "reserve_margin_pct": latest.reserve_margin_pct,
+                "regime": latest.regime,
                 "trend_vs_prior_period": trend,
+            },
+            "price_correlation": {
+                "japan_lng": price_correlation(session, "japan_lng"),
+                "europe": price_correlation(session, "europe"),
             },
         }
     finally:
