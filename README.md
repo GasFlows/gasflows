@@ -74,6 +74,23 @@ The freight index is **not** a market rate forecast — it's a transparent funda
 (ton-mile export demand vs. the active LNGC fleet + orderbook). See the `methodology` field
 in `/api/freight/index` for the exact definition.
 
+**Auto-refresh**: the backend ingests/recomputes on the schedules above regardless of whether
+anyone has the site open, but until now the frontend only ever fetched once per page load - a
+browser tab left open never saw any of that without a manual reload. `frontend/src/useApi.js`
+(the one hook every panel uses) now re-fetches every panel's data automatically once an hour, so
+an open tab stays current on its own. A failed background refresh doesn't blank out a working
+panel - it keeps showing the last good data with a small "failed to load" note alongside it,
+rather than clearing everything on a transient network blip.
+
+Backend-side, every scheduled job already runs at least hourly except three daily cron jobs -
+GIE ALSI, JODI (+ the freight/equilibrium recompute that rides on it), and the EIA/World Bank gas
+benchmarks - and those are daily on purpose: ALSI and EIA's own source data is daily at best,
+JODI is monthly, and World Bank is monthly, so polling any of them hourly would hit their servers
+more often for no new data. The curated reference tables (terminals, projects, companies, charter
+fixtures, vessel values, the LNG fleet list, dominant routes) only seed once at startup by
+design - they're point-in-time/annual snapshots meant to be refreshed by editing the seed files
+(see [Refreshing the curated data](#refreshing-the-curated-data)), not tracked live.
+
 The charter fixtures panel is **not** a live feed and **not** a comprehensive fixture list —
 Baltic Exchange, Clarksons SIN, Fearnleys, and Poten fixture reports are all subscription-only.
 It originally showed an average rate per vessel class/term, but too few fixtures are ever
