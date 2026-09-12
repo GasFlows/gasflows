@@ -3,9 +3,11 @@
 An analyst-facing dashboard for the global seaborne LNG market, built entirely on free public
 data sources: monthly trade flows, daily EU terminal storage, liquefaction capacity and the
 upcoming project pipeline, a fundamentals-derived LNG carrier freight tightness index, live
-quotes and comparison metrics for publicly listed LNG shipping companies, and a curated
-overview of current LNGC time charter rate levels. Storage, export, and import country rows
-are clickable — each opens a timeline chart of that country's history for the metric shown.
+quotes and comparison metrics for publicly listed LNG shipping companies, a curated list of
+recently reported LNGC time charter fixtures, and a curated list of LNGC newbuild/secondhand
+asset values. Storage, export, and import country rows are clickable — each opens a timeline
+chart of that country's history for the metric shown, with a filter to shorten or extend the
+displayed time range.
 
 ## What's real-time vs. periodic
 
@@ -21,16 +23,20 @@ each panel's actual cadence:
 | Upcoming project pipeline | IGU World LNG Report 2026 | Annual snapshot |
 | Freight tightness index | Computed from the above | Monthly, model-derived |
 | Listed company quotes & metrics | Yahoo Finance (free, unofficial) | ~15-20min delayed, refreshed every 30min |
-| LNGC time charter rate levels | Curated from trade press / earnings | Point-in-time sample, irregularly updated |
+| LNGC time charter fixtures | Curated from trade press / earnings | Point-in-time sample, irregularly updated |
+| LNGC newbuild / secondhand values | Curated from trade press / earnings | Point-in-time sample, irregularly updated |
 
 The freight index is **not** a market rate forecast — it's a transparent fundamentals model
 (ton-mile export demand vs. the active LNGC fleet + orderbook). See the `methodology` field
 in `/api/freight/index` for the exact definition.
 
-The time charter rate panel is **not** a live feed — Baltic Exchange, Clarksons SIN, and
-Fearnleys assessments are all subscription-only. It's a hand-compiled, explicitly-sourced
-sample of figures that have surfaced in free trade press and company earnings disclosures
-(see `backend/app/sources/charter_rates_seed.py` for each figure's source and caveats).
+The charter fixtures panel is **not** a live feed and **not** a comprehensive fixture list —
+Baltic Exchange, Clarksons SIN, Fearnleys, and Poten fixture reports are all subscription-only.
+It originally showed an average rate per vessel class/term, but too few fixtures are ever
+publicly reported for that average to be statistically meaningful, so it now lists individual,
+named fixtures instead (charterer, owner/vessel, rate, duration, route) and lets the reader
+judge comparability themselves (see `backend/app/sources/charter_fixtures_seed.py` for each
+fixture's source).
 
 ## Project layout
 
@@ -106,8 +112,8 @@ on backend startup.
 LNG, Teekay LNG went private 2021-22; Cool Company as recently as January 2026). Check each
 ticker is still independently listed before trusting the list blindly.
 
-`charter_rates_seed.py` is a point-in-time sample, not something to "refresh" on a schedule —
-update it whenever you find a newer figure worth adding, keeping the old ones (each row is
+`charter_fixtures_seed.py` is a point-in-time sample, not something to "refresh" on a schedule —
+add newly reported fixtures as you find them, keeping the old ones (each row is
 dated, so a growing set of dated points is more honest than overwriting history).
 
 ## Known data-quality caveats

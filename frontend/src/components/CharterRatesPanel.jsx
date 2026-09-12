@@ -1,58 +1,74 @@
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import Panel from "./Panel";
 import { useApi } from "../useApi";
 import { api } from "../api";
 
-const TERM_COLORS = {
-  spot: "#f87171",
-  "1-year": "#fb923c",
-  "3-year": "#facc15",
-  "5-year": "#a3e635",
-  "fleet-average (contracted)": "#60a5fa",
-};
+function formatRate(f) {
+  if (f.rate_usd_per_day != null) return `$${f.rate_usd_per_day.toLocaleString()}/day`;
+  if (f.rate_note) return f.rate_note;
+  return "undisclosed";
+}
 
 export default function CharterRatesPanel() {
-  const { data, loading, error } = useApi(api.charterRatesCurrent, []);
-  const rows = data?.rates ?? [];
-  const chartRows = rows.map((r) => ({
-    label: `${r.vessel_segment} (${r.term})`,
-    rate_usd_per_day: r.rate_usd_per_day,
-    fill: TERM_COLORS[r.term] ?? "#94a3b8",
-  }));
+  const { data, loading, error } = useApi(api.charterFixtures, []);
+  const fixtures = data?.fixtures ?? [];
 
   return (
-    <Panel title="LNGC Time Charter Rate Levels" source={data?.source} className="col-span-2">
+    <Panel title="Recent LNGC Time Charter Fixtures" source={data?.source} className="col-span-2">
       {loading && <p className="text-slate-500 text-sm">Loading…</p>}
       {error && <p className="text-red-400 text-sm">Failed to load ({error.message})</p>}
-      {rows.length > 0 && (
-        <>
-          <ResponsiveContainer width="100%" height={Math.max(180, chartRows.length * 34)}>
-            <BarChart data={chartRows} layout="vertical" margin={{ left: 24 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
-              <XAxis type="number" stroke="#64748b" fontSize={12} unit=" $/day" />
-              <YAxis type="category" dataKey="label" stroke="#94a3b8" fontSize={11} width={260} />
-              <Tooltip
-                contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }}
-                formatter={(v) => [`$${v.toLocaleString()}/day`, "Rate"]}
-              />
-              <Bar dataKey="rate_usd_per_day" radius={[0, 4, 4, 0]}>
-                {chartRows.map((row) => (
-                  <Cell key={row.label} fill={row.fill} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-          <ul className="mt-3 space-y-1.5 text-xs text-slate-500 max-h-40 overflow-y-auto">
-            {rows.map((r) => (
-              <li key={`${r.vessel_segment}-${r.term}`}>
-                <span className="text-slate-300">
-                  {r.vessel_segment} · {r.term} · ${r.rate_usd_per_day.toLocaleString()}/day (as of {r.as_of}):
-                </span>{" "}
-                {r.note} — <span className="italic">{r.source}</span>
-              </li>
-            ))}
-          </ul>
-        </>
+      {!loading && !error && fixtures.length === 0 && (
+        <p className="text-slate-500 text-sm">No fixtures curated yet.</p>
+      )}
+      {fixtures.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[820px]">
+            <thead className="text-slate-500 text-xs uppercase">
+              <tr className="text-left">
+                <th className="py-1 pr-2">Date</th>
+                <th className="py-1 pr-2">Charterer</th>
+                <th className="py-1 pr-2">Owner / Vessel</th>
+                <th className="py-1 pr-2">Vessel type</th>
+                <th className="py-1 pr-2 text-right">Rate</th>
+                <th className="py-1 pr-2">Duration</th>
+                <th className="py-1 pr-2">Route</th>
+                <th className="py-1">Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fixtures.map((f, i) => (
+                <tr key={i} className="border-t border-slate-800 align-top">
+                  <td className="py-1.5 pr-2 text-slate-400 whitespace-nowrap">{f.fixture_date}</td>
+                  <td className="py-1.5 pr-2 text-slate-200">{f.charterer}</td>
+                  <td className="py-1.5 pr-2 text-slate-300">
+                    {f.owner ?? "—"}
+                    {f.vessel_name && <span className="text-slate-500"> ({f.vessel_name})</span>}
+                  </td>
+                  <td className="py-1.5 pr-2 text-slate-400">
+                    {[f.vessel_capacity_cbm ? `${f.vessel_capacity_cbm.toLocaleString()} cbm` : null, f.propulsion]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </td>
+                  <td className="py-1.5 pr-2 text-right text-slate-200 whitespace-nowrap">{formatRate(f)}</td>
+                  <td className="py-1.5 pr-2 text-slate-300 whitespace-nowrap">{f.duration}</td>
+                  <td className="py-1.5 pr-2 text-slate-400">{f.route ?? "—"}</td>
+                  <td className="py-1.5 text-slate-500">
+                    {f.source_url ? (
+                      <a className="underline hover:text-slate-300" href={f.source_url} target="_blank" rel="noreferrer">
+                        {f.source}
+                      </a>
+                    ) : (
+                      f.source
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-xs text-slate-500 mt-2">
+            Individually reported fixtures, not a comprehensive list — too few LNGC fixtures are ever publicly
+            disclosed to support a meaningful average rate by vessel class, so these are shown one by one instead.
+          </p>
+        </div>
       )}
     </Panel>
   );

@@ -135,22 +135,60 @@ class CompanyFinancials(Base):
     source: Mapped[str] = mapped_column(String(32), default="Yahoo Finance")
 
 
-class TimeCharterRate(Base):
-    """Curated, indicative LNGC time charter rate levels by vessel segment and
-    term. Baltic Exchange / Clarksons / Fearnleys actual assessments are
-    subscription-only - these are representative figures compiled from public
-    reporting (company earnings commentary, trade press), not a live feed."""
+class VesselValue(Base):
+    """Curated LNGC newbuild and secondhand asset values by vessel segment.
 
-    __tablename__ = "time_charter_rates"
-    __table_args__ = (UniqueConstraint("vessel_segment", "term", "as_of", name="uq_charter_segment_term_period"),)
+    Clarksons SIN / VesselsValue / Fearnleys assess these values, but all
+    are subscription-only. Rows here are either a benchmark assessment that
+    surfaced in free trade press or a company disclosure (vessel_name/buyer/
+    seller left null), or a specific reported sale/order (those filled in).
+    Not a live feed and not comprehensive - treat as indicative."""
+
+    __tablename__ = "vessel_values"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    vessel_segment: Mapped[str] = mapped_column(String(48))  # e.g. "Modern (X-DF/ME-GI, 174k+ cbm)"
-    term: Mapped[str] = mapped_column(String(16))  # "spot" | "1-year" | "3-year" | "5-year"
-    rate_usd_per_day: Mapped[float] = mapped_column(Float)
+    vessel_segment: Mapped[str] = mapped_column(String(64))  # e.g. "174,000 cbm modern 2-stroke (X-DF/ME-GI)"
+    value_type: Mapped[str] = mapped_column(String(16))  # "newbuild" | "secondhand"
+    age_years: Mapped[int | None] = mapped_column(nullable=True)  # secondhand only; null/0 for newbuild
+    price_usd_million: Mapped[float] = mapped_column(Float)
+    vessel_name: Mapped[str | None] = mapped_column(String(128), nullable=True)  # set for a specific transaction
+    buyer: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    seller: Mapped[str | None] = mapped_column(String(128), nullable=True)
     as_of: Mapped[date] = mapped_column(Date)
     note: Mapped[str | None] = mapped_column(String(256), nullable=True)
     source: Mapped[str] = mapped_column(String(64))
+    source_url: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class CharterFixture(Base):
+    """Curated list of individually-reported LNGC time charter fixtures.
+
+    Replaces an earlier "average rate by vessel segment/term" depiction -
+    with only a handful of publicly-reported data points, an average implied
+    more statistical confidence than the sample supports. A list of actual
+    named fixtures is more honest about what's really known and lets an
+    analyst judge comparability (route, duration, vessel type) themselves.
+
+    Baltic Exchange / Clarksons / Fearnleys / Poten fixture reporting is
+    subscription-only - these are individual fixtures that surfaced in free
+    trade press or company disclosures, not a comprehensive fixture list."""
+
+    __tablename__ = "charter_fixtures"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    charterer: Mapped[str] = mapped_column(String(128))
+    owner: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    vessel_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    vessel_capacity_cbm: Mapped[int | None] = mapped_column(nullable=True)
+    propulsion: Mapped[str | None] = mapped_column(String(32), nullable=True)  # e.g. "X-DF", "ME-GI", "DFDE", "Steam"
+    rate_usd_per_day: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rate_note: Mapped[str | None] = mapped_column(String(128), nullable=True)  # e.g. "~$45,000/day" when only approximate
+    duration: Mapped[str] = mapped_column(String(64))  # e.g. "3 years", "12 months", "spot/single voyage"
+    route: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    fixture_date: Mapped[date] = mapped_column(Date)
+    source: Mapped[str] = mapped_column(String(64))
+    source_url: Mapped[str | None] = mapped_column(String(256), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 

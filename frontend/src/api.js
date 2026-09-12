@@ -21,6 +21,6 @@ export const api = {
   projectsList: () => get("/api/projects/list"),
   freightIndex: () => get("/api/freight/index"),
   companies: () => get("/api/companies/list"),
-  charterRatesCurrent: () => get("/api/charter-rates/current"),
-  charterRatesList: () => get("/api/charter-rates/list"),
+  charterFixtures: () => get("/api/charter-rates/fixtures"),
+  vesselValues: () => get("/api/vessel-values/list"),
 };

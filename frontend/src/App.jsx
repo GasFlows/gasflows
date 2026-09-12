@@ -7,6 +7,7 @@ import ProjectsPanel from "./components/ProjectsPanel";
 import FreightPanel from "./components/FreightPanel";
 import CompaniesPanel from "./components/CompaniesPanel";
 import CharterRatesPanel from "./components/CharterRatesPanel";
+import VesselValuesPanel from "./components/VesselValuesPanel";
 import CountryTimelineModal from "./components/CountryTimelineModal";
 import { api } from "./api";
 
@@ -48,13 +49,14 @@ export default function App() {
         <FreightPanel />
         <CompaniesPanel />
         <CharterRatesPanel />
+        <VesselValuesPanel />
       </div>
 
       <footer className="text-xs text-slate-600 pt-2">
         Sources: JODI-Gas World Database (monthly trade), GIE ALSI (daily EU terminal storage), IGU World LNG Report
         2026 (liquefaction capacity &amp; project pipeline, annual), Yahoo Finance (company quotes/metrics), curated
-        trade-press samples (time charter rates). Freight index and charter-rate levels are model/sample-derived, not
-        market rate quotes.
+        trade-press samples (charter fixtures, vessel values). Freight index is model-derived; charter fixtures and
+        vessel values are individually-sourced samples, not market rate quotes.
       </footer>
 
       {selected && (

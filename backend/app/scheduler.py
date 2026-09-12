@@ -5,7 +5,16 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from app.analytics import freight_model
 from app.config import GIE_API_KEY
 from app.db import get_session
-from app.sources import alsi, charter_rates_seed, companies_seed, jodi, projects_seed, stocks, terminals_seed
+from app.sources import (
+    alsi,
+    charter_fixtures_seed,
+    companies_seed,
+    jodi,
+    projects_seed,
+    stocks,
+    terminals_seed,
+    vessel_values_seed,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -45,8 +54,12 @@ def _run_curated_seed_job() -> None:
         t = terminals_seed.run_seed(session)
         p = projects_seed.run_seed(session)
         c = companies_seed.run_seed(session)
-        r = charter_rates_seed.run_seed(session)
-        logger.info("Curated seed: upserted %d terminals, %d projects, %d companies, %d charter rates", t, p, c, r)
+        r = charter_fixtures_seed.run_seed(session)
+        v = vessel_values_seed.run_seed(session)
+        logger.info(
+            "Curated seed: upserted %d terminals, %d projects, %d companies, %d charter fixtures, %d vessel values",
+            t, p, c, r, v,
+        )
     except Exception:
         logger.exception("Curated seed job failed")
     finally:
