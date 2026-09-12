@@ -5,7 +5,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from app.analytics import freight_model
 from app.config import GIE_API_KEY
 from app.db import get_session
-from app.sources import alsi, jodi, projects_seed, terminals_seed
+from app.sources import alsi, charter_rates_seed, companies_seed, jodi, projects_seed, stocks, terminals_seed
 
 logger = logging.getLogger(__name__)
 
@@ -37,16 +37,30 @@ def _run_jodi_job() -> None:
 
 
 def _run_curated_seed_job() -> None:
-    """Curated (IGU) terminal/project reference data - static, so this just
+    """Curated (IGU / trade-press) reference data - static, so this just
     needs to run once, but upserts are idempotent so a startup re-run is
     harmless and picks up code changes to the seed lists immediately."""
     session = get_session()
     try:
         t = terminals_seed.run_seed(session)
         p = projects_seed.run_seed(session)
-        logger.info("Curated seed: upserted %d terminals, %d projects", t, p)
+        c = companies_seed.run_seed(session)
+        r = charter_rates_seed.run_seed(session)
+        logger.info("Curated seed: upserted %d terminals, %d projects, %d companies, %d charter rates", t, p, c, r)
     except Exception:
         logger.exception("Curated seed job failed")
+    finally:
+        session.close()
+
+
+def _run_stocks_job() -> None:
+    session = get_session()
+    try:
+        companies_seed.run_seed(session)  # ensure the ticker list exists regardless of job ordering
+        quotes, financials = stocks.run_ingest(session)
+        logger.info("Stock ingest: upserted %d quotes, %d financials", quotes, financials)
+    except Exception:
+        logger.exception("Stock ingest job failed")
     finally:
         session.close()
 
@@ -65,6 +79,12 @@ def start_scheduler() -> None:
     _scheduler.add_job(_run_jodi_job, id="jodi_startup")
 
     _scheduler.add_job(_run_curated_seed_job, id="curated_seed_startup")
+
+    # Live-ish stock quotes: refresh every 30 minutes (Yahoo's free data is
+    # itself ~15-20min delayed, so more-frequent polling wouldn't add value
+    # and risks tripping Yahoo's rate limiting).
+    _scheduler.add_job(_run_stocks_job, "interval", minutes=30, id="stocks_interval")
+    _scheduler.add_job(_run_stocks_job, id="stocks_startup")
 
     if not _scheduler.running:
         _scheduler.start()

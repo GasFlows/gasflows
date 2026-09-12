@@ -2,7 +2,9 @@
 
 An analyst-facing dashboard for the global seaborne LNG market, built entirely on free public
 data sources: monthly trade flows, daily EU terminal storage, liquefaction capacity and the
-upcoming project pipeline, and a fundamentals-derived LNG carrier freight tightness index.
+upcoming project pipeline, a fundamentals-derived LNG carrier freight tightness index, live
+quotes and comparison metrics for publicly listed LNG shipping companies, and a curated
+overview of current LNGC time charter rate levels.
 
 ## What's real-time vs. periodic
 
@@ -17,10 +19,17 @@ each panel's actual cadence:
 | Liquefaction capacity by country | IGU World LNG Report 2026 | Annual snapshot |
 | Upcoming project pipeline | IGU World LNG Report 2026 | Annual snapshot |
 | Freight tightness index | Computed from the above | Monthly, model-derived |
+| Listed company quotes & metrics | Yahoo Finance (free, unofficial) | ~15-20min delayed, refreshed every 30min |
+| LNGC time charter rate levels | Curated from trade press / earnings | Point-in-time sample, irregularly updated |
 
 The freight index is **not** a market rate forecast — it's a transparent fundamentals model
 (ton-mile export demand vs. the active LNGC fleet + orderbook). See the `methodology` field
 in `/api/freight/index` for the exact definition.
+
+The time charter rate panel is **not** a live feed — Baltic Exchange, Clarksons SIN, and
+Fearnleys assessments are all subscription-only. It's a hand-compiled, explicitly-sourced
+sample of figures that have surfaced in free trade press and company earnings disclosures
+(see `backend/app/sources/charter_rates_seed.py` for each figure's source and caveats).
 
 ## Project layout
 
@@ -50,8 +59,11 @@ Free API keys (both take a couple of minutes to register):
 - `EIA_API_KEY` / `COMTRADE_API_KEY` — reserved for future US-specific and bilateral-flow
   detail; not required by the current endpoints.
 
+No key is needed for the company stock/financials panel — it talks to Yahoo Finance directly
+(see `backend/app/sources/stocks.py` for why it bypasses the `yfinance` package).
+
 On first startup the backend also downloads and ingests JODI's full trade-flow dataset and
-seeds the curated terminal/project tables — this can take ~15-20 seconds.
+seeds the curated terminal/project/company/charter-rate tables — this can take ~20-30 seconds.
 
 ### Frontend
 
@@ -88,6 +100,14 @@ from `"*"` to your embedding domain.
 those two files' data tuples against the new report's Appendix 1 (operating plants) and
 Appendix 2 (sanctioned/under construction) — the seed job re-runs and upserts automatically
 on backend startup.
+
+`companies_seed.py` needs periodic review too — this space consolidates often (GasLog, Hoegh
+LNG, Teekay LNG went private 2021-22; Cool Company as recently as January 2026). Check each
+ticker is still independently listed before trusting the list blindly.
+
+`charter_rates_seed.py` is a point-in-time sample, not something to "refresh" on a schedule —
+update it whenever you find a newer figure worth adding, keeping the old ones (each row is
+dated, so a growing set of dated points is more honest than overwriting history).
 
 ## Known data-quality caveats
 

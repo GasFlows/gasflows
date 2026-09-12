@@ -1,0 +1,175 @@
+"""Live stock quotes + key comparison metrics for LNG shipping companies.
+
+Uses Yahoo Finance's undocumented but free `quoteSummary` API directly via
+`requests`, rather than the `yfinance` package - that package's internal
+session/crumb handling was failing outright in this environment (a known
+class of yfinance issue: https://github.com/ranaroussi/yfinance/issues,
+"Expecting value: line 1 column 1"), while a plain `requests.Session` with
+Yahoo's own cookie + crumb handshake works reliably. If Yahoo changes this
+handshake, `_get_session_and_crumb` is the one place to fix.
+
+Quotes are exchange-delayed (typically ~15-20 min for free Yahoo data), not
+literally real-time, and Yahoo can rate-limit a burst of requests - hence a
+small delay between tickers in run_ingest.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from datetime import date, datetime
+
+import requests
+from sqlalchemy import select
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.orm import Session
+
+from app.models import Company, CompanyFinancials, StockQuote
+
+logger = logging.getLogger(__name__)
+
+_MODULES = "defaultKeyStatistics,financialData,summaryDetail,price"
+
+
+def _get_session_and_crumb() -> tuple[requests.Session, str]:
+    session = requests.Session()
+    session.headers.update({"User-Agent": "Mozilla/5.0"})
+    session.get("https://fc.yahoo.com", timeout=15)  # seeds session cookies
+    crumb_resp = session.get("https://query2.finance.yahoo.com/v1/test/getcrumb", timeout=15)
+    crumb_resp.raise_for_status()
+    return session, crumb_resp.text
+
+
+def fetch_quote_summary(session: requests.Session, crumb: str, ticker: str) -> dict | None:
+    resp = session.get(
+        f"https://query1.finance.yahoo.com/v10/finance/quoteSummary/{ticker}",
+        params={"modules": _MODULES, "crumb": crumb},
+        timeout=15,
+    )
+    if resp.status_code != 200:
+        logger.warning("Yahoo quoteSummary %s -> HTTP %d", ticker, resp.status_code)
+        return None
+    payload = resp.json()
+    results = payload.get("quoteSummary", {}).get("result")
+    if not results:
+        logger.warning("Yahoo quoteSummary %s -> no result (%s)", ticker, payload.get("quoteSummary", {}).get("error"))
+        return None
+    return results[0]
+
+
+def _raw(field: dict | None) -> float | None:
+    if not isinstance(field, dict):
+        return None
+    return field.get("raw")
+
+
+def fetch_usd_fx_rates(currencies: set[str]) -> dict[str, float]:
+    """Units of each currency per 1 USD (e.g. {"JPY": 153.5}), so market caps
+    reported in different currencies can be ranked on a common basis. Uses
+    the same public chart endpoint as quotes - no crumb needed for FX."""
+    rates = {"USD": 1.0}
+    for currency in currencies:
+        if currency == "USD" or not currency:
+            continue
+        try:
+            resp = requests.get(
+                f"https://query1.finance.yahoo.com/v8/finance/chart/{currency}=X",
+                headers={"User-Agent": "Mozilla/5.0"},
+                timeout=15,
+            )
+            resp.raise_for_status()
+            rate = resp.json()["chart"]["result"][0]["meta"]["regularMarketPrice"]
+            rates[currency] = rate
+        except (requests.RequestException, KeyError, IndexError, TypeError):
+            logger.warning("Could not fetch USD/%s FX rate", currency, exc_info=True)
+    return rates
+
+
+def normalize_quote(ticker: str, data: dict, fx_rates: dict[str, float]) -> dict:
+    price = data.get("price", {})
+    summary = data.get("summaryDetail", {})
+    currency = price.get("currency")
+    market_cap = _raw(price.get("marketCap"))
+    fx_rate = fx_rates.get(currency)
+    return {
+        "ticker": ticker,
+        "price": _raw(price.get("regularMarketPrice")),
+        "currency": currency,
+        "market_cap": market_cap,
+        "market_cap_usd": (market_cap / fx_rate) if market_cap is not None and fx_rate else market_cap,
+        "day_change_pct": _raw(price.get("regularMarketChangePercent")),
+        "fifty_two_week_high": _raw(summary.get("fiftyTwoWeekHigh")),
+        "fifty_two_week_low": _raw(summary.get("fiftyTwoWeekLow")),
+        "as_of": datetime.utcnow(),
+    }
+
+
+def normalize_financials(ticker: str, data: dict) -> dict:
+    stats = data.get("defaultKeyStatistics", {})
+    fin = data.get("financialData", {})
+    summary = data.get("summaryDetail", {})
+
+    most_recent_quarter = None
+    mrq_raw = stats.get("mostRecentQuarter", {})
+    if isinstance(mrq_raw, dict) and mrq_raw.get("raw"):
+        most_recent_quarter = date.fromtimestamp(mrq_raw["raw"])
+
+    dividend_yield = _raw(summary.get("dividendYield"))
+
+    return {
+        "ticker": ticker,
+        "pe_ratio": _raw(summary.get("trailingPE")) or _raw(stats.get("forwardPE")),
+        "price_to_book": _raw(stats.get("priceToBook")),
+        "dividend_yield_pct": dividend_yield * 100 if dividend_yield is not None else None,
+        "ev_to_ebitda": _raw(stats.get("enterpriseToEbitda")),
+        "return_on_equity_pct": (_raw(fin.get("returnOnEquity")) or 0) * 100 if fin.get("returnOnEquity") else None,
+        "debt_to_equity": _raw(fin.get("debtToEquity")),
+        "revenue_ttm": _raw(fin.get("totalRevenue")),
+        "ebitda_ttm": _raw(fin.get("ebitda")),
+        "net_income_ttm": _raw(stats.get("netIncomeToCommon")),
+        "eps_ttm": _raw(stats.get("trailingEps")),
+        "most_recent_quarter": most_recent_quarter,
+        "fetched_at": datetime.utcnow(),
+    }
+
+
+def _upsert(session: Session, model, rows: list[dict], pk_col: str) -> None:
+    if not rows:
+        return
+    stmt = sqlite_insert(model).values(rows)
+    update_cols = {c: stmt.excluded[c] for c in rows[0] if c != pk_col}
+    stmt = stmt.on_conflict_do_update(index_elements=[pk_col], set_=update_cols)
+    session.execute(stmt)
+    session.commit()
+
+
+def run_ingest(session: Session) -> tuple[int, int]:
+    tickers = session.scalars(select(Company.ticker)).all()
+    if not tickers:
+        return 0, 0
+
+    try:
+        yahoo_session, crumb = _get_session_and_crumb()
+    except requests.RequestException:
+        logger.exception("Could not establish a Yahoo Finance session/crumb")
+        return 0, 0
+
+    raw_data: dict[str, dict] = {}
+    for ticker in tickers:
+        try:
+            data = fetch_quote_summary(yahoo_session, crumb, ticker)
+            if data:
+                raw_data[ticker] = data
+        except requests.RequestException:
+            logger.warning("Failed to fetch %s from Yahoo Finance", ticker, exc_info=True)
+        time.sleep(0.5)  # be polite - avoid tripping Yahoo's rate limiting
+
+    currencies = {d.get("price", {}).get("currency") for d in raw_data.values()}
+    fx_rates = fetch_usd_fx_rates(currencies)
+
+    quote_rows = [normalize_quote(ticker, data, fx_rates) for ticker, data in raw_data.items()]
+    financial_rows = [normalize_financials(ticker, data) for ticker, data in raw_data.items()]
+
+    _upsert(session, StockQuote, quote_rows, "ticker")
+    _upsert(session, CompanyFinancials, financial_rows, "ticker")
+    return len(quote_rows), len(financial_rows)

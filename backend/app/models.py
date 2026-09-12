@@ -83,6 +83,77 @@ class Project(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class Company(Base):
+    """Curated reference list of publicly listed LNG shipping companies."""
+
+    __tablename__ = "companies"
+
+    ticker: Mapped[str] = mapped_column(String(24), primary_key=True)  # Yahoo Finance format, e.g. "FLNG.OL"
+    name: Mapped[str] = mapped_column(String(128))
+    exchange: Mapped[str] = mapped_column(String(64))
+    currency: Mapped[str] = mapped_column(String(8))
+    segment: Mapped[str] = mapped_column(String(32))  # "pure-play LNG carrier" | "diversified shipping"
+    notes: Mapped[str | None] = mapped_column(String(256), nullable=True)
+
+
+class StockQuote(Base):
+    """Latest live/delayed quote per company (Yahoo Finance, unofficial free API)."""
+
+    __tablename__ = "stock_quotes"
+
+    ticker: Mapped[str] = mapped_column(String(24), primary_key=True)
+    price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    market_cap: Mapped[float | None] = mapped_column(Float, nullable=True)
+    market_cap_usd: Mapped[float | None] = mapped_column(Float, nullable=True)  # FX-converted, for fair cross-company ranking
+    day_change_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fifty_two_week_high: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fifty_two_week_low: Mapped[float | None] = mapped_column(Float, nullable=True)
+    as_of: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    source: Mapped[str] = mapped_column(String(32), default="Yahoo Finance")
+
+
+class CompanyFinancials(Base):
+    """Latest key comparison metrics per company, derived from Yahoo Finance's
+    aggregation of reported annual/quarterly figures (not the raw filings)."""
+
+    __tablename__ = "company_financials"
+
+    ticker: Mapped[str] = mapped_column(String(24), primary_key=True)
+    pe_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    price_to_book: Mapped[float | None] = mapped_column(Float, nullable=True)
+    dividend_yield_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ev_to_ebitda: Mapped[float | None] = mapped_column(Float, nullable=True)
+    return_on_equity_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    debt_to_equity: Mapped[float | None] = mapped_column(Float, nullable=True)
+    revenue_ttm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ebitda_ttm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_income_ttm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    eps_ttm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    most_recent_quarter: Mapped[date | None] = mapped_column(Date, nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    source: Mapped[str] = mapped_column(String(32), default="Yahoo Finance")
+
+
+class TimeCharterRate(Base):
+    """Curated, indicative LNGC time charter rate levels by vessel segment and
+    term. Baltic Exchange / Clarksons / Fearnleys actual assessments are
+    subscription-only - these are representative figures compiled from public
+    reporting (company earnings commentary, trade press), not a live feed."""
+
+    __tablename__ = "time_charter_rates"
+    __table_args__ = (UniqueConstraint("vessel_segment", "term", "as_of", name="uq_charter_segment_term_period"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    vessel_segment: Mapped[str] = mapped_column(String(48))  # e.g. "Modern (X-DF/ME-GI, 174k+ cbm)"
+    term: Mapped[str] = mapped_column(String(16))  # "spot" | "1-year" | "3-year" | "5-year"
+    rate_usd_per_day: Mapped[float] = mapped_column(Float)
+    as_of: Mapped[date] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    source: Mapped[str] = mapped_column(String(64))
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
 class FreightIndex(Base):
     """Fundamentals-derived LNGC freight tightness index (not a market price quote)."""
 

@@ -20,4 +20,7 @@ export const api = {
   projectsByYear: () => get("/api/projects/by-year"),
   projectsList: () => get("/api/projects/list"),
   freightIndex: () => get("/api/freight/index"),
+  companies: () => get("/api/companies/list"),
+  charterRatesCurrent: () => get("/api/charter-rates/current"),
+  charterRatesList: () => get("/api/charter-rates/list"),
 };
