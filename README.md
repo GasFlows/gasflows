@@ -264,20 +264,32 @@ tier). Two kinds of source, both handled in `backend/app/sources/news.py`:
   [Offshore Energy](https://www.offshore-energy.biz/).
 - **General shipping/energy feeds** — [gCaptain](https://gcaptain.com/), [Splash247](https://splash247.com/),
   [Hellenic Shipping News](https://www.hellenicshippingnews.com/), [Offshore Energy](https://www.offshore-energy.biz/),
-  [Seatrade Maritime](https://www.seatrade-maritime.com/), [MarineLink](https://www.marinelink.com/)
-  and [Natural Gas Intelligence](https://www.naturalgasintel.com/) cover all cargo types or all
-  of gas (not just LNG shipping), so every entry is checked against `LNG_KEYWORDS` (a word-
-  boundary regex for "LNG", "liquefied natural gas", "liquefaction", "regasification", "FSRU",
-  "Q-Flex", "Q-Max", "methane carrier") and only kept on a title/summary match. This is what
-  "filter for LNG-sector articles" means in practice — these sites publish mostly non-LNG
-  shipping/energy content, so most of what they publish is correctly excluded.
+  [Seatrade Maritime](https://www.seatrade-maritime.com/), [MarineLink](https://www.marinelink.com/),
+  [Natural Gas Intelligence](https://www.naturalgasintel.com/), [TradeWinds](https://www.tradewindsnews.com/)
+  and [Lloyd's List](https://www.lloydslist.com/) cover all cargo types or all of gas (not just
+  LNG shipping), so every entry is checked against `LNG_KEYWORDS` (a word-boundary regex for
+  "LNG", "liquefied natural gas", "liquefaction", "regasification", "FSRU", "Q-Flex", "Q-Max",
+  "methane carrier") and only kept on a title/summary match. This is what "filter for LNG-sector
+  articles" means in practice — these sites publish mostly non-LNG shipping/energy content, so
+  most of what they publish is correctly excluded. In practice TradeWinds and Lloyd's List (both
+  subscription trade papers, but their RSS still carries a free headline + teaser) turn out to be
+  the single richest LNG-relevant sources here — TradeWinds runs a dedicated "Gas" desk, so a
+  large share of its general feed is already LNG shipping content once filtered.
+- Both TradeWinds (`services.tradewindsnews.com/api/feed/rss`) and Lloyd's List
+  (`feeds.feedblitz.com/lloyds-list`, a FeedBlitz-hosted mirror reachable without the
+  subscriber login their own `/rss-feeds` page requires) were checked directly — HTTP 200,
+  real current headlines — before being added; no LNG-only variant of either could be found
+  despite trying, so both are filtered like any other general feed. Lloyd's List's feed appends
+  a "Related Stories" block of unrelated headlines and social-share links to every description,
+  which was a real, observed source of false-positive keyword matches (one article's only "LNG"
+  hit turned out to be inside an unrelated stock photo's filename) until keyword matching and the
+  displayed summary were both switched to run on HTML-stripped, block-stripped text only.
 
 Feeds are polled every 20 minutes; articles are deduplicated by URL (the same story often
 appears in both a publication's general feed and its own LNG tag feed) and pruned after 60 days,
-since a news tab only needs recent items. Some maritime trade titles with real editorial weight
-here (TradeWinds, Lloyd's List, Riviera Maritime Media, The Maritime Executive) don't publish a
-free/working RSS feed as of this writing — checked directly, not assumed — so they aren't
-included; add them if that changes.
+since a news tab only needs recent items. Riviera Maritime Media and The Maritime Executive don't
+publish a free/working RSS feed as of this writing — checked directly, not assumed — so they
+aren't included; add them if that changes.
 
 ## Known data-quality caveats
 

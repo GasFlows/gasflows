@@ -14,9 +14,16 @@ Two kinds of source:
   maybe 5-15% LNG-relevant content among all shipping/energy news.
 
 RSS parsing uses the standard library (xml.etree) rather than adding a
-feedparser dependency - every feed checked here is a standard WordPress-
-generated RSS 2.0 feed (title/link/pubDate/description), which stdlib XML
-parsing handles fine; CDATA content comes through as plain .text.
+feedparser dependency - every feed checked here is standard RSS 2.0
+(title/link/pubDate/description), whether WordPress-generated (most of
+them), a publisher's own feed API (TradeWinds), or a third-party feed
+host (Lloyd's List, via FeedBlitz) - stdlib XML parsing handles all of
+them fine; CDATA content comes through as plain .text. Keyword matching
+and the displayed summary both run on HTML-stripped, entity-decoded text
+(_clean_text), never on raw markup - a raw-HTML match against an image
+filename or embedded cross-promotion block (Lloyd's List's feed appends a
+"Related Stories" list of unrelated headlines to every description) was a
+real, observed false-positive source before this was tightened.
 """
 
 from __future__ import annotations
@@ -52,6 +59,14 @@ FEEDS: list[tuple[str, str, bool]] = [
     ("Seatrade Maritime", "https://www.seatrade-maritime.com/rss.xml", False),
     ("MarineLink", "https://www.marinelink.com/news/rss", False),
     ("Natural Gas Intelligence", "https://www.naturalgasintel.com/feed/", False),
+    ("TradeWinds", "https://services.tradewindsnews.com/api/feed/rss", False),
+    # Lloyd's List paywalls almost everything and its own /rss-feeds page requires
+    # a subscriber login, but this FeedBlitz-hosted "All Content" search feed
+    # (webmaster contact: lloydslistintelligence.com) is reachable with no
+    # authentication and returns real, current headlines - kept as a general
+    # feed (headline + teaser only, same as every other source here) since no
+    # LNG-specific variant of it could be found.
+    ("Lloyd's List", "https://feeds.feedblitz.com/lloyds-list", False),
 ]
 
 # Applied only to non-dedicated feeds. Word-boundary matches to avoid "lng"
@@ -65,17 +80,34 @@ LNG_KEYWORDS = re.compile(
 _TAG_RE = re.compile(r"<[^>]+>")
 _WHITESPACE_RE = re.compile(r"\s+")
 _SUMMARY_MAX_LEN = 280
+# Lloyd's List's FeedBlitz-hosted feed appends a "Related Stories" block of
+# unrelated headlines (plus social-share links) to every description - left
+# in, it would pollute both the displayed summary and the keyword match
+# (e.g. an LNG stock photo's filename, or an unrelated related headline
+# mentioning "gas", wrongly flagging an article that isn't LNG-relevant at
+# all). Cut everything from that marker onward before using the text for
+# anything.
+_RELATED_STORIES_RE = re.compile(r"Related Stories.*", re.IGNORECASE | re.DOTALL)
 
 
-def _clean_summary(raw_html: str | None) -> str | None:
+def _clean_text(raw_html: str | None) -> str | None:
+    """Strips HTML/entities down to the article's own plain-text teaser -
+    used both for the displayed summary and as the keyword-matching
+    haystack, so a match can never come from markup (URLs, filenames) or
+    the Related Stories block rather than the article's actual content."""
     if not raw_html:
         return None
     text = _TAG_RE.sub(" ", raw_html)
     text = html.unescape(text)  # WordPress feeds sometimes double-encode entities (e.g. "&#038;" -> "&")
+    text = _RELATED_STORIES_RE.sub("", text)
     text = _WHITESPACE_RE.sub(" ", text).strip()
-    if not text:
-        return None
-    return text[:_SUMMARY_MAX_LEN].rsplit(" ", 1)[0] + "…" if len(text) > _SUMMARY_MAX_LEN else text
+    return text or None
+
+
+def _truncate(text: str) -> str:
+    if len(text) <= _SUMMARY_MAX_LEN:
+        return text
+    return text[:_SUMMARY_MAX_LEN].rsplit(" ", 1)[0] + "…"
 
 
 def _matched_keywords(text: str) -> list[str]:
@@ -95,7 +127,7 @@ def parse_items(xml_text: str) -> list[dict]:
     items = []
     for item in root.iter("item"):
         title = html.unescape((item.findtext("title") or "").strip())
-        link = (item.findtext("link") or "").strip()
+        link = html.unescape((item.findtext("link") or "").strip())  # some feeds double-encode "&" in query strings
         pub_date_raw = item.findtext("pubDate")
         description = item.findtext("description")
         if not title or not link:
@@ -111,7 +143,8 @@ def parse_items(xml_text: str) -> list[dict]:
 def normalize_feed(name: str, xml_text: str, dedicated: bool) -> list[dict]:
     rows = []
     for entry in parse_items(xml_text):
-        haystack = f"{entry['title']} {entry['description'] or ''}"
+        clean_description = _clean_text(entry["description"])
+        haystack = f"{entry['title']} {clean_description or ''}"
         keywords = ["(dedicated LNG feed)"] if dedicated else _matched_keywords(haystack)
         if not keywords:
             continue  # general feed, no LNG-relevant keyword match - not our sector
@@ -120,7 +153,7 @@ def normalize_feed(name: str, xml_text: str, dedicated: bool) -> list[dict]:
                 "title": entry["title"],
                 "url": entry["url"],
                 "source": name,
-                "summary": _clean_summary(entry["description"]),
+                "summary": _truncate(clean_description) if clean_description else None,
                 "published_at": entry["published_at"] or datetime.utcnow(),
                 "matched_keywords": ", ".join(keywords)[:128],
             }
