@@ -105,6 +105,36 @@ SEED_REGAS_TERMINALS: list[tuple[str, str, float, int, str, float, float]] = [
     ("BE", "Zeebrugge LNG Terminal", 9.0, 1987, "Fluxys", 51.35, 3.20),
     ("PL", "Swinoujscie LNG Terminal", 8.3, 2016, "Polskie LNG", 53.95, 14.27),
     ("US", "Everett LNG Terminal", 4.0, 1971, "Excelerate Energy", 42.40, -71.05),
+    # Added after observing several real AIS-tracked vessels sitting near
+    # LNG infrastructure this list didn't yet cover (e.g. a vessel ~70km
+    # from the nearest tracked terminal, almost certainly near a real
+    # facility such as the Netherlands' Eemshaven FSRU below).
+    ("NL", "EemsEnergyTerminal (Eemshaven FSRU)", 8.0, 2022, "Gasunie", 53.45, 6.83),
+    ("DE", "Wilhelmshaven FSRU", 7.5, 2022, "Uniper / Tree Energy Solutions", 53.53, 8.13),
+    ("DE", "Brunsbuttel FSRU", 5.3, 2023, "Gasunie / RWE", 53.90, 9.13),
+    ("LT", "Klaipeda FSRU (Independence)", 4.0, 2014, "Klaipedos Nafta", 55.71, 21.10),
+    ("HR", "Krk Island LNG Terminal", 2.9, 2021, "LNG Hrvatska", 45.08, 14.58),
+    ("FI", "Inkoo FSRU", 4.5, 2023, "Gasgrid Finland", 60.04, 24.02),
+    ("GR", "Revithoussa LNG Terminal", 6.4, 2000, "DESFA", 38.03, 23.56),
+    ("BR", "Baia de Guanabara LNG Terminal", 4.5, 2009, "Golar / Petrobras", -22.80, -43.08),
+    ("BR", "Pecem LNG Terminal", 5.5, 2008, "Golar / Petrobras", -3.54, -38.82),
+    ("CL", "Quintero LNG Terminal", 4.5, 2009, "GNL Quintero", -32.77, -71.53),
+    ("AR", "Escobar GasPort", 4.9, 2011, "Excelerate Energy", -34.35, -58.80),
+    ("KW", "Mina Al-Ahmadi LNG Terminal", 5.8, 2009, "KNPC", 29.07, 48.14),
+    ("AE", "Fujairah LNG Terminal", 3.0, 2023, "ADNOC / Excelerate", 25.11, 56.34),
+    ("PK", "Port Qasim LNG Terminal", 6.0, 2015, "Engro Elengy", 24.75, 67.35),
+    ("BD", "Moheshkhali FSRU Terminal", 5.0, 2018, "Petrobangla / Excelerate / Summit", 21.65, 91.90),
+    ("TH", "Map Ta Phut LNG Terminal", 11.5, 2011, "PTT LNG", 12.68, 101.15),
+    ("SG", "Jurong Island LNG Terminal", 11.0, 2013, "Singapore LNG Corp", 1.29, 103.69),
+    ("VN", "Thi Vai LNG Terminal", 3.6, 2023, "PV GAS", 10.57, 107.03),
+    ("PH", "Batangas Bay LNG Terminal", 3.0, 2023, "Excelerate / San Miguel / AG&P", 13.75, 121.05),
+    ("PR", "San Juan LNG Terminal", 0.8, 2020, "New Fortress Energy", 18.43, -66.08),
+    ("JM", "Old Harbour Bay LNG Terminal", 0.7, 2019, "New Fortress Energy", 17.94, -77.10),
+    ("DO", "AES Andres LNG Terminal", 1.4, 2003, "AES", 18.42, -69.62),
+    ("CO", "Cartagena SPEC LNG Terminal", 1.5, 2016, "SPEC / Promigas", 10.40, -75.55),
+    ("PA", "Costa Norte LNG Terminal", 1.5, 2019, "AES Panama", 9.36, -79.85),
+    ("CA", "Canaport LNG Terminal (Saint John)", 7.8, 2009, "Repsol / Irving Oil", 45.24, -66.02),
+    ("EG", "Ain Sokhna FSRU Terminal", 3.5, 2015, "EGAS", 29.60, 32.31),
 ]
 
 _STATUS_OVERRIDES = {"Yemen LNG": "idled"}

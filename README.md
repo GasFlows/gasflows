@@ -34,7 +34,7 @@ each panel's actual cadence:
 | LNGC newbuild / secondhand values | Curated from trade press / earnings | Point-in-time sample, irregularly updated |
 | Dominant trade route arrows | 2 cited to IGU voyage counts; rest estimated | Annual snapshot |
 | LNG carrier positions / laden-ballast-idle | [AISstream.io](https://aisstream.io) (free) | Live, but coastal-only (see below) |
-| Port congestion heatmap | Derived from the AIS feed above | Live, coastal terminals only |
+| Port congestion heatmap | Derived from the AIS feed above | Live, 97 curated coastal terminals |
 | Route travel times | Derived from matched AIS arrival/departure events | Builds up over weeks, not instant |
 
 The freight index is **not** a market rate forecast — it's a transparent fundamentals model
@@ -165,7 +165,13 @@ The map page (`/map`) has four panels, each with a genuinely different relations
   often isn't.
 - **Port congestion heatmap** — the strongest AIS use case here, precisely because terminals
   are coastal and well within free AIS range, unlike open-ocean transit. Shows vessels
-  currently at anchor/moored within ~30km of a tracked terminal.
+  currently at anchor/moored within `PROXIMITY_THRESHOLD_KM` (50km - see
+  `backend/app/analytics/port_activity.py`) of a tracked terminal. Widened from an initial
+  30km after live data showed real anchored vessels sitting 35-48km from their obvious
+  nearest terminal (designated waiting anchorages are often well offshore); the terminal list
+  itself was also expanded (97 terminals now, up from 71) after several tracked vessels turned
+  up nowhere near any of them. Both are still non-exhaustive - there are ~170+ LNG import
+  terminals globally and this covers a curated subset of the major ones.
 - **Route travel times** — computed from real matched AIS departure/arrival events for the
   same vessel (not a distance/speed model), but this needs the ingestion pipeline to have
   actually seen a vessel leave one tracked terminal and later arrive at another - for a

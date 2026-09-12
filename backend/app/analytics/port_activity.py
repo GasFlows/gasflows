@@ -20,7 +20,13 @@ from sqlalchemy.orm import Session
 
 from app.models import PortVisitEvent, Terminal, VesselPosition
 
-PROXIMITY_THRESHOLD_KM = 30.0
+# Designated waiting anchorages are often noticeably further offshore than
+# the terminal itself (observed empirically: several real anchored LNGCs
+# sat 35-48km from their obvious nearest terminal, just outside an earlier
+# 30km cutoff) - widened to 50km to capture those without being so loose it
+# starts attributing vessels to the wrong terminal in busy multi-terminal
+# regions.
+PROXIMITY_THRESHOLD_KM = 50.0
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
