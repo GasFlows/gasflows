@@ -4,7 +4,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.config import GIE_API_KEY
 from app.db import get_session
-from app.sources import alsi, jodi
+from app.sources import alsi, jodi, projects_seed, terminals_seed
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +33,21 @@ def _run_jodi_job() -> None:
         session.close()
 
 
+def _run_curated_seed_job() -> None:
+    """Curated (IGU) terminal/project reference data - static, so this just
+    needs to run once, but upserts are idempotent so a startup re-run is
+    harmless and picks up code changes to the seed lists immediately."""
+    session = get_session()
+    try:
+        t = terminals_seed.run_seed(session)
+        p = projects_seed.run_seed(session)
+        logger.info("Curated seed: upserted %d terminals, %d projects", t, p)
+    except Exception:
+        logger.exception("Curated seed job failed")
+    finally:
+        session.close()
+
+
 def start_scheduler() -> None:
     if not GIE_API_KEY:
         logger.warning("GIE_API_KEY not set — skipping ALSI storage job (set it in backend/.env)")
@@ -45,6 +60,8 @@ def start_scheduler() -> None:
     # in case that month's release landed; the ingest is idempotent (upsert).
     _scheduler.add_job(_run_jodi_job, "cron", hour=21, minute=0, id="jodi_daily")
     _scheduler.add_job(_run_jodi_job, id="jodi_startup")
+
+    _scheduler.add_job(_run_curated_seed_job, id="curated_seed_startup")
 
     if not _scheduler.running:
         _scheduler.start()

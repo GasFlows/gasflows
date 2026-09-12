@@ -52,6 +52,7 @@ class Terminal(Base):
     """Curated liquefaction/regasification terminal reference data (GIIGNL / IGU)."""
 
     __tablename__ = "terminals"
+    __table_args__ = (UniqueConstraint("name", "country", name="uq_terminal_name_country"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(128))
@@ -69,6 +70,7 @@ class Project(Base):
     """Curated upcoming liquefaction project pipeline (IGU World LNG Report)."""
 
     __tablename__ = "projects"
+    __table_args__ = (UniqueConstraint("name", "country", name="uq_project_name_country"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(128))

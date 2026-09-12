@@ -22,12 +22,12 @@ import zipfile
 from datetime import date
 
 import pandas as pd
-import pycountry
 import requests
 from sqlalchemy import select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
+from app.countries import country_name
 from app.models import TradeFlow
 
 logger = logging.getLogger(__name__)
@@ -58,20 +58,12 @@ def download_dataframe() -> pd.DataFrame:
             return pd.read_csv(f)
 
 
-def _country_name(iso2: str) -> str | None:
-    try:
-        c = pycountry.countries.get(alpha_2=iso2)
-        return c.name if c else None
-    except LookupError:
-        return None
-
-
 def normalize(df: pd.DataFrame) -> list[dict]:
     lng = df[df["FLOW_BREAKDOWN"].isin(["EXPLNG", "IMPLNG"]) & (df["UNIT_MEASURE"] == "M3")].copy()
 
     rows: list[dict] = []
     for record in lng.itertuples(index=False):
-        country = _country_name(record.REF_AREA)
+        country = country_name(record.REF_AREA)
         if not country:
             continue
         period = date.fromisoformat(f"{record.TIME_PERIOD}-01")
