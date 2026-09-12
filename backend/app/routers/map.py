@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
-from app.analytics.port_activity import compute_route_travel_times
+from app.analytics.port_activity import compute_route_travel_times, vessels_currently_in_port
 from app.config import AIS_API_KEY
 from app.db import get_session
 from app.models import DominantRoute, PortVisitEvent, Terminal, VesselPosition
@@ -132,6 +132,54 @@ def congestion():
                 )
         points.sort(key=lambda p: p["vessels_waiting"], reverse=True)
         return {"source": AIS_SOURCE_NOTE, "points": points}
+    finally:
+        session.close()
+
+
+@router.get("/ports-overview")
+def ports_overview():
+    """Per-terminal snapshot modeled on tanker-tracking sites' "ports" pages
+    (e.g. terminal / country / type / vessels-in-port-now), built from our
+    own AIS-derived PortVisitEvent log rather than a live proximity check -
+    "in port" here means the vessel's own latest recorded event at that
+    terminal is an arrival with no departure yet, not just "nearby right
+    now" (see /congestion for the anchor/moor proximity view used for the
+    heatmap). Same free-AIS coastal-coverage limits apply - see
+    AIS_SOURCE_NOTE."""
+    session = get_session()
+    try:
+        terminals = session.scalars(select(Terminal).order_by(Terminal.name)).all()
+        in_port = vessels_currently_in_port(session)
+
+        rows = []
+        for t in terminals:
+            vessels = sorted(in_port.get(t.name, []), key=lambda v: v["since"], reverse=True)
+            rows.append(
+                {
+                    "terminal_name": t.name,
+                    "country": t.country,
+                    "facility_type": t.facility_type,  # "liquefaction" | "regasification"
+                    "capacity_mtpa": t.capacity_mtpa,
+                    "vessels_in_port": len(vessels),
+                    "vessels": [
+                        {
+                            "imo": v["imo"],
+                            "vessel_name": v["vessel_name"],
+                            "since": v["since"].isoformat(),
+                            "state": v["state"],
+                        }
+                        for v in vessels
+                    ],
+                }
+            )
+        rows.sort(key=lambda r: r["vessels_in_port"], reverse=True)
+
+        summary = {
+            "lng_export_terminals": sum(1 for t in terminals if t.facility_type == "liquefaction"),
+            "lng_import_terminals": sum(1 for t in terminals if t.facility_type == "regasification"),
+            "vessels_in_port_now": sum(r["vessels_in_port"] for r in rows),
+        }
+        return {"source": AIS_SOURCE_NOTE, "summary": summary, "terminals": rows}
     finally:
         session.close()
 

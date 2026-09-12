@@ -3,6 +3,7 @@ import NavBar from "./components/NavBar";
 import DashboardPage from "./pages/DashboardPage";
 import MapPage from "./pages/MapPage";
 import MarketDataPage from "./pages/MarketDataPage";
+import PortsPage from "./pages/PortsPage";
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/map" element={<MapPage />} />
           <Route path="/market" element={<MarketDataPage />} />
+          <Route path="/ports" element={<PortsPage />} />
         </Routes>
       </div>
     </BrowserRouter>

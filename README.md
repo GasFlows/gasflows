@@ -16,6 +16,13 @@ port-congestion heatmap, and observed route travel times — see
 [Trade Flow Map & AIS tracking](#trade-flow-map--ais-tracking) below for what's real-time here
 and what structurally can't be for free.
 
+A third page, **Ports** (top nav), lists every tracked LNG terminal (export/liquefaction and
+import/regasification) with country, capacity and a live "vessels in port now" count, filterable
+by type and country and sortable on any column — modeled on the ports overview pages that
+tanker-tracking sites like tankermap.com publish, rebuilt here from our own AIS-derived arrival/
+departure log rather than a live proximity check. Click a terminal row to see which vessels are
+there and since when.
+
 ## What's real-time vs. periodic
 
 No free source gives live AIS ship tracking or a live freight rate index (those are
@@ -38,6 +45,7 @@ each panel's actual cadence:
 | LNG carrier positions / laden-ballast-idle | [AISstream.io](https://aisstream.io) (free) | Live, but coastal-only (see below) |
 | Port congestion heatmap | Derived from the AIS feed above | Live, 97 curated coastal terminals |
 | Route travel times | Derived from matched AIS arrival/departure events | Builds up over weeks, not instant |
+| Ports page "vessels in port" | Derived from the AIS feed above (arrival/departure log) | Live while the backend runs; a lower bound, not a census |
 
 The freight index is **not** a market rate forecast — it's a transparent fundamentals model
 (ton-mile export demand vs. the active LNGC fleet + orderbook). See the `methodology` field
@@ -58,9 +66,10 @@ backend/    FastAPI + SQLite. ETL jobs (APScheduler) pull each source and normal
             a common schema; REST endpoints under /api/* serve the frontend. A separate
             long-lived asyncio task (not an APScheduler job - see app/sources/ais.py)
             maintains the AIS websocket connection.
-frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, three routed pages
-            (react-router-dom): "/" the main dashboard, "/map" the trade flow map, "/market"
-            gas price benchmarks and listed-company stock data.
+frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, four routed pages
+            (react-router-dom): "/" the main dashboard, "/map" the trade flow map, "/ports" the
+            ports & terminals overview, "/market" gas price benchmarks and listed-company stock
+            data.
 ```
 
 ## Running it
@@ -186,6 +195,14 @@ The map page (`/map`) has four panels, each with a genuinely different relations
   actually seen a vessel leave one tracked terminal and later arrive at another - for a
   multi-week LNG voyage, expect this panel to stay empty for a while after first deploying,
   then fill in gradually. That's expected, not a bug.
+- **Ports page ("vessels in port")** — `/ports` lists every tracked terminal with a live count
+  of vessels currently there, defined as: this vessel's own latest recorded AIS event is an
+  arrival at this terminal with no departure yet (`app/analytics/port_activity.py`'s
+  `vessels_currently_in_port`) - a precise, event-based definition, not a proximity snapshot
+  like the congestion heatmap above. It only updates while the backend's 10-minute port-visit
+  job is running, so counts go stale (not wrong, just frozen) if the backend has been stopped -
+  and like everything else on this page, it only sees vessels within free AIS's coastal
+  coverage, so it is a lower bound on real port traffic, not a census.
 
 ## Comparison against TankerMap (tankermap.com)
 
