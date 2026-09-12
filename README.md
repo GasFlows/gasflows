@@ -112,9 +112,10 @@ on backend startup.
 LNG, Teekay LNG went private 2021-22; Cool Company as recently as January 2026). Check each
 ticker is still independently listed before trusting the list blindly.
 
-`charter_fixtures_seed.py` is a point-in-time sample, not something to "refresh" on a schedule —
-add newly reported fixtures as you find them, keeping the old ones (each row is
-dated, so a growing set of dated points is more honest than overwriting history).
+`charter_fixtures_seed.py` and `vessel_values_seed.py` are point-in-time samples, not something
+to "refresh" on a schedule — add newly reported fixtures/transactions as you find them, keeping
+the old ones (each row is dated, so a growing set of dated points is more honest than
+overwriting history).
 
 ## Known data-quality caveats
 
