@@ -1,0 +1,23 @@
+const BASE = import.meta.env.VITE_API_BASE || "";
+
+async function get(path) {
+  const res = await fetch(`${BASE}${path}`);
+  if (!res.ok) throw new Error(`${path} -> ${res.status}`);
+  return res.json();
+}
+
+export const api = {
+  overview: () => get("/api/overview/summary"),
+  exporters: () => get("/api/trade/exporters"),
+  importers: () => get("/api/trade/importers"),
+  countryTrend: (country, direction) =>
+    get(`/api/trade/country/${encodeURIComponent(country)}?direction=${direction}`),
+  storageLatest: () => get("/api/storage/latest"),
+  storageTrend: (country, days = 180) =>
+    get(`/api/storage/trend?country=${encodeURIComponent(country)}&days=${days}`),
+  terminalsByCountry: () => get("/api/terminals/by-country"),
+  terminalsList: () => get("/api/terminals/list"),
+  projectsByYear: () => get("/api/projects/by-year"),
+  projectsList: () => get("/api/projects/list"),
+  freightIndex: () => get("/api/freight/index"),
+};

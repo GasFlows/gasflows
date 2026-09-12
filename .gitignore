@@ -18,3 +18,7 @@ npm-debug.log*
 .vscode/
 .DS_Store
 Thumbs.db
+
+# runtime logs/pids from local dev runs
+backend/*.log
+backend/*.pid
