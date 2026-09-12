@@ -5,6 +5,7 @@ import StoragePanel from "../components/StoragePanel";
 import TerminalsPanel from "../components/TerminalsPanel";
 import ProjectsPanel from "../components/ProjectsPanel";
 import FreightPanel from "../components/FreightPanel";
+import MarketBenchmarksPanel from "../components/MarketBenchmarksPanel";
 import CompaniesPanel from "../components/CompaniesPanel";
 import CharterRatesPanel from "../components/CharterRatesPanel";
 import VesselValuesPanel from "../components/VesselValuesPanel";
@@ -47,6 +48,7 @@ export default function DashboardPage() {
         <TerminalsPanel />
         <ProjectsPanel />
         <FreightPanel />
+        <MarketBenchmarksPanel />
         <CompaniesPanel />
         <CharterRatesPanel />
         <VesselValuesPanel />
@@ -54,9 +56,11 @@ export default function DashboardPage() {
 
       <footer className="text-xs text-slate-600 pt-2">
         Sources: JODI-Gas World Database (monthly trade), GIE ALSI (daily EU terminal storage), IGU World LNG Report
-        2026 (liquefaction capacity &amp; project pipeline, annual), Yahoo Finance (company quotes/metrics), curated
+        2026 (liquefaction capacity &amp; project pipeline, annual), Yahoo Finance (company quotes/metrics), EIA
+        (Henry Hub daily spot) &amp; World Bank Pink Sheet (Europe/Japan LNG monthly benchmarks), curated
         trade-press samples (charter fixtures, vessel values). Freight index is model-derived; charter fixtures and
-        vessel values are individually-sourced samples, not market rate quotes.
+        vessel values are individually-sourced samples, not market rate quotes; Europe/Japan LNG benchmarks
+        approximate but are not identical to TTF/JKM.
       </footer>
 
       {selected && (

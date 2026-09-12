@@ -30,6 +30,8 @@ each panel's actual cadence:
 | Upcoming project pipeline | IGU World LNG Report 2026 | Annual snapshot |
 | Freight tightness index | Computed from the above | Monthly, model-derived |
 | Listed company quotes & metrics | Yahoo Finance (free, unofficial) | ~15-20min delayed, refreshed every 30min |
+| Henry Hub gas price | [EIA API](https://www.eia.gov/opendata/) (RNGWHHD) | Daily |
+| Europe / Japan LNG gas price benchmarks | [World Bank Pink Sheet](https://www.worldbank.org/en/research/commodity-markets) | Monthly |
 | LNGC time charter fixtures | Curated from trade press / earnings | Point-in-time sample, irregularly updated |
 | LNGC newbuild / secondhand values | Curated from trade press / earnings | Point-in-time sample, irregularly updated |
 | Dominant trade route arrows | 2 cited to IGU voyage counts; rest estimated | Annual snapshot |
@@ -80,8 +82,14 @@ Free API keys (both take a couple of minutes to register):
 - `AIS_API_KEY` — register at [aisstream.io/authenticate](https://aisstream.io/authenticate)
   (GitHub or email login, no payment info, no paid tier exists). Without it, the trade flow
   map page still shows the curated route arrows but no live vessels/congestion/travel times.
-- `EIA_API_KEY` / `COMTRADE_API_KEY` — reserved for future US-specific and bilateral-flow
-  detail; not required by the current endpoints.
+- `EIA_API_KEY` — register at [eia.gov/opendata/register.php](https://www.eia.gov/opendata/register.php).
+  Powers the Henry Hub gas price panel; falls back to EIA's shared `DEMO_KEY` (tighter rate limit)
+  if unset, so the panel still works without registering.
+- `COMTRADE_API_KEY` — reserved for future bilateral-flow detail; not required by the current
+  endpoints.
+
+No key is needed for the Europe/Japan LNG gas price benchmarks — the World Bank Pink Sheet is
+public with no registration.
 
 No key is needed for the company stock/financials panel — it talks to Yahoo Finance directly
 (see `backend/app/sources/stocks.py` for why it bypasses the `yfinance` package).
@@ -177,6 +185,42 @@ The map page (`/map`) has four panels, each with a genuinely different relations
   actually seen a vessel leave one tracked terminal and later arrive at another - for a
   multi-week LNG voyage, expect this panel to stay empty for a while after first deploying,
   then fill in gradually. That's expected, not a bug.
+
+## Comparison against TankerMap (tankermap.com)
+
+Investigated tankermap.com/data (a tanker/LNG-tracking competitor's public data catalog) to
+cross-check our numbers and look for better free sources. Findings:
+
+- **Fleet size cross-check**: TankerMap's LNG tanker hub reports 879 vessels in their database
+  segment vs. our 799 (IGU 2026 fleet). Reasonably close (91%) — TankerMap's figure likely
+  includes small-scale/regional LNG carriers and gas tankers below IGU's inclusion threshold.
+  This is a useful independent sanity check that our fleet reference isn't badly wrong.
+- **Why our live AIS vessel count is so much lower**: TankerMap reports 533 of 879 LNG vessels
+  "currently moving" (~61%) vs. our ~34 of 799 simultaneously visible (~4%). That gap is too
+  large to be explained by fleet-list quality — it strongly implies TankerMap blends in
+  satellite AIS (paid; Spire/exactEarth/ORBCOMM-class coverage), on top of terrestrial feeds.
+  That's consistent with, not contradictory to, our documented coverage limitation: free
+  terrestrial-only AIS (this project's approach) is structurally capped well below what a
+  satellite-augmented paid feed can show, and TankerMap doesn't disclose or offer that blend for
+  free.
+- **TankerMap doesn't name its actual free data sources** — its `/data` catalog describes
+  sources only as generic categories ("AIS provider categories", "public maritime reference
+  categories") and explicitly states it "does not expose ... internal ingestion details". Its
+  market data (Brent, WTI, TTF, JKM, Henry Hub, etc.) comes from a named paid vendor ("KuzTerm
+  daily bars"), not a free feed. So no specific new free AIS or market source was found to adopt
+  directly from them.
+- **Their own displayed data looked thin/stale in places despite "real-time" claims** — e.g.
+  their Strait of Hormuz page listed vessels last seen 11, 22, 54 and 71 days ago as being "in
+  zone", and some of their market benchmark levels (e.g. Brent above $100/bbl alongside a JKM
+  figure implying roughly an 8x premium to Henry Hub) look internally inconsistent. Take this as
+  a reminder that a polished UI doesn't guarantee better underlying data, not as something to
+  emulate.
+- **What we added as a result**: not a copy of anything TankerMap uses, but a genuinely free
+  market-context panel inspired by seeing their Brent/TTF/JKM/Henry Hub layout — EIA's real
+  Henry Hub daily spot price (a previously-provisioned but unused API key slot) and World Bank
+  Pink Sheet monthly Europe/Japan LNG import-price benchmarks, which independently cross-validate
+  against each other (World Bank's Henry Hub column and EIA's daily series agree to within a few
+  cents) and show economically sensible regional spreads — see the Gas Price Benchmarks panel.
 
 ## Known data-quality caveats
 

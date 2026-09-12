@@ -212,6 +212,31 @@ class FreightIndex(Base):
     computed_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class GasBenchmarkPrice(Base):
+    """Free public gas/LNG price benchmarks, for market context alongside
+    the freight fundamentals model (large regional price spreads are a real
+    driver of LNGC routing/charter decisions, which the tightness index
+    itself doesn't capture).
+
+    - "henry_hub": EIA daily spot price (US), $/MMBtu.
+    - "europe" / "japan_lng": World Bank Pink Sheet monthly averages -
+      genuine free benchmarks but NOT the same instrument as ICE TTF futures
+      or Platts JKM (those are proprietary); labelled accordingly.
+    """
+
+    __tablename__ = "gas_benchmark_prices"
+    __table_args__ = (UniqueConstraint("benchmark", "period", name="uq_gas_benchmark_period"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    benchmark: Mapped[str] = mapped_column(String(32), index=True)  # "henry_hub" | "europe" | "japan_lng"
+    period: Mapped[date] = mapped_column(Date, index=True)
+    period_type: Mapped[str] = mapped_column(String(8))  # "daily" | "monthly"
+    price_usd_per_mmbtu: Mapped[float] = mapped_column(Float)
+    source: Mapped[str] = mapped_column(String(64))
+    source_url: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
 class DominantRoute(Base):
     """Curated major LNG trade lanes for the map's flow-arrow overlay.
 

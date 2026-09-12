@@ -11,12 +11,14 @@ from app.sources import (
     charter_fixtures_seed,
     companies_seed,
     dominant_routes_seed,
+    eia,
     jodi,
     lng_fleet_seed,
     projects_seed,
     stocks,
     terminals_seed,
     vessel_values_seed,
+    worldbank_gas,
 )
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,18 @@ def _run_jodi_job() -> None:
         logger.info("Freight index: computed %d periods", freight_count)
     except Exception:
         logger.exception("JODI ingest / freight index job failed")
+    finally:
+        session.close()
+
+
+def _run_gas_benchmarks_job() -> None:
+    session = get_session()
+    try:
+        hh = eia.run_ingest(session)
+        wb = worldbank_gas.run_ingest(session)
+        logger.info("Gas benchmarks: upserted %d Henry Hub days, %d World Bank monthly points", hh, wb)
+    except Exception:
+        logger.exception("Gas benchmarks job failed")
     finally:
         session.close()
 
@@ -109,6 +123,11 @@ def start_scheduler() -> None:
     _scheduler.add_job(_run_jodi_job, id="jodi_startup")
 
     _scheduler.add_job(_run_curated_seed_job, id="curated_seed_startup")
+
+    # Henry Hub is daily; World Bank is monthly but cheap to re-check daily
+    # (idempotent upsert) rather than tracking its release schedule exactly.
+    _scheduler.add_job(_run_gas_benchmarks_job, "cron", hour=22, minute=0, id="gas_benchmarks_daily")
+    _scheduler.add_job(_run_gas_benchmarks_job, id="gas_benchmarks_startup")
 
     # Port-visit (arrival/departure) detection from AIS positions - runs
     # regardless of AIS_API_KEY being set (it's a no-op with 0 vessels if
