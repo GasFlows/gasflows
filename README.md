@@ -195,3 +195,15 @@ The map page (`/map`) has four panels, each with a genuinely different relations
   column), not "days till minimum inventory" as the field name and some community write-ups
   suggest. An earlier send-out-capacity-utilization proxy was tried and dropped after it
   produced nonsensical results (>1900% for France) — see `backend/app/sources/alsi.py`.
+- `backend/app/data/lng_fleet.json`'s original one-off PDF parse mis-extracted some vessel
+  names — for owners whose brand word is also literally the first word of their ships' real
+  names (BW, Celsius, Flex, Hoegh, Maran, MOL, Seapeak...), the parser sometimes cut the name
+  down to just the bare brand, causing e.g. 19 different "BW" ships to collide on one name.
+  Recovered 93 of these from the row's preserved `raw_identity` text (see
+  `backend/app/sources/ais.py`'s `load_fleet_lookup` docstring); 109 vessels (mostly Maran Gas,
+  GasLog, and Diamond Gas-owned ships) still share a name with a fleet-mate because the original
+  parse never captured a usable ship name for those specific rows at all — not recoverable
+  without re-parsing the source PDF. AIS matching handles this honestly rather than guessing:
+  a same-named contact is only attributed to one specific vessel once AIS broadcasts a
+  confirming IMO number; until then it's left unresolved (not silently assigned to whichever
+  same-named vessel loaded last, which was the actual bug before this fix).

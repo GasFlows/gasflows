@@ -847,7 +847,7 @@
   },
   {
     "imo": "9368302",
-    "name": "BW",
+    "name": "BW Batangas",
     "raw_identity": "BW Batangas BW Hanwha Ocean",
     "capacity_cbm": 162400,
     "vessel_type": "FSRU",
@@ -865,7 +865,7 @@
   },
   {
     "imo": "9230062",
-    "name": "BW",
+    "name": "BW Boston",
     "raw_identity": "BW Boston BW, Total Hanwha Ocean",
     "capacity_cbm": 138000,
     "vessel_type": "Conventional",
@@ -874,7 +874,7 @@
   },
   {
     "imo": "9368314",
-    "name": "BW",
+    "name": "BW Brussels",
     "raw_identity": "BW Brussels BW Hanwha Ocean",
     "capacity_cbm": 162500,
     "vessel_type": "Conventional",
@@ -892,7 +892,7 @@
   },
   {
     "imo": "9896933",
-    "name": "BW",
+    "name": "BW Cassia",
     "raw_identity": "BW Cassia BW Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -910,7 +910,7 @@
   },
   {
     "imo": "9413327",
-    "name": "BW",
+    "name": "BW Clear Sky",
     "raw_identity": "BW Clear Sky BW Hanwha Ocean",
     "capacity_cbm": 173000,
     "vessel_type": "Conventional",
@@ -928,7 +928,7 @@
   },
   {
     "imo": "9383900",
-    "name": "BW",
+    "name": "BW ENN Crystal",
     "raw_identity": "BW ENN Crystal BW Hanwha Ocean",
     "capacity_cbm": 173000,
     "vessel_type": "Conventional",
@@ -955,7 +955,7 @@
   },
   {
     "imo": "9896921",
-    "name": "BW",
+    "name": "BW ENN Snow",
     "raw_identity": "BW ENN Snow BW Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -973,7 +973,7 @@
   },
   {
     "imo": "9873852",
-    "name": "BW",
+    "name": "BW Helios",
     "raw_identity": "BW Helios BW Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -991,7 +991,7 @@
   },
   {
     "imo": "9724946",
-    "name": "BW",
+    "name": "BW Integrity",
     "raw_identity": "BW Integrity BW, MOL Samsung",
     "capacity_cbm": 173400,
     "vessel_type": "FSRU",
@@ -1000,7 +1000,7 @@
   },
   {
     "imo": "9873840",
-    "name": "BW",
+    "name": "BW Lesmes",
     "raw_identity": "BW Lesmes BW Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -1009,7 +1009,7 @@
   },
   {
     "imo": "9758076",
-    "name": "BW",
+    "name": "BW Lilac",
     "raw_identity": "BW Lilac BW Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -1027,7 +1027,7 @@
   },
   {
     "imo": "9792591",
-    "name": "BW",
+    "name": "BW Magna",
     "raw_identity": "BW Magna BW Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "FSRU",
@@ -1045,7 +1045,7 @@
   },
   {
     "imo": "9850666",
-    "name": "BW",
+    "name": "BW Magnolia",
     "raw_identity": "BW Magnolia BW Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -1063,7 +1063,7 @@
   },
   {
     "imo": "9792606",
-    "name": "BW",
+    "name": "BW Pavilion",
     "raw_identity": "BW Pavilion BW, Pavilion LNG Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -1099,7 +1099,7 @@
   },
   {
     "imo": "9640645",
-    "name": "BW",
+    "name": "BW Pavilion",
     "raw_identity": "BW Pavilion BW, Pavilion LNG HD Hyundai",
     "capacity_cbm": 162000,
     "vessel_type": "Conventional",
@@ -1117,7 +1117,7 @@
   },
   {
     "imo": "9640437",
-    "name": "BW",
+    "name": "BW Pavilion",
     "raw_identity": "BW Pavilion BW, Pavilion LNG HD Hyundai",
     "capacity_cbm": 162000,
     "vessel_type": "Conventional",
@@ -1162,7 +1162,7 @@
   },
   {
     "imo": "9236626",
-    "name": "BW",
+    "name": "BW Tatiana",
     "raw_identity": "BW Tatiana BW, Invenenergy Mitsubishi",
     "capacity_cbm": 136600,
     "vessel_type": "FSRU",
@@ -1180,7 +1180,7 @@
   },
   {
     "imo": "9758064",
-    "name": "BW",
+    "name": "BW Tulip",
     "raw_identity": "BW Tulip BW Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -1315,7 +1315,7 @@
   },
   {
     "imo": "9864796",
-    "name": "Celsius",
+    "name": "Celsius Canberra",
     "raw_identity": "Celsius Canberra Celsius Shipping Samsung",
     "capacity_cbm": 180000,
     "vessel_type": "Conventional",
@@ -1333,7 +1333,7 @@
   },
   {
     "imo": "9878723",
-    "name": "Celsius",
+    "name": "Celsius Carolina",
     "raw_identity": "Celsius Carolina Celsius Shipping, Samsung",
     "capacity_cbm": 180000,
     "vessel_type": "Conventional",
@@ -1360,7 +1360,7 @@
   },
   {
     "imo": "9878711",
-    "name": "Celsius",
+    "name": "Celsius Charlotte",
     "raw_identity": "Celsius Charlotte Celsius Shipping Samsung",
     "capacity_cbm": 180000,
     "vessel_type": "Conventional",
@@ -1432,7 +1432,7 @@
   },
   {
     "imo": "9945435",
-    "name": "Celsius",
+    "name": "Celsius Geneva",
     "raw_identity": "Celsius Geneva Celsius Shipping Samsung",
     "capacity_cbm": 180000,
     "vessel_type": "Conventional",
@@ -1441,7 +1441,7 @@
   },
   {
     "imo": "9945447",
-    "name": "Celsius",
+    "name": "Celsius Giza",
     "raw_identity": "Celsius Giza Celsius Shipping Samsung",
     "capacity_cbm": 180000,
     "vessel_type": "Conventional",
@@ -1459,7 +1459,7 @@
   },
   {
     "imo": "9945459",
-    "name": "Celsius",
+    "name": "Celsius Glarus",
     "raw_identity": "Celsius Glarus Celsius Shipping Samsung",
     "capacity_cbm": 180000,
     "vessel_type": "Conventional",
@@ -1468,7 +1468,7 @@
   },
   {
     "imo": "9948736",
-    "name": "Celsius",
+    "name": "Celsius Granada",
     "raw_identity": "Celsius Granada Celsius Shipping Samsung",
     "capacity_cbm": 180000,
     "vessel_type": "Conventional",
@@ -2188,7 +2188,7 @@
   },
   {
     "imo": "9857377",
-    "name": "Flex",
+    "name": "Flex Amber",
     "raw_identity": "Flex Amber Flex LNG HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -2206,7 +2206,7 @@
   },
   {
     "imo": "9851634",
-    "name": "Flex",
+    "name": "Flex Artemis",
     "raw_identity": "Flex Artemis Flex LNG Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -2224,7 +2224,7 @@
   },
   {
     "imo": "9857365",
-    "name": "Flex",
+    "name": "Flex Aurora",
     "raw_identity": "Flex Aurora Flex LNG HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -2260,7 +2260,7 @@
   },
   {
     "imo": "9825439",
-    "name": "Flex",
+    "name": "Flex Courageous",
     "raw_identity": "Flex Courageous Flex LNG Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -2278,7 +2278,7 @@
   },
   {
     "imo": "9762261",
-    "name": "Flex",
+    "name": "Flex Endeavour",
     "raw_identity": "Flex Endeavour Flex LNG Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -2287,7 +2287,7 @@
   },
   {
     "imo": "9762273",
-    "name": "Flex",
+    "name": "Flex Enterprise",
     "raw_identity": "Flex Enterprise Flex LNG Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -2305,7 +2305,7 @@
   },
   {
     "imo": "9862308",
-    "name": "Flex",
+    "name": "Flex Freedom",
     "raw_identity": "Flex Freedom Flex LNG Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -2323,7 +2323,7 @@
   },
   {
     "imo": "9709037",
-    "name": "Flex",
+    "name": "Flex Rainbow",
     "raw_identity": "Flex Rainbow Flex LNG Samsung",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -2341,7 +2341,7 @@
   },
   {
     "imo": "9709025",
-    "name": "Flex",
+    "name": "Flex Ranger",
     "raw_identity": "Flex Ranger Flex LNG Samsung",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -2350,7 +2350,7 @@
   },
   {
     "imo": "9851646",
-    "name": "Flex",
+    "name": "Flex Resolute",
     "raw_identity": "Flex Resolute Flex LNG Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -2368,7 +2368,7 @@
   },
   {
     "imo": "9862475",
-    "name": "Flex",
+    "name": "Flex Vigilant",
     "raw_identity": "Flex Vigilant Flex LNG HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -2386,7 +2386,7 @@
   },
   {
     "imo": "9862463",
-    "name": "Flex",
+    "name": "Flex Volunteer",
     "raw_identity": "Flex Volunteer Flex LNG HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -2890,7 +2890,7 @@
   },
   {
     "imo": "9653678",
-    "name": "Hoegh",
+    "name": "Hoegh Gallant",
     "raw_identity": "Hoegh Gallant Hoegh HD Hyundai",
     "capacity_cbm": 170100,
     "vessel_type": "FSRU",
@@ -2908,7 +2908,7 @@
   },
   {
     "imo": "9820013",
-    "name": "Hoegh",
+    "name": "Hoegh Galleon",
     "raw_identity": "Hoegh Galleon Hoegh Samsung",
     "capacity_cbm": 170000,
     "vessel_type": "FSRU",
@@ -2926,7 +2926,7 @@
   },
   {
     "imo": "9822451",
-    "name": "Hoegh",
+    "name": "Hoegh Gannet",
     "raw_identity": "Hoegh Gannet Hoegh HD Hyundai",
     "capacity_cbm": 170000,
     "vessel_type": "FSRU",
@@ -2935,7 +2935,7 @@
   },
   {
     "imo": "9762962",
-    "name": "Hoegh",
+    "name": "Hoegh Giant",
     "raw_identity": "Hoegh Giant Hoegh HD Hyundai",
     "capacity_cbm": 170000,
     "vessel_type": "FSRU",
@@ -2944,7 +2944,7 @@
   },
   {
     "imo": "9674907",
-    "name": "Hoegh",
+    "name": "Hoegh Grace",
     "raw_identity": "Hoegh Grace Hoegh HD Hyundai",
     "capacity_cbm": 170000,
     "vessel_type": "FSRU",
@@ -2989,7 +2989,7 @@
   },
   {
     "imo": "9372999",
-    "name": "Hyundai",
+    "name": "Hyundai Ecopia",
     "raw_identity": "Hyundai Ecopia Hyundai LNG HD Hyundai",
     "capacity_cbm": 150000,
     "vessel_type": "Conventional",
@@ -3052,7 +3052,7 @@
   },
   {
     "imo": "9018555",
-    "name": "Hyundai",
+    "name": "Hyundai Utopia",
     "raw_identity": "Hyundai Utopia Hyundai LNG HD Hyundai",
     "capacity_cbm": 125200,
     "vessel_type": "Conventional",
@@ -3952,7 +3952,7 @@
   },
   {
     "imo": "9844863",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -3961,7 +3961,7 @@
   },
   {
     "imo": "9682588",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -3970,7 +3970,7 @@
   },
   {
     "imo": "9701229",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -3979,7 +3979,7 @@
   },
   {
     "imo": "9682590",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -3988,7 +3988,7 @@
   },
   {
     "imo": "9650042",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
     "capacity_cbm": 161900,
     "vessel_type": "Conventional",
@@ -3997,7 +3997,7 @@
   },
   {
     "imo": "9650054",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
     "capacity_cbm": 161900,
     "vessel_type": "Conventional",
@@ -4006,7 +4006,7 @@
   },
   {
     "imo": "9767950",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime, Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -4015,7 +4015,7 @@
   },
   {
     "imo": "9887217",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4024,7 +4024,7 @@
   },
   {
     "imo": "9658240",
-    "name": "Maran",
+    "name": "Maran Gas Troy",
     "raw_identity": "Maran Gas Troy Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 159800,
     "vessel_type": "Conventional",
@@ -4033,7 +4033,7 @@
   },
   {
     "imo": "9709491",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4042,7 +4042,7 @@
   },
   {
     "imo": "9701217",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -4051,7 +4051,7 @@
   },
   {
     "imo": "9732369",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -4060,7 +4060,7 @@
   },
   {
     "imo": "9810379",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -4078,7 +4078,7 @@
   },
   {
     "imo": "9941520",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Samsung",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4096,7 +4096,7 @@
   },
   {
     "imo": "9633422",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
     "capacity_cbm": 161900,
     "vessel_type": "Conventional",
@@ -4123,7 +4123,7 @@
   },
   {
     "imo": "9302499",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime, Hanwha Ocean",
     "capacity_cbm": 145800,
     "vessel_type": "Conventional",
@@ -4141,7 +4141,7 @@
   },
   {
     "imo": "9753014",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -4159,7 +4159,7 @@
   },
   {
     "imo": "9331048",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime, Hanwha Ocean",
     "capacity_cbm": 145700,
     "vessel_type": "Conventional",
@@ -4186,7 +4186,7 @@
   },
   {
     "imo": "9633173",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 159800,
     "vessel_type": "Conventional",
@@ -4213,7 +4213,7 @@
   },
   {
     "imo": "9627497",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 159800,
     "vessel_type": "Conventional",
@@ -4231,7 +4231,7 @@
   },
   {
     "imo": "9682605",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4249,7 +4249,7 @@
   },
   {
     "imo": "9767962",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -4267,7 +4267,7 @@
   },
   {
     "imo": "9892717",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4294,7 +4294,7 @@
   },
   {
     "imo": "9883742",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4312,7 +4312,7 @@
   },
   {
     "imo": "9956408",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4339,7 +4339,7 @@
   },
   {
     "imo": "9956393",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4348,7 +4348,7 @@
   },
   {
     "imo": "9682576",
-    "name": "Maran",
+    "name": "Maran Gas Leto",
     "raw_identity": "Maran Gas Leto Maran Gas Maritime HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4366,7 +4366,7 @@
   },
   {
     "imo": "9627502",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 159800,
     "vessel_type": "Conventional",
@@ -4384,7 +4384,7 @@
   },
   {
     "imo": "9924869",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Samsung",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4402,7 +4402,7 @@
   },
   {
     "imo": "9658238",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 159800,
     "vessel_type": "Conventional",
@@ -4411,7 +4411,7 @@
   },
   {
     "imo": "9941518",
-    "name": "Maran",
+    "name": "Maran Gas Nice",
     "raw_identity": "Maran Gas Nice Maran Gas Maritime Samsung",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4429,7 +4429,7 @@
   },
   {
     "imo": "9732371",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -4447,7 +4447,7 @@
   },
   {
     "imo": "9709489",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -4465,7 +4465,7 @@
   },
   {
     "imo": "9633434",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime HD Hyundai",
     "capacity_cbm": 161900,
     "vessel_type": "Conventional",
@@ -4690,7 +4690,7 @@
   },
   {
     "imo": "9885996",
-    "name": "MOL",
+    "name": "MOL Hestia",
     "raw_identity": "MOL Hestia MOL Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -5239,7 +5239,7 @@
   },
   {
     "imo": "9339260",
-    "name": "Seapeak",
+    "name": "Seapeak Arwa",
     "raw_identity": "Seapeak Arwa Seapeak, Marubeni Samsung",
     "capacity_cbm": 168900,
     "vessel_type": "Conventional",
@@ -5248,7 +5248,7 @@
   },
   {
     "imo": "9771080",
-    "name": "Seapeak",
+    "name": "Seapeak Bahrain",
     "raw_identity": "Seapeak Bahrain Seapeak Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "FSU",
@@ -5266,7 +5266,7 @@
   },
   {
     "imo": "9681687",
-    "name": "Seapeak",
+    "name": "Seapeak Creole",
     "raw_identity": "Seapeak Creole Seapeak Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -5275,7 +5275,7 @@
   },
   {
     "imo": "9247364",
-    "name": "Seapeak",
+    "name": "Seapeak Galicia",
     "raw_identity": "Seapeak Galicia Seapeak Hanwha Ocean",
     "capacity_cbm": 140500,
     "vessel_type": "Conventional",
@@ -5311,7 +5311,7 @@
   },
   {
     "imo": "9230048",
-    "name": "Seapeak",
+    "name": "Seapeak Jupiter",
     "raw_identity": "Seapeak Jupiter Seapeak Hanwha Ocean",
     "capacity_cbm": 140500,
     "vessel_type": "Conventional",
@@ -5356,7 +5356,7 @@
   },
   {
     "imo": "9336749",
-    "name": "Seapeak",
+    "name": "Seapeak Marib",
     "raw_identity": "Seapeak Marib Seapeak Samsung",
     "capacity_cbm": 165500,
     "vessel_type": "Conventional",
@@ -5410,7 +5410,7 @@
   },
   {
     "imo": "9681699",
-    "name": "Seapeak",
+    "name": "Seapeak Oak",
     "raw_identity": "Seapeak Oak Seapeak Hanwha Ocean",
     "capacity_cbm": 173400,
     "vessel_type": "Conventional",
@@ -5446,7 +5446,7 @@
   },
   {
     "imo": "9781920",
-    "name": "Seapeak",
+    "name": "Seapeak Yamal",
     "raw_identity": "Seapeak Yamal Seapeak HD Hyundai",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -6121,7 +6121,7 @@
   },
   {
     "imo": "9482304",
-    "name": "Sonangol",
+    "name": "Sonangol Mitsui",
     "raw_identity": "Sonangol Mitsui, Sonangol, Hanwha Ocean",
     "capacity_cbm": 160000,
     "vessel_type": "Conventional",
@@ -6166,7 +6166,7 @@
   },
   {
     "imo": "9475600",
-    "name": "Sonangol",
+    "name": "Sonangol Mitsui",
     "raw_identity": "Sonangol Mitsui, Sonangol, Hanwha Ocean",
     "capacity_cbm": 160000,
     "vessel_type": "Conventional",
@@ -6283,7 +6283,7 @@
   },
   {
     "imo": "9958999",
-    "name": "Celsius",
+    "name": "Celsius Galway",
     "raw_identity": "Celsius Galway Celsius Shipping Samsung Heavy",
     "capacity_cbm": 180000,
     "vessel_type": "Conventional",
@@ -6769,7 +6769,7 @@
   },
   {
     "imo": "9956953",
-    "name": "MOL",
+    "name": "MOL Azure",
     "raw_identity": "MOL Azure MOL Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -6814,7 +6814,7 @@
   },
   {
     "imo": "9961398",
-    "name": "Maran",
+    "name": "Maran Gas",
     "raw_identity": "Maran Gas Maran Gas Maritime Hanwha Ocean",
     "capacity_cbm": 174000,
     "vessel_type": "Conventional",
@@ -7165,7 +7165,7 @@
   },
   {
     "imo": "9624914",
-    "name": "Hoegh",
+    "name": "Hoegh Gandria",
     "raw_identity": "Hoegh Gandria Hoegh Samsung",
     "capacity_cbm": 160000,
     "vessel_type": "Conventional",

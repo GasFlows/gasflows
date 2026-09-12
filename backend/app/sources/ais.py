@@ -81,18 +81,29 @@ def _normalize_name(name: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", name.upper())
 
 
-def load_fleet_lookup(session) -> dict[str, dict]:
+def load_fleet_lookup(session) -> dict[str, list[dict]]:
+    """Maps normalized vessel name -> list of fleet candidates sharing that
+    name. Several IGU fleet entries collide on normalized name (e.g. owner
+    brand names like "GasLog"/"BW"/"Flex" are also literal prefixes of their
+    own ships' real names, e.g. "GasLog Houston" - stripping the owner
+    column during fleet-list parsing occasionally over-trimmed those ships'
+    own names down to just the brand word, so multiple different vessels
+    ended up sharing one normalized key). A single-value dict here would
+    silently keep only the last-loaded vessel per key and drop the rest -
+    see AisIngestor._resolve for how the list is disambiguated via IMO."""
     from app.models import LngVessel
 
-    lookup: dict[str, dict] = {}
+    lookup: dict[str, list[dict]] = {}
     for v in session.query(LngVessel).all():
         key = _normalize_name(v.name)
         if key:
-            lookup[key] = {
-                "imo": v.imo,
-                "capacity_cbm": v.capacity_cbm,
-                "vessel_type": v.vessel_type,
-            }
+            lookup.setdefault(key, []).append(
+                {
+                    "imo": v.imo,
+                    "capacity_cbm": v.capacity_cbm,
+                    "vessel_type": v.vessel_type,
+                }
+            )
     return lookup
 
 
@@ -110,7 +121,7 @@ class AisIngestor:
     can push ~300 msg/s; per-message DB writes would fall behind)."""
 
     def __init__(self) -> None:
-        self._fleet_lookup: dict[str, dict] = {}
+        self._fleet_lookup: dict[str, list[dict]] = {}
         self._buffer: dict[str, dict] = {}  # imo -> pending VesselPosition fields
         # Name-only matching has real false-positive risk for short/generic
         # names (e.g. an unrelated vessel literally named "Excellence" or
@@ -120,6 +131,11 @@ class AisIngestor:
         # set remembers rejections since PositionReport carries no IMO to
         # re-check against on every subsequent message from that MMSI.
         self._rejected_mmsi: set[str] = set()
+        # Once a name match is confirmed for an MMSI (uniquely, or via a
+        # broadcast IMO when the name is ambiguous - see _resolve), cache it
+        # here so every later PositionReport from that MMSI resolves in O(1)
+        # without re-matching by name.
+        self._mmsi_to_imo: dict[str, str] = {}
         self._running = False
 
     def _refresh_fleet_lookup(self) -> None:
@@ -129,9 +145,44 @@ class AisIngestor:
         try:
             lng_fleet_seed.run_seed(session)  # ensure the reference list exists regardless of job ordering
             self._fleet_lookup = load_fleet_lookup(session)
-            logger.info("AIS: loaded %d known LNG vessel names for matching", len(self._fleet_lookup))
+            total_vessels = sum(len(v) for v in self._fleet_lookup.values())
+            ambiguous_names = {k: v for k, v in self._fleet_lookup.items() if len(v) > 1}
+            ambiguous_vessels = sum(len(v) for v in ambiguous_names.values())
+            logger.info(
+                "AIS: loaded %d known LNG vessels (%d distinct names); %d vessels across %d names "
+                "share a normalized name with another fleet vessel and can only be matched once AIS "
+                "broadcasts a confirming IMO number",
+                total_vessels, len(self._fleet_lookup), ambiguous_vessels, len(ambiguous_names),
+            )
         finally:
             session.close()
+
+    def _resolve(self, mmsi: str, ship_name: str, reported_imo: str | None = None) -> dict | None:
+        """Resolves an AIS contact to a single fleet vessel, or None if it
+        can't be resolved (no name match, or an ambiguous name match that
+        AIS hasn't confirmed with a matching IMO yet)."""
+        cached_imo = self._mmsi_to_imo.get(mmsi)
+        if cached_imo:
+            for c in self._fleet_lookup.get(_normalize_name(ship_name), []):
+                if c["imo"] == cached_imo:
+                    return c
+            return None
+
+        candidates = self._fleet_lookup.get(_normalize_name(ship_name))
+        if not candidates:
+            return None
+
+        if len(candidates) == 1:
+            match = candidates[0]
+        elif reported_imo:
+            match = next((c for c in candidates if c["imo"] == reported_imo), None)
+            if not match:
+                return None  # broadcasts an IMO but matches none of our same-named fleet entries
+        else:
+            return None  # ambiguous name, no IMO yet to disambiguate with - stay unresolved
+
+        self._mmsi_to_imo[mmsi] = match["imo"]
+        return match
 
     def _handle_position_report(self, msg: dict) -> None:
         meta = msg.get("MetaData", {})
@@ -140,7 +191,7 @@ class AisIngestor:
         if mmsi in self._rejected_mmsi:
             return
         ship_name = meta.get("ShipName", "")
-        match = self._fleet_lookup.get(_normalize_name(ship_name))
+        match = self._resolve(mmsi, ship_name)
         if not match:
             return
 
@@ -167,24 +218,36 @@ class AisIngestor:
         meta = msg.get("MetaData", {})
         static = msg.get("Message", {}).get("ShipStaticData", {})
         mmsi = str(meta.get("MMSI", ""))
+        if mmsi in self._rejected_mmsi:
+            return
         ship_name = meta.get("ShipName", "")
-        match = self._fleet_lookup.get(_normalize_name(ship_name))
-        if not match:
+        reported_imo = static.get("ImoNumber")
+        reported_imo_str = str(reported_imo) if reported_imo else None
+
+        candidates = self._fleet_lookup.get(_normalize_name(ship_name))
+        if not candidates:
             return
 
         # Cross-check against our own (IGU-sourced) IMO when AIS actually
-        # broadcasts one (often 0/unset in practice). A mismatch means this
-        # is a different vessel that happens to share a name with a fleet
-        # entry - reject it rather than storing a wrong position.
-        reported_imo = static.get("ImoNumber")
-        if reported_imo and str(reported_imo) != match["imo"]:
+        # broadcasts one (often 0/unset in practice) and the name uniquely
+        # identifies one fleet vessel. A mismatch means this is a different
+        # vessel that happens to share a name with a fleet entry - reject it
+        # rather than storing a wrong position. (When the name is ambiguous
+        # among several fleet vessels, _resolve() below uses the IMO to pick
+        # the right one instead of treating a non-match as a rejection.)
+        if len(candidates) == 1 and reported_imo_str and reported_imo_str != candidates[0]["imo"]:
             logger.info(
                 "AIS: rejecting name match for %r (MMSI %s) - reported IMO %s != fleet IMO %s",
-                ship_name, mmsi, reported_imo, match["imo"],
+                ship_name, mmsi, reported_imo, candidates[0]["imo"],
             )
             self._rejected_mmsi.add(mmsi)
-            self._buffer.pop(match["imo"], None)
+            self._buffer.pop(candidates[0]["imo"], None)
+            self._mmsi_to_imo.pop(mmsi, None)
             return
+
+        match = self._resolve(mmsi, ship_name, reported_imo_str)
+        if not match:
+            return  # name is shared by multiple fleet vessels and AIS hasn't confirmed an IMO yet
 
         draught = static.get("MaximumStaticDraught") or None
         destination = (static.get("Destination") or "").strip() or None
