@@ -18,6 +18,11 @@ Where an exact order/announcement date wasn't available, the closest
 concrete date mentioned in the source (e.g. a delivery date) is used as
 as_of, with the note field clarifying what that date represents.
 
+`include_in_average=False` marks rows kept for context in the per-segment
+drill-down list but excluded from the "current average" chart - currently
+just the cited 2023 secondhand peak, which would otherwise skew the average
+toward a price level the market has since moved well away from.
+
 Market context (2024-2026): newbuild prices for standard 174,000 cbm LNGCs
 hit record highs around $260-270M in 2024 on yard-slot scarcity, then
 started softening in 2025 (Clarksons: newbuild prices down ~4% YoY, settling
@@ -28,13 +33,16 @@ newbuild in 2023 (a 5-year-old unit at 96% of newbuild price) to a
 noticeably wider discount by 2025. The steam-turbine segment has largely
 decoupled from "asset value" pricing altogether: 2025-2026 saw a wave of
 demolitions, with sale prices for still-trading steam units ($15-35M) now
-close to scrap value.
+close to scrap value. Q-Flex/Q-Max/QC-Max tonnage is almost entirely
+Qatari/Nakilat-affiliated and essentially never trades on the open
+secondhand market - newbuild pricing is the only data available for those
+classes.
 """
 
 from datetime import date
 
 # (vessel_segment, value_type, age_years, price_usd_million, vessel_name,
-#  buyer, seller, as_of, note, source, source_url)
+#  buyer, seller, as_of, note, source, source_url, include_in_average)
 SEED_VESSEL_VALUES: list[tuple] = [
     # --- Newbuild, modern 2-stroke ~174,000 cbm ---
     (
@@ -43,13 +51,16 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "2-vessel order, Hyundai Samho HI; date shown is delivery (Sept 2026), not order date",
         "Riviera Maritime Media",
         "https://www.rivieramm.com/news-content-hub/news-content-hub/lng-newbuild-cost-inches-closer-to-us260m-with-capital-gas-order-75609",
+        True,
     ),
     (
-        "Modern 2-stroke, 175,000 cbm", "newbuild", None, 235.0, None,
+        "Modern 2-stroke, 174,000 cbm", "newbuild", None, 235.0, None,
         "Taiping Finance", None, date(2026, 7, 1),
-        "2-vessel order, Jiangnan Shipyard; date shown is first delivery (Jul 2026), second due Mar 2027",
+        "175,000 cbm (vs. the more common 174,000 cbm); 2-vessel order, Jiangnan Shipyard; date shown is first "
+        "delivery (Jul 2026), second due Mar 2027",
         "Riviera Maritime Media",
         "https://www.rivieramm.com/news-content-hub/news-content-hub/lng-newbuild-cost-inches-closer-to-us260m-with-capital-gas-order-75609",
+        True,
     ),
     (
         "Modern 2-stroke, 174,000 cbm", "newbuild", None, 253.0, None,
@@ -57,6 +68,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "2-vessel order signed 15 May 2026, HD Hyundai Samho, delivery Q2/Q3 2029",
         "Fairwayeta / CZ app order analysis",
         None,
+        True,
     ),
     (
         "Modern 2-stroke, 174,000 cbm", "newbuild", None, 270.0, None,
@@ -64,6 +76,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "10-vessel order ($2.7bn total), Samsung/Hanwha Ocean, delivery from 2028; exact announcement date approximate",
         "Offshore Energy",
         "https://www.offshore-energy.biz/twofold-increase-in-lng-vessel-orders-playing-out-against-the-backdrop-of-elevated-newbuilding-prices/",
+        True,
     ),
     (
         "Modern 2-stroke, 174,000 cbm", "newbuild", None, 269.0, None,
@@ -71,6 +84,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "Cited 'all-time high' benchmark, +6% YoY, based on Jan-May 2024 order data - an aggregate assessment, not one order",
         "Ships Monthly / Veson Nautical",
         "https://shipsmonthly.com/news/lng-newbuilding-values-at-record-high/",
+        True,
     ),
     (
         "Modern 2-stroke, 174,000 cbm", "newbuild", None, 250.0, None,
@@ -78,20 +92,23 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "Flex LNG CEO Marius Foss cited ~$250M as the prevailing newbuild price, Q2 2026 earnings call",
         "The Motley Fool (Flex LNG earnings call transcript)",
         "https://www.fool.com/earnings/call-transcripts/2026/08/26/flex-lng-flng-q2-2026-earnings-call-transcript/",
+        True,
     ),
     (
-        "Modern 2-stroke, 174,000 cbm (Korean-built)", "newbuild", None, 217.5, None,
+        "Modern 2-stroke, 174,000 cbm", "newbuild", None, 217.5, None,
         None, None, date(2025, 2, 1),
-        "Range $215-220M reported; secondary blog aggregator citing VesselsValue data - treat as indicative, not primary",
+        "Korean-built. Range $215-220M reported; secondary blog aggregator citing VesselsValue data - treat as indicative, not primary",
         "shipfinex.com (citing VesselsValue)",
         "https://www.shipfinex.com/blog/lng-carrier-construction-activity-orderbook",
+        True,
     ),
     (
-        "Modern 2-stroke, 174,000 cbm (Chinese-built)", "newbuild", None, 205.0, None,
+        "Modern 2-stroke, 174,000 cbm", "newbuild", None, 205.0, None,
         None, None, date(2025, 2, 1),
-        "Range $200-210M reported; secondary blog aggregator citing VesselsValue data - treat as indicative, not primary",
+        "Chinese-built. Range $200-210M reported; secondary blog aggregator citing VesselsValue data - treat as indicative, not primary",
         "shipfinex.com (citing VesselsValue)",
         "https://www.shipfinex.com/blog/lng-carrier-construction-activity-orderbook",
+        True,
     ),
     (
         "Modern 2-stroke, 174,000 cbm", "newbuild", None, 229.0, None,
@@ -100,13 +117,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "program spans 2020-2024, exact pricing date unclear in source",
         "LNG Prime / Maritime Executive",
         None,
-    ),
-    (
-        "QC-Max, 271,000 cbm", "newbuild", None, 333.0, None,
-        "QatarEnergy", None, date(2024, 4, 25),
-        "QatarEnergy-CSSC newbuild program: 18 vessels, $6bn total; deliveries 2028-2031",
-        "Gulf News",
-        "https://gulfnews.com/business/energy/qatar-places-6-billion-order-for-lng-carriers-from-china-1.1714473467207",
+        True,
     ),
     # --- Secondhand, modern 2-stroke ~174,000 cbm ---
     (
@@ -115,6 +126,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "Range $165-180M reported; secondary blog aggregator citing VesselsValue data - treat as indicative, not primary",
         "shipfinex.com (citing VesselsValue)",
         "https://www.shipfinex.com/blog/lng-carrier-construction-activity-orderbook",
+        True,
     ),
     (
         "Modern 2-stroke, 174,000 cbm", "secondhand", 10, 147.5, None,
@@ -122,14 +134,16 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "Range $140-155M reported; secondary blog aggregator citing VesselsValue data - treat as indicative, not primary",
         "shipfinex.com (citing VesselsValue)",
         "https://www.shipfinex.com/blog/lng-carrier-construction-activity-orderbook",
+        True,
     ),
     (
         "Modern 2-stroke, 174,000 cbm", "secondhand", 5, 250.0, None,
         None, None, date(2023, 7, 12),
         "2023 peak - 96% parity with the ~$260M newbuild price at the time (Clarksons Research); shown for historical "
-        "contrast with the softer 2025 range above",
+        "contrast with the softer 2025 range above - excluded from the current-average chart as a historical outlier",
         "KED Global (Clarksons Research)",
         "https://www.kedglobal.com/shipping-shipbuilding/newsView/ked202307120021",
+        False,
     ),
     (
         "Modern 2-stroke, 174,000 cbm", "secondhand", 3, 230.0, "Amore Mio I",
@@ -138,6 +152,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "closing expected Q1 2027",
         "Investing.com",
         "https://www.investing.com/news/company-news/capital-clean-energy-carriers-sells-lng-carrier-to-joint-venture-93CH-4615264",
+        True,
     ),
     # --- Secondhand, TFDE/DFDE ~155,000-174,000 cbm (2005-2015 built) ---
     (
@@ -146,6 +161,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "Sale price undisclosed by parties; figure is a VesselsValue estimate for the pair (each)",
         "LNG Prime",
         "https://lngprime.com/vessels/bw-buys-two-tfde-lng-carriers-from-stena-bulk/108332/",
+        True,
     ),
     (
         "TFDE/DFDE, ~174,000 cbm (2005-2015 built)", "secondhand", 17, 65.0,
@@ -153,6 +169,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "Exact transaction date approximate (reported 2026)",
         "LNG Prime",
         "https://lngprime.com/asia/indonesias-sillo-maritime-buys-lng-carrier-for-65-million/189099/",
+        True,
     ),
     (
         "TFDE/DFDE, ~174,000 cbm (2005-2015 built)", "secondhand", 17, 65.0,
@@ -160,6 +177,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "Sister-vessel sale to the Seri Balqis transaction above; exact date approximate",
         "LNG Prime",
         "https://lngprime.com/asia/indonesias-sillo-maritime-buys-lng-carrier-for-65-million/189099/",
+        True,
     ),
     # --- Secondhand, steam turbine (oldest tonnage, pre-2005 built) - mostly scrap/demolition-bound ---
     (
@@ -168,6 +186,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "Golar LNG's exit from conventional LNG shipping (pivot to FLNG)",
         "Splash247",
         "https://splash247.com/golar-sells-last-remaining-lng-carrier/",
+        True,
     ),
     (
         "Steam turbine (oldest, pre-2005 built)", "secondhand", 20, 34.1,
@@ -175,6 +194,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "GasLog Partners' last steam carrier; an $8.2M impairment was booked on the sale",
         "LNG Prime",
         "https://lngprime.com/europe/gaslog-partners-wraps-up-34-1-million-steam-lng-carrier-sale/193545/",
+        True,
     ),
     (
         "Steam turbine (oldest, pre-2005 built)", "secondhand", 24, 14.9,
@@ -182,6 +202,7 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "A rare 'second life' sale (continued trading) rather than demolition",
         "Splash247",
         "https://splash247.com/indonesias-buana-lautan-saves-ageing-steam-lng-carrier-from-scrap/",
+        True,
     ),
     (
         "Steam turbine (oldest, pre-2005 built)", "secondhand", 25, 19.2,
@@ -190,6 +211,16 @@ SEED_VESSEL_VALUES: list[tuple] = [
         "illustrative of the steam segment's shift to scrap-value pricing",
         "Splash247 (citing Clarksons)",
         None,
+        True,
+    ),
+    # --- Newbuild, QC-Max ~271,000 cbm ---
+    (
+        "QC-Max, 271,000 cbm", "newbuild", None, 333.0, None,
+        "QatarEnergy", None, date(2024, 4, 25),
+        "QatarEnergy-CSSC newbuild program: 18 vessels, $6bn total; deliveries 2028-2031",
+        "Gulf News",
+        "https://gulfnews.com/business/energy/qatar-places-6-billion-order-for-lng-carriers-from-china-1.1714473467207",
+        True,
     ),
 ]
 
@@ -215,8 +246,9 @@ def run_seed(session) -> int:
             "note": note,
             "source": source,
             "source_url": source_url,
+            "include_in_average": include_in_average,
         }
-        for seg, vtype, age, price, vessel_name, buyer, seller, as_of, note, source, source_url in SEED_VESSEL_VALUES
+        for seg, vtype, age, price, vessel_name, buyer, seller, as_of, note, source, source_url, include_in_average in SEED_VESSEL_VALUES
     ]
     # No natural unique key (a segment/type/age combo can have multiple
     # dated assessments) - clear and re-insert on every seed run, same as

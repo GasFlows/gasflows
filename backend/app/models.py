@@ -155,6 +155,10 @@ class VesselValue(Base):
     buyer: Mapped[str | None] = mapped_column(String(128), nullable=True)
     seller: Mapped[str | None] = mapped_column(String(128), nullable=True)
     as_of: Mapped[date] = mapped_column(Date)
+    # False for deliberately-historical comparison points (e.g. a cited 2023
+    # peak) that should still show up in the per-segment drill-down list but
+    # would skew a "current average" chart if included in it.
+    include_in_average: Mapped[bool] = mapped_column(default=True)
     note: Mapped[str | None] = mapped_column(String(256), nullable=True)
     source: Mapped[str] = mapped_column(String(64))
     source_url: Mapped[str | None] = mapped_column(String(256), nullable=True)

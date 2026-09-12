@@ -22,5 +22,7 @@ export const api = {
   freightIndex: () => get("/api/freight/index"),
   companies: () => get("/api/companies/list"),
   charterFixtures: () => get("/api/charter-rates/fixtures"),
-  vesselValues: () => get("/api/vessel-values/list"),
+  vesselValuesBySegment: () => get("/api/vessel-values/by-segment"),
+  vesselValuesList: (segment, valueType) =>
+    get(`/api/vessel-values/list?segment=${encodeURIComponent(segment)}&value_type=${encodeURIComponent(valueType)}`),
 };

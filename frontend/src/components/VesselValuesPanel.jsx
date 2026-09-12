@@ -1,85 +1,96 @@
+import { useState } from "react";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import Panel from "./Panel";
+import VesselValueDetailModal from "./VesselValueDetailModal";
 import { useApi } from "../useApi";
 import { api } from "../api";
 
-function ageLabel(v) {
-  if (v.value_type === "newbuild") return "New";
-  if (v.age_years == null) return "—";
-  return `${v.age_years}yr`;
+const SEGMENT_ORDER = [
+  "Small-scale",
+  "Mid-scale",
+  "Steam turbine",
+  "TFDE/DFDE",
+  "Modern 2-stroke",
+  "Q-Flex",
+  "Q-Max",
+  "QC-Max",
+];
+
+function sortKey(segment) {
+  const idx = SEGMENT_ORDER.findIndex((prefix) => segment.startsWith(prefix));
+  return idx === -1 ? SEGMENT_ORDER.length : idx;
 }
 
-function counterparty(v) {
-  const parts = [];
-  if (v.vessel_name) parts.push(v.vessel_name);
-  if (v.buyer) parts.push(`buyer: ${v.buyer}`);
-  if (v.seller) parts.push(`seller: ${v.seller}`);
-  return parts.length ? parts.join(" · ") : "—";
+function Chart({ title, rows, color, onSelect }) {
+  const sorted = [...rows].sort((a, b) => sortKey(a.vessel_segment) - sortKey(b.vessel_segment));
+  const chartRows = sorted.map((r) => ({
+    label: r.vessel_segment,
+    avg_price_usd_million: r.avg_price_usd_million,
+    count: r.count,
+    minMax: `$${r.min_price_usd_million}m - $${r.max_price_usd_million}m`,
+  }));
+
+  if (chartRows.length === 0) return null;
+
+  return (
+    <div>
+      <h4 className="text-xs uppercase tracking-wide text-slate-400 mb-1">{title}</h4>
+      <ResponsiveContainer width="100%" height={Math.max(140, chartRows.length * 36)}>
+        <BarChart data={chartRows} layout="vertical" margin={{ top: 10, right: 16, bottom: 10, left: 24 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
+          <XAxis type="number" stroke="#64748b" fontSize={12} unit="m" />
+          <YAxis type="category" dataKey="label" stroke="#94a3b8" fontSize={11} width={230} interval={0} />
+          <Tooltip
+            contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }}
+            formatter={(v, _name, entry) => [`$${v}m avg (range ${entry.payload.minMax}, n=${entry.payload.count})`, "Price"]}
+          />
+          <Bar
+            dataKey="avg_price_usd_million"
+            radius={[0, 4, 4, 0]}
+            cursor="pointer"
+            onClick={(entry) => onSelect(entry.label)}
+          >
+            {chartRows.map((row) => (
+              <Cell key={row.label} fill={color} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
 }
 
 export default function VesselValuesPanel() {
-  const { data, loading, error } = useApi(api.vesselValues, []);
-  const values = data?.values ?? [];
-  const newbuilds = values.filter((v) => v.value_type === "newbuild");
-  const secondhand = values.filter((v) => v.value_type === "secondhand");
+  const { data, loading, error } = useApi(api.vesselValuesBySegment, []);
+  const [selected, setSelected] = useState(null); // { segment, valueType }
+  const segments = data?.segments ?? [];
+  const newbuilds = segments.filter((s) => s.value_type === "newbuild");
+  const secondhand = segments.filter((s) => s.value_type === "secondhand");
 
   return (
     <Panel title="LNGC Newbuild &amp; Secondhand Values" source={data?.source} className="col-span-2">
       {loading && <p className="text-slate-500 text-sm">Loading…</p>}
       {error && <p className="text-red-400 text-sm">Failed to load ({error.message})</p>}
-      {!loading && !error && values.length === 0 && (
+      {!loading && !error && segments.length === 0 && (
         <p className="text-slate-500 text-sm">No vessel value data curated yet.</p>
       )}
-      {values.length > 0 && (
+      {segments.length > 0 && (
         <div className="space-y-4">
-          {[
-            { title: "Newbuild prices", rows: newbuilds },
-            { title: "Secondhand values", rows: secondhand },
-          ]
-            .filter((section) => section.rows.length > 0)
-            .map((section) => (
-              <div key={section.title} className="overflow-x-auto">
-                <h4 className="text-xs uppercase tracking-wide text-slate-400 mb-1">{section.title}</h4>
-                <table className="w-full text-sm min-w-[760px]">
-                  <thead className="text-slate-500 text-xs uppercase">
-                    <tr className="text-left">
-                      <th className="py-1 pr-2">Segment</th>
-                      <th className="py-1 pr-2">Age</th>
-                      <th className="py-1 pr-2 text-right">Price ($m)</th>
-                      <th className="py-1 pr-2">Vessel / Counterparty</th>
-                      <th className="py-1 pr-2">Date</th>
-                      <th className="py-1">Source</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {section.rows.map((v, i) => (
-                      <tr key={i} className="border-t border-slate-800 align-top">
-                        <td className="py-1.5 pr-2 text-slate-200">{v.vessel_segment}</td>
-                        <td className="py-1.5 pr-2 text-slate-400">{ageLabel(v)}</td>
-                        <td className="py-1.5 pr-2 text-right text-slate-200 whitespace-nowrap">
-                          ${v.price_usd_million.toLocaleString()}m
-                        </td>
-                        <td className="py-1.5 pr-2 text-slate-400">{counterparty(v)}</td>
-                        <td className="py-1.5 pr-2 text-slate-400 whitespace-nowrap">{v.as_of}</td>
-                        <td className="py-1.5 text-slate-500">
-                          {v.source_url ? (
-                            <a className="underline hover:text-slate-300" href={v.source_url} target="_blank" rel="noreferrer">
-                              {v.source}
-                            </a>
-                          ) : (
-                            v.source
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ))}
+          <Chart title="Newbuild prices (current average)" rows={newbuilds} color="#38bdf8" onSelect={(segment) => setSelected({ segment, valueType: "newbuild" })} />
+          <Chart title="Secondhand values (current average)" rows={secondhand} color="#4ade80" onSelect={(segment) => setSelected({ segment, valueType: "secondhand" })} />
           <p className="text-xs text-slate-500">
-            Curated benchmark assessments and individual sale/order transactions from public sources — not a live
-            feed or a substitute for a licensed Clarksons SIN/VesselsValue/Fearnleys assessment.
+            Click a bar to see the individual vessels/assessments behind that average. Curated benchmark assessments
+            and sale/order transactions from public sources — not a live feed or a substitute for a licensed
+            Clarksons SIN/VesselsValue/Fearnleys assessment.
           </p>
         </div>
+      )}
+      {selected && (
+        <VesselValueDetailModal
+          segment={selected.segment}
+          valueType={selected.valueType}
+          onClose={() => setSelected(null)}
+        />
       )}
     </Panel>
   );

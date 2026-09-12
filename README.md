@@ -4,10 +4,11 @@ An analyst-facing dashboard for the global seaborne LNG market, built entirely o
 data sources: monthly trade flows, daily EU terminal storage, liquefaction capacity and the
 upcoming project pipeline, a fundamentals-derived LNG carrier freight tightness index, live
 quotes and comparison metrics for publicly listed LNG shipping companies, a curated list of
-recently reported LNGC time charter fixtures, and a curated list of LNGC newbuild/secondhand
-asset values. Storage, export, and import country rows are clickable — each opens a timeline
-chart of that country's history for the metric shown, with a filter to shorten or extend the
-displayed time range.
+recently reported LNGC time charter fixtures, and current average newbuild/secondhand asset
+values by vessel size class. Storage, export, and import country rows are clickable — each
+opens a timeline chart of that country's history for the metric shown, with a filter to
+shorten or extend the displayed time range. Vessel value bars are clickable too — each opens
+the individual vessels/assessments behind that segment's average.
 
 ## What's real-time vs. periodic
 
