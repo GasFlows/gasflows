@@ -116,7 +116,12 @@ ticker is still independently listed before trusting the list blindly.
 `charter_fixtures_seed.py` and `vessel_values_seed.py` are point-in-time samples, not something
 to "refresh" on a schedule — add newly reported fixtures/transactions as you find them, keeping
 the old ones (each row is dated, so a growing set of dated points is more honest than
-overwriting history).
+overwriting history). Vessel values intentionally excludes some ship sizes: Q-Flex (~210-216k
+cbm) and Q-Max (~263-266k cbm) have no secondhand market and no distinct current newbuild
+pricing — confirmed via research, not a search gap, since all such vessels remain Nakilat/
+QatarEnergy-controlled and the newbuild program has moved on to the 271k cbm QC-Max standard.
+Mid-scale (~40-100k cbm) is a genuine gap in public reporting — no price of any kind has
+surfaced for it anywhere.
 
 ## Known data-quality caveats
 
