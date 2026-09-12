@@ -32,4 +32,5 @@ export const api = {
   mapPortsOverview: () => get("/api/map/ports-overview"),
   marketBenchmarks: () => get("/api/market/benchmarks"),
   newsArticles: () => get("/api/news/articles?limit=150"),
+  fleetVessels: () => get("/api/fleet/vessels"),
 };

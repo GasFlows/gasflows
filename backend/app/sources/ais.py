@@ -81,6 +81,11 @@ def _normalize_name(name: str) -> str:
     return re.sub(r"[^A-Z0-9]", "", name.upper())
 
 
+# Public alias - other modules (e.g. app/routers/fleet.py) reuse this exact
+# normalization to reproduce the same name-collision grouping consistently.
+normalize_name = _normalize_name
+
+
 def load_fleet_lookup(session) -> dict[str, list[dict]]:
     """Maps normalized vessel name -> list of fleet candidates sharing that
     name. Several IGU fleet entries collide on normalized name (e.g. owner

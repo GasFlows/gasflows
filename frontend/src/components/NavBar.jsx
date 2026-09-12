@@ -18,6 +18,9 @@ export default function NavBar() {
       <NavLink to="/ports" className={linkClass}>
         Ports
       </NavLink>
+      <NavLink to="/fleet" className={linkClass}>
+        Fleet
+      </NavLink>
       <NavLink to="/market" className={linkClass}>
         Market Data
       </NavLink>

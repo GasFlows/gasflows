@@ -5,6 +5,7 @@ import MapPage from "./pages/MapPage";
 import MarketDataPage from "./pages/MarketDataPage";
 import PortsPage from "./pages/PortsPage";
 import NewsPage from "./pages/NewsPage";
+import FleetPage from "./pages/FleetPage";
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
           <Route path="/market" element={<MarketDataPage />} />
           <Route path="/ports" element={<PortsPage />} />
           <Route path="/news" element={<NewsPage />} />
+          <Route path="/fleet" element={<FleetPage />} />
         </Routes>
       </div>
     </BrowserRouter>

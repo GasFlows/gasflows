@@ -28,6 +28,15 @@ A fourth page, **News** (top nav), aggregates LNG shipping news from free public
 maritime and energy trade publications — see [LNG News Feed](#lng-news-feed) below for the
 curated source list and how articles are filtered to the LNG sector.
 
+A fifth page, **Fleet** (top nav), lists all ~800 vessels in the IGU World LNG Report 2026 fleet
+reference — name, IMO, capacity, vessel type, propulsion, delivery year/age — filterable by type
+and propulsion, searchable by name or IMO, and sortable on any column. Every vessel is enriched
+with whatever we can attribute to it by IMO: live AIS position/laden-ballast-idle state when
+currently visible, and its most recent recorded arrival/departure at a tracked terminal
+otherwise. Click a vessel to expand full detail. See
+[LNG Fleet](#lng-fleet) below for why charter fixtures and vessel values aren't joined in here
+too.
+
 ## What's real-time vs. periodic
 
 No free source gives live AIS ship tracking or a live freight rate index (those are
@@ -51,6 +60,7 @@ each panel's actual cadence:
 | Route travel times | Derived from matched AIS arrival/departure events | Builds up over weeks, not instant |
 | Ports page table + congestion heatmap | Derived from the AIS feed above (arrival/departure log) | Live while the backend runs; a lower bound, not a census |
 | LNG shipping news | RSS feeds of trade publications (see below) | Polled every 20 minutes |
+| Fleet page (list + per-vessel detail) | IGU fleet reference (annual) + the AIS feed above (live/derived parts) | Reference list is a snapshot; position/activity match the cadences above |
 
 The freight index is **not** a market rate forecast — it's a transparent fundamentals model
 (ton-mile export demand vs. the active LNGC fleet + orderbook). See the `methodology` field
@@ -71,10 +81,10 @@ backend/    FastAPI + SQLite. ETL jobs (APScheduler) pull each source and normal
             a common schema; REST endpoints under /api/* serve the frontend. A separate
             long-lived asyncio task (not an APScheduler job - see app/sources/ais.py)
             maintains the AIS websocket connection.
-frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, five routed pages
+frontend/   Vite + React + Tailwind + Recharts + Leaflet dashboard, six routed pages
             (react-router-dom): "/" the main dashboard, "/map" the trade flow map, "/ports" the
             ports & terminals overview, "/market" gas price benchmarks and listed-company stock
-            data, "/news" the LNG shipping news feed.
+            data, "/news" the LNG shipping news feed, "/fleet" the full vessel list.
 ```
 
 ## Running it
@@ -290,6 +300,32 @@ appears in both a publication's general feed and its own LNG tag feed) and prune
 since a news tab only needs recent items. Riviera Maritime Media and The Maritime Executive don't
 publish a free/working RSS feed as of this writing — checked directly, not assumed — so they
 aren't included; add them if that changes.
+
+## LNG Fleet
+
+The `/fleet` page (`backend/app/routers/fleet.py`) lists every vessel in the IGU fleet reference
+(`LngVessel`, ~800 rows) with the reference data itself (capacity, vessel type, propulsion,
+delivery year/age) plus whatever we can attach to it by IMO - the one join key we trust, for the
+same reason `app/sources/ais.py` matches AIS contacts by IMO confirmation rather than name alone:
+
+- **Live AIS position** - latitude/longitude, speed, navigational status, draught, inferred
+  laden/ballast/idle state, AIS-reported destination - when the vessel is currently visible
+  (see the AIS coverage caveats above; most of the fleet won't be, at any given moment).
+- **Last known port activity** - the vessel's most recent recorded arrival/departure at a
+  tracked terminal (`PortVisitEvent`, the same log the Ports page uses), for vessels not
+  currently AIS-visible but seen at some point since the pipeline started.
+- **Name-ambiguity flag** - a vessel whose name collides with another fleet vessel's (see the
+  AIS name-collision caveat below) is marked with a warning icon, since any AIS contact under
+  that name can only be confidently attributed once AIS itself broadcasts a matching IMO.
+
+**Charter fixtures and vessel values are deliberately NOT joined into the fleet list**, even
+though both tables carry a `vessel_name` field - those are free-text from press releases (single
+names, "A / B" rename pairs, "X (renamed Y)", multi-vessel averages like "SK Summit / SK Supreme
+/ SK Splendor / SK Stellar (4-vessel average)") and reliably resolving that text back to one
+specific IMO would mean repeating the exact kind of fragile name-matching that caused the AIS
+collision bug documented below. See the Charter Rates and Vessel Values panels on the main
+dashboard for that data instead - shown at the segment/fixture level, not attached to a specific
+hull.
 
 ## Known data-quality caveats
 

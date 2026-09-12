@@ -112,20 +112,26 @@ def detect_port_visits(session: Session) -> int:
     return new_events
 
 
+def latest_event_by_imo(session: Session) -> dict[str, PortVisitEvent]:
+    """Each vessel's single most recent PortVisitEvent, regardless of type -
+    the basis for both vessels_currently_in_port (filtered to arrivals) and
+    the fleet page's "last known activity" column (every vessel that has
+    ever been observed near a tracked terminal, arrival or departure)."""
+    events = session.scalars(select(PortVisitEvent).order_by(PortVisitEvent.imo, PortVisitEvent.event_time)).all()
+    latest_by_imo: dict[str, PortVisitEvent] = {}
+    for e in events:
+        latest_by_imo[e.imo] = e  # ordered ascending per imo, so the last write is the latest event
+    return latest_by_imo
+
+
 def vessels_currently_in_port(session: Session) -> dict[str, list[dict]]:
     """Terminal name -> vessels currently there, i.e. each vessel's single
     most recent PortVisitEvent (across all terminals) is an arrival that
     hasn't been followed by a departure yet - the same "currently_at" logic
     detect_port_visits() uses per-vessel, exposed here grouped by terminal
     for the ports overview."""
-    events = session.scalars(select(PortVisitEvent).order_by(PortVisitEvent.imo, PortVisitEvent.event_time)).all()
-
-    latest_by_imo: dict[str, PortVisitEvent] = {}
-    for e in events:
-        latest_by_imo[e.imo] = e  # ordered ascending per imo, so the last write is the latest event
-
     in_port: dict[str, list[dict]] = {}
-    for e in latest_by_imo.values():
+    for e in latest_event_by_imo(session).values():
         if e.event_type == "arrival":
             in_port.setdefault(e.terminal_name, []).append(
                 {
