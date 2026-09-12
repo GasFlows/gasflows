@@ -25,19 +25,19 @@ export default function StoragePanel() {
             <thead className="text-slate-500 text-xs uppercase sticky top-0 bg-slate-900">
               <tr>
                 <th className="text-left py-1">Country</th>
-                <th className="text-right py-1">Fullness</th>
+                <th className="text-right py-1">Inventory (GWh)</th>
                 <th className="text-right py-1">Send-out (GWh/d)</th>
               </tr>
             </thead>
             <tbody>
               {countries
                 .slice()
-                .sort((a, b) => (b.fullness_pct ?? 0) - (a.fullness_pct ?? 0))
+                .sort((a, b) => (b.inventory_gwh ?? 0) - (a.inventory_gwh ?? 0))
                 .map((c) => (
                   <tr key={c.country} className="border-t border-slate-800">
                     <td className="py-1 text-slate-300">{c.country}</td>
                     <td className="py-1 text-right text-slate-200">
-                      {c.fullness_pct != null ? `${c.fullness_pct.toFixed(1)}%` : "—"}
+                      {c.inventory_gwh != null ? c.inventory_gwh.toLocaleString(undefined, { maximumFractionDigits: 0 }) : "—"}
                     </td>
                     <td className="py-1 text-right text-slate-400">
                       {c.send_out_gwh != null ? c.send_out_gwh.toFixed(0) : "—"}
@@ -46,6 +46,10 @@ export default function StoragePanel() {
                 ))}
             </tbody>
           </table>
+          <p className="text-xs text-slate-500 mt-2">
+            ALSI doesn't report a tank-fullness percentage for LNG import terminals the way AGSI does for
+            underground gas storage — inventory and send-out volumes are what's available.
+          </p>
         </div>
       )}
     </Panel>

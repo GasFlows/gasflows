@@ -1,13 +1,38 @@
 """Client + normalizer for GIE's ALSI (Aggregated LNG Storage Inventory) API.
 
 Covers ~30 large-scale EU LNG import terminals, updated daily. Free API key
-from https://alsi.gie.eu/account (same key also works for AGSI gas storage).
+from https://alsi.gie.eu/account (same key also works for AGSI gas storage) -
+note the key needs "Both ALSI and AGSI+" API access selected on the account,
+not just AGSI.
 
-NOTE: field names below follow GIE's published AGSI/ALSI schema (gasDayStart,
-lngInventory, sendOut, dtmi, full, name, code, children). Verify against a
-live response once GIE_API_KEY is set (see README) — GIE has tweaked field
-names across API versions before, and this parses defensively (.get with
-fallbacks) so a small drift won't crash the ETL job, just skip that field.
+Confirmed against a live response (Sept 2026), country-level query, e.g.:
+    {"name": "Germany", "code": "DE", "gasDayStart": "2026-09-10",
+     "inventory": {"lng": "257.15", "gwh": "1696.9"}, "sendOut": "272.8",
+     "dtmi": {"lng": "781.07", "gwh": "5154.18"}, "dtrs": "844",
+     "contractedCapacity": "432.3", "availableCapacity": "411.65",
+     "coveredCapacity": "100", "status": "E"}
+
+This does NOT match GIE's AGSI (gas storage) field names, which several
+earlier community write-ups conflated it with - notably there is no "full"
+(cavern-fullness-style) percentage for LNG terminals, and "inventory"/"dtmi"
+are nested {lng, gwh} objects, not flat numbers. There's also no "children"
+breakdown at country level, so this only ever produces country-aggregate
+rows - no per-facility detail.
+
+"dtmi"'s gwh/lng values are volumes, not day-counts, despite the name (LNG
+carrier days-till-minimum-inventory would be a small integer; these are in
+the thousands) - true semantics unclear from the response alone, so it is
+intentionally NOT mapped into the model's dtmi_days column rather than
+storing a mislabeled number.
+
+fullness_pct (sendOut / availableCapacity) was tried as a send-out-capacity
+utilization proxy but produced obviously-wrong results once real data came
+back (e.g. >1900% for France, -297% for Netherlands) - "availableCapacity"
+is evidently not on a consistent, comparable basis across countries/days, so
+this is intentionally left as None rather than shown as a broken number.
+LNG import terminals don't have a storage-fullness concept the way
+underground gas caverns do, and this response doesn't give us a reliable
+substitute - only inventory_gwh and send_out_gwh are populated.
 """
 
 from __future__ import annotations
@@ -28,9 +53,17 @@ logger = logging.getLogger(__name__)
 BASE_URL = "https://alsi.gie.eu/api"
 
 # EU countries with large-scale LNG import terminals tracked by ALSI.
-ALSI_COUNTRIES = [
-    "BE", "FR", "IT", "ES", "PT", "NL", "PL", "LT", "GR", "MT", "FI", "DE", "CY", "CR",
-]
+# GIE's own "name" field is missing on zero-data days (e.g. no cargo that
+# day), so this is the authoritative code -> name map rather than relying on
+# pycountry - notably GIE uses "CR" for Croatia, which is NOT Croatia's ISO
+# 3166-1 code (that's "HR"; ISO "CR" is Costa Rica) - a generic ISO lookup
+# would silently mislabel it.
+ALSI_COUNTRY_NAMES = {
+    "BE": "Belgium", "FR": "France", "IT": "Italy", "ES": "Spain", "PT": "Portugal",
+    "NL": "Netherlands", "PL": "Poland", "LT": "Lithuania", "GR": "Greece",
+    "MT": "Malta", "FI": "Finland", "DE": "Germany", "CY": "Cyprus", "CR": "Croatia",
+}
+ALSI_COUNTRIES = list(ALSI_COUNTRY_NAMES)
 
 
 def _to_float(value) -> float | None:
@@ -40,6 +73,15 @@ def _to_float(value) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _nested_gwh(value) -> float | None:
+    """Some ALSI responses use {"lng": ..., "gwh": ...} for a field; others
+    (e.g. countries/days with no data) use a bare placeholder string like
+    "-" for the same field. Handle both without raising."""
+    if isinstance(value, dict):
+        return _to_float(value.get("gwh"))
+    return None
 
 
 def fetch_country(country_code: str, from_date: date, to_date: date) -> list[dict]:
@@ -66,19 +108,22 @@ def fetch_country(country_code: str, from_date: date, to_date: date) -> list[dic
 def normalize_entries(entries: list[dict]) -> list[dict]:
     """Turn raw ALSI JSON entries into rows matching the StorageReading model.
 
-    Emits one country-aggregate row per gas day, plus one row per individual
-    facility when the response nests them under "children".
+    Country-level queries return one aggregate row per gas day - no
+    per-facility nesting - so this only ever produces "<COUNTRY>_AGG" rows.
     """
     rows: list[dict] = []
 
     for entry in entries:
-        gas_day_raw = entry.get("gasDayStart") or entry.get("gasDayStartedOn")
+        gas_day_raw = entry.get("gasDayStart")
         if not gas_day_raw:
             continue
         gas_day = datetime.strptime(gas_day_raw[:10], "%Y-%m-%d").date()
 
-        country_code = entry.get("code") or entry.get("countryCode") or ""
-        country_name = entry.get("name") or country_code
+        country_code = entry.get("code") or ""
+        country_name = ALSI_COUNTRY_NAMES.get(country_code) or entry.get("name") or country_code
+
+        inventory_gwh = _nested_gwh(entry.get("inventory"))
+        send_out_gwh = _to_float(entry.get("sendOut"))
 
         rows.append(
             {
@@ -86,26 +131,12 @@ def normalize_entries(entries: list[dict]) -> list[dict]:
                 "terminal_name": f"{country_name} (all terminals)",
                 "country": country_name,
                 "gas_day": gas_day,
-                "inventory_gwh": _to_float(entry.get("lngInventory")),
-                "fullness_pct": _to_float(entry.get("full")),
-                "send_out_gwh": _to_float(entry.get("sendOut")),
-                "dtmi_days": _to_float(entry.get("dtmi")),
+                "inventory_gwh": inventory_gwh,
+                "fullness_pct": None,  # not reliably derivable from this response - see module docstring
+                "send_out_gwh": send_out_gwh,
+                "dtmi_days": None,  # not available from this response - see module docstring
             }
         )
-
-        for child in entry.get("children", []) or []:
-            rows.append(
-                {
-                    "terminal_code": child.get("code") or child.get("eic") or child.get("name", "UNKNOWN"),
-                    "terminal_name": child.get("name", "Unknown terminal"),
-                    "country": country_name,
-                    "gas_day": gas_day,
-                    "inventory_gwh": _to_float(child.get("lngInventory")),
-                    "fullness_pct": _to_float(child.get("full")),
-                    "send_out_gwh": _to_float(child.get("sendOut")),
-                    "dtmi_days": _to_float(child.get("dtmi")),
-                }
-            )
 
     return rows
 

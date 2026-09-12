@@ -21,9 +21,7 @@ def summary():
 
         storage_rows = alsi.latest_by_country(session)
         eu_total_inventory = sum(r.inventory_gwh or 0 for r in storage_rows)
-        eu_avg_fullness = (
-            sum(r.fullness_pct or 0 for r in storage_rows) / len(storage_rows) if storage_rows else None
-        )
+        eu_total_send_out = sum(r.send_out_gwh or 0 for r in storage_rows)
         storage_as_of = max((r.gas_day for r in storage_rows), default=None)
 
         total_operating_mtpa = session.scalar(
@@ -43,7 +41,7 @@ def summary():
             "eu_lng_storage": {
                 "as_of": storage_as_of.isoformat() if storage_as_of else None,
                 "total_inventory_gwh": round(eu_total_inventory, 1) if storage_rows else None,
-                "avg_fullness_pct": round(eu_avg_fullness, 1) if eu_avg_fullness is not None else None,
+                "total_send_out_gwh": round(eu_total_send_out, 1) if storage_rows else None,
                 "source": "GIE ALSI",
             },
             "liquefaction_capacity": {

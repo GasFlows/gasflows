@@ -19,14 +19,13 @@ def latest():
         return {
             "source": "GIE ALSI",
             "cadence": "daily",
+            "note": "ALSI doesn't report a tank-fullness percentage for LNG import terminals the way AGSI does for underground gas storage - only inventory and send-out volumes are available",
             "countries": [
                 {
                     "country": r.country,
                     "gas_day": r.gas_day.isoformat(),
                     "inventory_gwh": r.inventory_gwh,
-                    "fullness_pct": r.fullness_pct,
                     "send_out_gwh": r.send_out_gwh,
-                    "dtmi_days": r.dtmi_days,
                 }
                 for r in sorted(rows, key=lambda r: r.country)
             ],
@@ -57,7 +56,6 @@ def trend(country: str, days: int = 90):
                 {
                     "gas_day": r.gas_day.isoformat(),
                     "inventory_gwh": r.inventory_gwh,
-                    "fullness_pct": r.fullness_pct,
                     "send_out_gwh": r.send_out_gwh,
                 }
                 for r in rows

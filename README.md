@@ -120,3 +120,8 @@ dated, so a growing set of dated points is more honest than overwriting history)
 - The freight index's per-exporter haul distances are single representative figures, not a
   full origin-destination matrix — a deliberate simplification for a "simple fundamentals
   model," documented in `backend/app/analytics/freight_model.py`.
+- ALSI doesn't report a tank-fullness percentage for LNG import terminals the way AGSI does
+  for underground gas storage (confirmed against a live response once a working GIE key was
+  in place) — only inventory and send-out volumes are shown. A send-out-capacity-utilization
+  proxy was tried and dropped after it produced obviously wrong results (>1900% for France,
+  negative for the Netherlands) once real data came back — see `backend/app/sources/alsi.py`.
