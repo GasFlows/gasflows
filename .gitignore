@@ -5,6 +5,8 @@ __pycache__/
 venv/
 *.egg-info/
 backend/gasflows.db
+backend/gasflows.db-shm
+backend/gasflows.db-wal
 
 # Env
 .env
