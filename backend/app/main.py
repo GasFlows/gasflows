@@ -10,6 +10,18 @@ from app.routers import charter_rates, companies, equilibrium, fleet, freight, m
 from app.scheduler import start_scheduler, stop_scheduler
 from app.sources.ais import ingestor as ais_ingestor
 
+# Without this, the root logger has no handler and Python's logging module
+# falls back to logging.lastResort - a handler hardcoded to WARNING, which
+# silently drops every logger.info() call in this codebase (ingest counts,
+# scheduler job results, the UPI tracker, etc.) everywhere they're used.
+# force=True wins over any handler a host's process manager (or uvicorn)
+# might already have attached to root by this point.
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    force=True,
+)
+
 logger = logging.getLogger(__name__)
 
 

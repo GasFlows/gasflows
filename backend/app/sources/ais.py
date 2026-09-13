@@ -36,6 +36,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 from datetime import datetime, timezone
 
 import websockets
@@ -74,7 +75,17 @@ _IDLE_STATUSES = {"at anchor", "moored"}
 _LADEN_DRAUGHT_THRESHOLD_M = 10.0
 
 _FLUSH_INTERVAL_SECONDS = 20
-_RECONNECT_DELAY_SECONDS = 15
+# Reconnect backoff: doubles on each failure that happens quickly (within
+# _STABLE_CONNECTION_SECONDS of the attempt), capped at _RECONNECT_MAX_DELAY.
+# A fixed short delay here is actively harmful against a rate limit (HTTP
+# 429) - AISstream.io does rate-limit repeated connection attempts, and
+# retrying every 15s regardless of *why* the last attempt failed just
+# re-triggers the same limit forever instead of backing off from it. A
+# connection that stays up for a while resets the backoff, so a genuinely
+# transient blip still recovers quickly.
+_RECONNECT_BASE_DELAY_SECONDS = 15
+_RECONNECT_MAX_DELAY_SECONDS = 300
+_STABLE_CONNECTION_SECONDS = 60
 
 
 def _normalize_name(name: str) -> str:
@@ -339,16 +350,29 @@ class AisIngestor:
         self._refresh_fleet_lookup()
         flush_task = asyncio.create_task(self._flush_loop())
 
+        consecutive_failures = 0
         try:
             while self._running:
+                attempt_started_at = time.monotonic()
                 try:
                     await self._consume()
                 except (websockets.exceptions.ConnectionClosed, OSError):
-                    logger.warning("AIS: connection lost, reconnecting in %ds", _RECONNECT_DELAY_SECONDS)
+                    logger.warning("AIS: connection lost")
                 except Exception:
-                    logger.exception("AIS: unexpected error, reconnecting in %ds", _RECONNECT_DELAY_SECONDS)
+                    logger.exception("AIS: unexpected error")
+
+                if time.monotonic() - attempt_started_at >= _STABLE_CONNECTION_SECONDS:
+                    consecutive_failures = 0
+                else:
+                    consecutive_failures += 1
+
                 if self._running:
-                    await asyncio.sleep(_RECONNECT_DELAY_SECONDS)
+                    delay = min(
+                        _RECONNECT_BASE_DELAY_SECONDS * (2 ** (consecutive_failures - 1)),
+                        _RECONNECT_MAX_DELAY_SECONDS,
+                    )
+                    logger.warning("AIS: reconnecting in %ds (failure #%d)", delay, consecutive_failures)
+                    await asyncio.sleep(delay)
         finally:
             self._flush()
             flush_task.cancel()
