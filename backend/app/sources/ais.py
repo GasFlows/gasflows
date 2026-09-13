@@ -153,6 +153,7 @@ class AisIngestor:
         # without re-matching by name.
         self._mmsi_to_imo: dict[str, str] = {}
         self._running = False
+        self._ws = None  # the live websocket connection, if any - see stop()
 
     def _refresh_fleet_lookup(self) -> None:
         from app.sources import lng_fleet_seed
@@ -320,26 +321,30 @@ class AisIngestor:
 
     async def _consume(self) -> None:
         async with websockets.connect(WS_URL, max_size=2**22) as ws:
-            subscribe = {
-                "APIKey": AIS_API_KEY,
-                "BoundingBoxes": [[[-90, -180], [90, 180]]],
-                "FilterMessageTypes": ["PositionReport", "ShipStaticData"],
-            }
-            await ws.send(json.dumps(subscribe))
-            logger.info("AIS: subscribed to global feed")
+            self._ws = ws
+            try:
+                subscribe = {
+                    "APIKey": AIS_API_KEY,
+                    "BoundingBoxes": [[[-90, -180], [90, 180]]],
+                    "FilterMessageTypes": ["PositionReport", "ShipStaticData"],
+                }
+                await ws.send(json.dumps(subscribe))
+                logger.info("AIS: subscribed to global feed")
 
-            async for raw in ws:
-                if not self._running:
-                    break
-                try:
-                    msg = json.loads(raw)
-                except json.JSONDecodeError:
-                    continue
-                mtype = msg.get("MessageType")
-                if mtype == "PositionReport":
-                    self._handle_position_report(msg)
-                elif mtype == "ShipStaticData":
-                    self._handle_ship_static_data(msg)
+                async for raw in ws:
+                    if not self._running:
+                        break
+                    try:
+                        msg = json.loads(raw)
+                    except json.JSONDecodeError:
+                        continue
+                    mtype = msg.get("MessageType")
+                    if mtype == "PositionReport":
+                        self._handle_position_report(msg)
+                    elif mtype == "ShipStaticData":
+                        self._handle_ship_static_data(msg)
+            finally:
+                self._ws = None
 
     async def run(self) -> None:
         if not AIS_API_KEY:
@@ -379,6 +384,15 @@ class AisIngestor:
 
     def stop(self) -> None:
         self._running = False
+        # Close the live connection immediately rather than waiting for the
+        # next incoming message to notice self._running went False (or for
+        # task cancellation to unwind the stack) - AISstream.io's free tier
+        # allows only one live connection per API key, so on a slow/unclean
+        # shutdown (e.g. Render replacing this instance during a redeploy)
+        # a connection left open a few extra seconds is enough to make the
+        # *next* instance's very first connection attempt get rejected.
+        if self._ws is not None:
+            asyncio.create_task(self._ws.close())
 
 
 ingestor = AisIngestor()
