@@ -68,6 +68,7 @@ each panel's actual cadence:
 | Ports page table + congestion heatmap | Derived from the AIS feed above (arrival/departure log) | Live while the backend runs; a lower bound, not a census |
 | LNG shipping news | RSS feeds of trade publications (see below) | Polled every 20 minutes |
 | Fleet page (list + per-vessel detail) | IGU fleet reference (annual) + the AIS feed above (live/derived parts) | Reference list is a snapshot; position/activity match the cadences above |
+| Fleet page newbuild orderbook | IGU World LNG Report 2026, Section 6.4 (annual) | Annual snapshot; auto-seeds on every backend startup, no live orderbook API exists |
 | LNG supply-demand equilibrium (molecule market) | JODI imports + IGU terminal/project data | Monthly (with JODI), recomputed alongside the freight index |
 
 The freight index is **not** a market rate forecast — it's a transparent fundamentals model
@@ -182,11 +183,15 @@ from `"*"` to your embedding domain.
 
 ## Refreshing the curated data
 
-`backend/app/sources/terminals_seed.py` and `projects_seed.py` are hand-curated from IGU's
-*World LNG Report* (published annually, free PDF). When next year's edition comes out, update
-those two files' data tuples against the new report's Appendix 1 (operating plants) and
-Appendix 2 (sanctioned/under construction) — the seed job re-runs and upserts automatically
-on backend startup.
+`backend/app/sources/terminals_seed.py`, `projects_seed.py`, `lng_fleet_seed.py`, and
+`orderbook_seed.py` are all hand-curated from IGU's *World LNG Report* (published annually, free
+PDF). When next year's edition comes out, update each against the new report's corresponding
+section (Appendix 1 for operating plants, Appendix 2 for sanctioned/under construction, Appendix
+3 for the active fleet, Section 6.4 for the orderbook) — every seed job re-runs and upserts
+automatically on backend startup, so there's nothing else to wire up once the source data is
+updated. (`orderbook_seed.py`'s numbers also feed directly into the freight tightness index's
+forward fleet-supply projection — see [LNG Fleet](#lng-fleet) — so a stale orderbook silently
+makes that projection stale too; don't forget it in the same pass as the others.)
 
 `companies_seed.py` needs periodic review too — this space consolidates often (GasLog, Hoegh
 LNG, Teekay LNG went private 2021-22; Cool Company as recently as January 2026). Check each
@@ -418,6 +423,31 @@ specific IMO would mean repeating the exact kind of fragile name-matching that c
 collision bug documented below. See the Charter Rates and Vessel Values panels on the main
 dashboard for that data instead - shown at the segment/fixture level, not attached to a specific
 hull.
+
+**Newbuild orderbook** (`backend/app/sources/orderbook_seed.py`, `/api/fleet/orderbook`, shown as
+a panel on the Fleet page): 301 vessels were under construction at end-2025 per IGU World LNG
+Report 2026 Section 6.4, broken down by delivery year (2026-2031), propulsion, and shipbuilder,
+plus a few notable individual orders (QatarEnergy's 24 QC-Max vessels, the Arctic LNG 2
+icebreaker programme disrupted by sanctions, etc.) - all cross-checked against each other while
+building this (the delivery-year breakdown sums to exactly 301; the shipbuilder breakdown also
+sums to exactly 301 once Zvezda's 15 sanctioned Arctic LNG 2 icebreakers are counted as the
+remainder; the propulsion breakdown sums to 278 of 301, since the report gives no figure for the
+rest). This orderbook isn't just a static display - it's the same data the freight tightness
+index uses to project fleet supply in upcoming years (see below), auto-seeded on every backend
+startup alongside every other curated dataset (terminals, projects, etc. - idempotent upsert), so
+editing `orderbook_seed.py` and restarting picks it up automatically, the same as any other
+curated table; there's no live orderbook API to poll (no free source publishes one).
+
+A real gap this surfaced and fixed: the freight tightness index previously added the orderbook's
+gross per-year deliveries on top of a single static end-2025 fleet count, with **no retirements
+modelled at all** during 2026-2031. IGU's own report notes vessels already being scrapped after
+as little as 25 years, and our own fleet reference's oldest vessel (delivered 1977) is already 49
+years old by 2026 - so that overstated future fleet supply. `fleet_size_for_year()` now ages
+*today's* fleet forward using the same 35-year retirement assumption for every projected year,
+*then* adds cumulative orderbook deliveries on top - retirements are netted against new
+deliveries for every year, not just years within the fleet snapshot's own coverage. This lowered
+the projected fleet size by 2031 from 1,105 (gross additions only) to 1,076 (net of retirements) -
+a real, checkable difference, not a cosmetic one.
 
 **No flag/registry field, and no flag-distribution chart** - checked directly (not assumed):
 IGU's Appendix 3 fleet table (`backend/app/data/lng_fleet.json`'s source) has no Flag column at

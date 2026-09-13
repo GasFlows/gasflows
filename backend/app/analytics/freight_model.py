@@ -29,12 +29,18 @@ two of their concepts were directly adoptable with data we already have:
 1. **Age-based fleet exits.** FTI models vessel retirements at an assumed
    35-year average lifespan (per interviews with shipbrokers/shipbuilders,
    revised from 37 years in their prior report). We now have real per-vessel
-   delivery years for our ~800-vessel fleet reference (LngVessel) - so
-   instead of a single hardcoded fleet-size-by-year figure, the fleet supply
-   side for any year within our fleet snapshot's coverage is computed
-   directly as the count of vessels delivered by that year and not yet past
-   RETIREMENT_AGE_YEARS. This is a real, if simple, per-vessel reconstruction
-   rather than a single reported aggregate.
+   delivery years for our ~800-vessel fleet reference (LngVessel), so fleet
+   supply is a real per-vessel reconstruction rather than a single reported
+   aggregate: for ANY year (including 2026+), it's the count of today's
+   fleet vessels not yet past RETIREMENT_AGE_YEARS old BY that year, plus
+   cumulative newbuild orderbook deliveries since our fleet snapshot (see
+   app/sources/orderbook_seed.py). Retirements are netted against additions
+   for every year this way - an earlier version of this model added the
+   orderbook's gross deliveries on top of a static end-2025 count with NO
+   retirements modeled during 2026-2031, which overstated future supply
+   (IGU's own report notes vessels already being scrapped after as little
+   as 25 years, and our fleet reference's oldest vessel, delivered 1977,
+   is already 49 years old by 2026).
 2. **Reserve margin / tight-loose regime.** FTI explicitly frames the model
    output as alternating "tight" (reserve margin below a historical
    threshold, scarcity pricing) and "loose" (reserve margin above it, price
@@ -59,6 +65,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.models import FreightIndex, GasBenchmarkPrice, LngVessel, TradeFlow
+from app.sources import orderbook_seed
 
 # FTI Consulting, "LNG Freight Rate Estimates - Results" (ACCC, June 2024),
 # paragraph 31 / footnote 8: average LNGC lifespan assumption used to model
@@ -67,24 +74,12 @@ from app.models import FreightIndex, GasBenchmarkPrice, LngVessel, TradeFlow
 RETIREMENT_AGE_YEARS = 35
 
 # LngVessel is IGU World LNG Report 2026's "Global Active LNG Fleet, end-2025"
-# snapshot - real per-vessel delivery years exist only up to this year. Later
-# years fall back to FLEET_SIZE_BY_YEAR's aggregate orderbook-based additions,
-# since undelivered future newbuilds obviously aren't in our per-vessel table.
+# snapshot - real per-vessel delivery years exist only up to this year.
+# Undelivered future newbuilds obviously aren't in it (no IMO yet), so years
+# beyond this fall back to orderbook_seed's per-year delivery counts, added
+# on top of however many of TODAY's vessels are still under
+# RETIREMENT_AGE_YEARS old by that future year (see fleet_size_for_year).
 _LNGVESSEL_SNAPSHOT_YEAR = 2025
-
-# Fleet size (vessel count) for years beyond our per-vessel snapshot, from
-# IGU's published orderbook delivery schedule (107/96/61/25/6/6 vessels for
-# 2026-2031 respectively), added on top of the end-2025 snapshot - no
-# per-vessel detail exists for these yet, so this stays a single aggregate
-# figure. Source: IGU World LNG Report 2026, section 6 (LNG Shipping).
-FLEET_SIZE_BY_YEAR = {
-    2026: 911,
-    2027: 1007,
-    2028: 1068,
-    2029: 1093,
-    2030: 1099,
-    2031: 1105,
-}
 
 # Representative one-way haul distance (nautical miles) from each exporter
 # to its typical buyer mix - a deliberate simplification (no full
@@ -118,8 +113,13 @@ _DEFAULT_DISTANCE_NM = 5000
 
 
 def effective_fleet_size(session: Session, year: int) -> float:
-    """Real per-vessel count: vessels delivered by `year` and not yet past
-    RETIREMENT_AGE_YEARS old, from our own ~800-vessel fleet reference."""
+    """Real per-vessel count: of TODAY's ~800-vessel fleet reference, how
+    many are delivered by `year` and not yet past RETIREMENT_AGE_YEARS old.
+    For year <= 2025 this is the whole answer (every vessel in the fleet
+    reference is already delivered). For a future year, it's the surviving
+    portion of today's fleet - i.e. it ages the current fleet forward and
+    retires the vessels that cross RETIREMENT_AGE_YEARS along the way -
+    which fleet_size_for_year then adds orderbook deliveries on top of."""
     delivery_years = session.scalars(select(LngVessel.delivery_year)).all()
     return float(sum(1 for dy in delivery_years if dy <= year and (year - dy) < RETIREMENT_AGE_YEARS))
 
@@ -127,10 +127,12 @@ def effective_fleet_size(session: Session, year: int) -> float:
 def fleet_size_for_year(session: Session, year: int) -> float:
     if year <= _LNGVESSEL_SNAPSHOT_YEAR:
         return effective_fleet_size(session, year)
-    years = sorted(FLEET_SIZE_BY_YEAR)
-    if year >= years[-1]:
-        return float(FLEET_SIZE_BY_YEAR[years[-1]])
-    return float(FLEET_SIZE_BY_YEAR.get(year, FLEET_SIZE_BY_YEAR[years[0]]))
+    surviving_existing_fleet = effective_fleet_size(session, year)
+    orderbook_additions = sum(
+        count for delivery_year, count in orderbook_seed.delivery_schedule().items()
+        if _LNGVESSEL_SNAPSHOT_YEAR < delivery_year <= year
+    )
+    return surviving_existing_fleet + orderbook_additions
 
 
 def _ton_mile_demand_for_period(session: Session, period: date) -> float:

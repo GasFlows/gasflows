@@ -15,6 +15,7 @@ from app.sources import (
     jodi,
     lng_fleet_seed,
     news,
+    orderbook_seed,
     projects_seed,
     stocks,
     terminals_seed,
@@ -89,10 +90,11 @@ def _run_curated_seed_job() -> None:
         v = vessel_values_seed.run_seed(session)
         f = lng_fleet_seed.run_seed(session)
         d = dominant_routes_seed.run_seed(session)
+        o = orderbook_seed.run_seed(session)
         logger.info(
             "Curated seed: upserted %d terminals, %d projects, %d companies, %d charter fixtures, "
-            "%d vessel values, %d LNG fleet vessels, %d dominant routes",
-            t, p, c, r, v, f, d,
+            "%d vessel values, %d LNG fleet vessels, %d dominant routes, %d orderbook entries",
+            t, p, c, r, v, f, d, o,
         )
     except Exception:
         logger.exception("Curated seed job failed")

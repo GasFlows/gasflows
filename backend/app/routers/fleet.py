@@ -17,10 +17,12 @@ from datetime import datetime
 from fastapi import APIRouter
 from sqlalchemy import select
 
+from app.analytics.freight_model import fleet_size_for_year
 from app.analytics.port_activity import latest_event_by_imo
 from app.config import AIS_API_KEY
 from app.db import get_session
-from app.models import LngVessel, VesselPosition
+from app.models import LngVessel, OrderbookEntry, VesselPosition
+from app.sources import orderbook_seed
 from app.sources.ais import load_fleet_lookup, normalize_name
 
 router = APIRouter()
@@ -31,6 +33,14 @@ SOURCE_NOTE = (
     "laden/ballast/idle state and last known port activity are AIS-derived (AISstream.io, free terrestrial "
     "receivers only, ~40nm/75km from shore) - most of the fleet is invisible at any given moment simply "
     "because most of a voyage is spent mid-ocean, not because of a data gap here."
+)
+
+ORDERBOOK_SOURCE_NOTE = (
+    "IGU World LNG Report 2026, Section 6.4 (LNG Orderbook), end-2025 - a curated annual snapshot (301 vessels "
+    "under construction), not a live feed; refreshed manually against next year's report. These same "
+    "by-delivery-year figures are what the Fundamentals page's freight tightness index uses to project fleet "
+    "supply in upcoming years, netted against today's fleet aging past a 35-year retirement assumption - see "
+    "that panel's methodology note."
 )
 
 
@@ -104,5 +114,44 @@ def vessels():
         }
 
         return {"source": SOURCE_NOTE, "summary": summary, "vessels": rows}
+    finally:
+        session.close()
+
+
+@router.get("/orderbook")
+def orderbook():
+    session = get_session()
+    try:
+        entries = session.scalars(select(OrderbookEntry).order_by(OrderbookEntry.category, OrderbookEntry.label)).all()
+        by_category: dict[str, list[dict]] = {}
+        for e in entries:
+            by_category.setdefault(e.category, []).append(
+                {"label": e.label, "vessel_count": e.vessel_count, "note": e.note}
+            )
+        # by_delivery_year sorts numerically, not alphabetically ("2031" < "2026" as strings)
+        if "by_delivery_year" in by_category:
+            by_category["by_delivery_year"].sort(key=lambda r: int(r["label"]))
+        for cat in ("by_propulsion", "by_shipbuilder", "notable_order"):
+            if cat in by_category:
+                by_category[cat].sort(key=lambda r: r["vessel_count"], reverse=True)
+
+        total = sum(r["vessel_count"] for r in by_category.get("by_delivery_year", []))
+        current_year = datetime.utcnow().year
+        projected_fleet_size = {
+            year: round(fleet_size_for_year(session, year))
+            for year in sorted(orderbook_seed.delivery_schedule())
+            if year >= current_year
+        }
+
+        return {
+            "source": ORDERBOOK_SOURCE_NOTE,
+            "as_of": entries[0].as_of.isoformat() if entries else None,
+            "total_vessels": total,
+            "by_delivery_year": by_category.get("by_delivery_year", []),
+            "by_propulsion": by_category.get("by_propulsion", []),
+            "by_shipbuilder": by_category.get("by_shipbuilder", []),
+            "notable_orders": by_category.get("notable_order", []),
+            "projected_fleet_size": projected_fleet_size,
+        }
     finally:
         session.close()

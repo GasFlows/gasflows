@@ -3,6 +3,7 @@ import { useApi } from "../useApi";
 import { api } from "../api";
 import { timeAgo } from "../format";
 import KpiCard from "../components/KpiCard";
+import OrderbookPanel from "../components/OrderbookPanel";
 
 const STATE_COLOR = {
   laden: "text-emerald-400",
@@ -156,6 +157,8 @@ export default function FleetPage() {
               hint={`${Object.values(data.summary.by_type)[0]} vessels`}
             />
           </div>
+
+          <OrderbookPanel />
 
           <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
             <div className="flex flex-wrap items-center gap-3">

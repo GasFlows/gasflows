@@ -274,6 +274,33 @@ class GasSupplyDemandBalance(Base):
     computed_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class OrderbookEntry(Base):
+    """Curated LNG carrier newbuild orderbook (vessels under construction,
+    not yet delivered/no IMO yet - so not in LngVessel). Compiled from IGU
+    World LNG Report 2026, Section 6.4 (LNG Orderbook), end-2025: 301
+    vessels under construction. This is also the single source of truth
+    freight_model.py uses to model fleet-supply growth in upcoming years -
+    see app/sources/orderbook_seed.py.
+
+    category: "by_delivery_year" | "by_propulsion" | "by_shipbuilder" |
+    "notable_order" - a deliberately flexible schema (label + count + an
+    optional free-text note) since the report breaks the same 301-vessel
+    orderbook down along several different, only partially-overlapping
+    dimensions rather than one clean table."""
+
+    __tablename__ = "orderbook_entries"
+    __table_args__ = (UniqueConstraint("category", "label", name="uq_orderbook_category_label"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category: Mapped[str] = mapped_column(String(24), index=True)
+    label: Mapped[str] = mapped_column(String(128))
+    vessel_count: Mapped[int] = mapped_column()
+    note: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    as_of: Mapped[date] = mapped_column(Date)
+    source: Mapped[str] = mapped_column(String(64), default="IGU_2026")
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
 class DominantRoute(Base):
     """Curated major LNG trade lanes for the map's flow-arrow overlay.
 
