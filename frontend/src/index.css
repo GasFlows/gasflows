@@ -1,10 +1,48 @@
+@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* DIN 1451 (self-hosted D-DIN, SIL OFL licensed - see /fonts/SIL Open Font
+   License.txt) - the site's default typeface, set as Tailwind's "sans" in
+   tailwind.config.js. Not used for the GasFlows logo itself (see Logo.jsx),
+   which sets Orbitron directly. */
+@font-face {
+  font-family: "D-DIN";
+  src: url("/fonts/D-DIN.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "D-DIN";
+  src: url("/fonts/D-DIN-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "D-DIN";
+  src: url("/fonts/D-DIN-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
 body {
-  background-color: #0b1220;
-  color: #e2e8f0;
+  background-color: #050b18;
+  /* A dark navy wash over a free LNG carrier photo (Shahamah, Uraga
+     Channel, Japan - CC BY 2.1 JP, Wikimedia Commons; see README credits) -
+     fixed so it stays put behind the scrolling, semi-transparent panels. */
+  background-image:
+    linear-gradient(180deg, rgba(5, 12, 28, 0.68) 0%, rgba(6, 15, 34, 0.78) 55%, rgba(4, 9, 22, 0.88) 100%),
+    url("/images/lng-vessel-bg.jpg");
+  background-size: cover;
+  background-position: center 35%;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  color: #dbe6f5;
 }
 
 /* Dark-theme filter for standard (light) OpenStreetMap tiles - only the

@@ -13,7 +13,7 @@ export default function FleetStatusStrip() {
 
   if (!data.ais_configured) {
     return (
-      <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-sm text-slate-400">
+      <div className="bg-slate-900/45 backdrop-blur-md border border-slate-700/60 rounded-xl p-4 text-sm text-slate-400 shadow-lg shadow-black/20">
         AIS tracking isn't configured — set <code className="text-slate-300">AIS_API_KEY</code> in backend/.env
         (free key at{" "}
         <a className="underline" href="https://aisstream.io/authenticate" target="_blank" rel="noreferrer">
@@ -25,10 +25,8 @@ export default function FleetStatusStrip() {
   }
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
       <KpiCard label="Vessels currently visible" value={data.total_visible} hint="via free coastal AIS coverage" />
-      <KpiCard label="Laden" value={counts.laden ?? 0} />
-      <KpiCard label="Ballast" value={counts.ballast ?? 0} />
       <KpiCard label="Idle (anchored/moored)" value={counts.idle ?? 0} />
       <KpiCard label="Underway (unclassified)" value={counts.underway ?? 0} hint="no draught data yet" />
     </div>

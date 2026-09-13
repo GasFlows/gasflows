@@ -16,7 +16,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-xl font-bold tracking-tight">GasFlows — Global LNG Trade Flow Dashboard</h1>
+        <h1 className="text-xl font-bold tracking-tight">Global LNG Trade Flow Dashboard</h1>
         <p className="text-sm text-slate-500">
           Seaborne LNG trade, storage, liquefaction supply, and freight fundamentals, aggregated from free public
           sources (JODI, GIE ALSI, IGU). Not a substitute for licensed AIS/market data.

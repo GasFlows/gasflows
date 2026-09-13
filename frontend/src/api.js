@@ -23,6 +23,7 @@ export const api = {
   freightLatest: () => get("/api/freight/latest"),
   lngBalance: () => get("/api/equilibrium/lng-balance"),
   companies: () => get("/api/companies/list"),
+  upiIndex: () => get("/api/companies/upi-index"),
   charterFixtures: () => get("/api/charter-rates/fixtures"),
   vesselValuesBySegment: () => get("/api/vessel-values/by-segment"),
   vesselValuesList: (segment, valueType) =>
@@ -30,7 +31,7 @@ export const api = {
   mapRoutes: () => get("/api/map/routes"),
   mapVessels: () => get("/api/map/vessels"),
   mapFleetSummary: () => get("/api/map/fleet-summary"),
-  mapTravelTimes: () => get("/api/map/travel-times"),
+  mapRouteProfitability: () => get("/api/map/route-profitability"),
   mapPortsOverview: () => get("/api/map/ports-overview"),
   marketBenchmarks: () => get("/api/market/benchmarks"),
   newsArticles: () => get("/api/news/articles?limit=150"),

@@ -5,7 +5,7 @@ export default function FundamentalsPage() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-xl font-bold tracking-tight">GasFlows — Freight & Supply-Demand Fundamentals</h1>
+        <h1 className="text-xl font-bold tracking-tight">Freight & Supply-Demand Fundamentals</h1>
         <p className="text-sm text-slate-500">
           Two separate fundamentals models, not market rate/price forecasts: an LNGC shipping tightness index
           (fleet supply vs. ton-mile demand) and an LNG molecule supply-demand equilibrium reading (liquefaction

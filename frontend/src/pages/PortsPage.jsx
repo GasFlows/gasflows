@@ -58,7 +58,7 @@ export default function PortsPage() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-xl font-bold tracking-tight">GasFlows — Ports &amp; Terminals</h1>
+        <h1 className="text-xl font-bold tracking-tight">Ports &amp; Terminals</h1>
         <p className="text-sm text-slate-500">
           {data ? `${terminals.length} terminals` : "Loading…"} · which LNG carriers are currently in port, derived
           from our own AIS arrival/departure detection (not a live proximity check).
@@ -76,7 +76,7 @@ export default function PortsPage() {
             <KpiCard label="Vessels in port right now" value={data.summary.vessels_in_port_now} />
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+          <div className="bg-slate-900/45 backdrop-blur-md border border-slate-700/60 rounded-xl p-4 shadow-lg shadow-black/20">
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex gap-1">
                 <TypeFilterButton label="All" active={typeFilter === "all"} onClick={() => setTypeFilter("all")} />
@@ -117,7 +117,7 @@ export default function PortsPage() {
             )}
           </Panel>
 
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+          <div className="bg-slate-900/45 backdrop-blur-md border border-slate-700/60 rounded-xl p-4 shadow-lg shadow-black/20">
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[640px]">
                 <thead className="text-slate-500 text-xs uppercase">

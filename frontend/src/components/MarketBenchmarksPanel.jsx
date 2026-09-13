@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { CartesianGrid, Line, LineChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import Panel from "./Panel";
+import RangeButtons from "./RangeButtons";
 import { useApi } from "../useApi";
 import { api } from "../api";
 
@@ -8,6 +10,24 @@ const CARD_COLOR = {
   europe: "#38bdf8",
   japan_lng: "#4ade80",
 };
+
+// Henry Hub is daily (EIA, now ingested up to 2 years back); Europe/Japan
+// LNG is monthly (World Bank Pink Sheet, up to 10 years back) - range
+// options and units differ accordingly, same pattern as the Dashboard tab's
+// per-country timeline filter.
+const HENRY_HUB_RANGES = [
+  { label: "30D", value: 30 },
+  { label: "90D", value: 90 },
+  { label: "6M", value: 180 },
+  { label: "1Y", value: 365 },
+  { label: "All", value: Infinity },
+];
+const MONTHLY_RANGES = [
+  { label: "1Y", value: 12 },
+  { label: "3Y", value: 36 },
+  { label: "5Y", value: 60 },
+  { label: "All", value: Infinity },
+];
 
 function LatestCard({ benchmark, point }) {
   if (!point) return null;
@@ -27,8 +47,10 @@ export default function MarketBenchmarksPanel() {
   const { data, loading, error } = useApi(api.marketBenchmarks, []);
   const series = data?.series ?? {};
   const latest = data?.latest ?? {};
+  const [hhRange, setHhRange] = useState(90);
+  const [monthlyRange, setMonthlyRange] = useState(24);
 
-  const henryHubDaily = (series.henry_hub ?? []).slice(-30);
+  const henryHubDaily = (series.henry_hub ?? []).slice(-hhRange);
   const monthlyCombined = (() => {
     const byPeriod = {};
     for (const point of series.europe ?? []) {
@@ -37,7 +59,9 @@ export default function MarketBenchmarksPanel() {
     for (const point of series.japan_lng ?? []) {
       byPeriod[point.period] = { ...(byPeriod[point.period] || {}), period: point.period, japan_lng: point.price_usd_per_mmbtu };
     }
-    return Object.values(byPeriod).sort((a, b) => a.period.localeCompare(b.period));
+    return Object.values(byPeriod)
+      .sort((a, b) => a.period.localeCompare(b.period))
+      .slice(-monthlyRange);
   })();
 
   return (
@@ -57,7 +81,10 @@ export default function MarketBenchmarksPanel() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <p className="text-[11px] text-slate-500 mb-1">Henry Hub (US) — last 30 days</p>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[11px] text-slate-500">Henry Hub (US), daily</p>
+                <RangeButtons options={HENRY_HUB_RANGES} value={hhRange} onChange={setHhRange} />
+              </div>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={henryHubDaily}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
@@ -69,7 +96,10 @@ export default function MarketBenchmarksPanel() {
               </ResponsiveContainer>
             </div>
             <div>
-              <p className="text-[11px] text-slate-500 mb-1">Europe vs Japan LNG — monthly, last 24 months</p>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[11px] text-slate-500">Europe vs Japan LNG, monthly</p>
+                <RangeButtons options={MONTHLY_RANGES} value={monthlyRange} onChange={setMonthlyRange} />
+              </div>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={monthlyCombined}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />

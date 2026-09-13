@@ -9,7 +9,7 @@ function ArticleCard({ article }) {
       href={article.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="block bg-slate-900/60 border border-slate-800 rounded-lg p-4 hover:border-sky-700 hover:bg-slate-800/40 transition-colors"
+      className="block bg-slate-900/45 backdrop-blur-md border border-slate-700/60 rounded-lg p-4 hover:border-sky-700 hover:bg-slate-800/50 transition-colors shadow-lg shadow-black/20"
     >
       <div className="flex items-center gap-2 text-[11px] text-slate-500 mb-1">
         <span className="text-sky-400 font-medium">{article.source}</span>
@@ -33,7 +33,7 @@ export default function NewsPage() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-xl font-bold tracking-tight">GasFlows — LNG Shipping News</h1>
+        <h1 className="text-xl font-bold tracking-tight">LNG Shipping News</h1>
         <p className="text-sm text-slate-500">
           {data ? `${articles.length} articles` : "Loading…"} from free public RSS feeds of maritime and energy
           trade publications, filtered to the LNG sector — see the methodology note below.
@@ -49,7 +49,7 @@ export default function NewsPage() {
             <select
               value={source}
               onChange={(e) => setSource(e.target.value)}
-              className="bg-slate-900/60 border border-slate-800 rounded-md text-sm px-2 py-1.5 text-slate-300"
+              className="bg-slate-900/70 backdrop-blur-md border border-slate-700/60 rounded-md text-sm px-2 py-1.5 text-slate-300"
             >
               <option value="all">All sources</option>
               {sources.map((s) => (

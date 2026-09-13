@@ -131,7 +131,7 @@ export default function FleetPage() {
   return (
     <div className="space-y-4">
       <header>
-        <h1 className="text-xl font-bold tracking-tight">GasFlows — LNG Fleet</h1>
+        <h1 className="text-xl font-bold tracking-tight">LNG Fleet</h1>
         <p className="text-sm text-slate-500">
           {data ? `${fleet.length} vessels` : "Loading…"} in the IGU World LNG Report 2026 fleet reference, enriched
           with live AIS position and port-activity history where we have it.
@@ -160,7 +160,7 @@ export default function FleetPage() {
 
           <OrderbookPanel />
 
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+          <div className="bg-slate-900/45 backdrop-blur-md border border-slate-700/60 rounded-xl p-4 shadow-lg shadow-black/20">
             <div className="flex flex-wrap items-center gap-3">
               <input
                 type="text"
@@ -205,7 +205,7 @@ export default function FleetPage() {
             </div>
           </div>
 
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+          <div className="bg-slate-900/45 backdrop-blur-md border border-slate-700/60 rounded-xl p-4 shadow-lg shadow-black/20">
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[820px]">
                 <thead className="text-slate-500 text-xs uppercase">
