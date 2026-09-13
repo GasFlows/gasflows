@@ -1,0 +1,57 @@
+# Render Blueprint - https://render.com/docs/blueprint-spec
+#
+# Deploys both halves of GasFlows on Render's free tier:
+#   - gasflows-backend: FastAPI + APScheduler + SQLite. Free web services have
+#     no persistent disk, so the SQLite file (and anything the scheduler has
+#     built up - freight index history, the UPI tracker's backfilled series,
+#     the AIS port-visit log) resets on every redeploy. Everything is
+#     re-ingested/recomputed from source on the next startup, so this is a
+#     cosmetic reset, not a functional break - see README.md's Deployment
+#     section for why that tradeoff was chosen over a paid persistent disk.
+#   - gasflows-frontend: the Vite/React static build, served from Render's
+#     free static-site hosting, pointed at the backend above.
+#
+# In the Render dashboard: New -> Blueprint -> pick this repo. Render finds
+# this file automatically. You'll be prompted for the three secret env vars
+# marked `sync: false` below - see backend/.env.example for where to get each
+# free key.
+
+services:
+  - type: web
+    name: gasflows-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        value: sqlite:///./gasflows.db
+      - key: GIE_API_KEY
+        sync: false
+      - key: EIA_API_KEY
+        sync: false
+      - key: AIS_API_KEY
+        sync: false
+
+  - type: web
+    name: gasflows-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      # Update this if Render suffixes the backend's actual hostname (it
+      # only does that if "gasflows-backend" is already taken by someone
+      # else) - check the backend service's URL in the Render dashboard.
+      - key: VITE_API_BASE
+        value: https://gasflows-backend.onrender.com
+    routes:
+      # Client-side routing (react-router) - every path should still load
+      # index.html rather than 404 on a direct visit/refresh.
+      - type: rewrite
+        source: /*
+        destination: /index.html

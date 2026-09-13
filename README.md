@@ -181,6 +181,42 @@ Before deploying, point `VITE_API_BASE` (a production `.env.production`) at wher
 FastAPI backend is actually hosted, and tighten `allow_origins` in `backend/app/main.py`
 from `"*"` to your embedding domain.
 
+## Deployment (free hosting)
+
+`render.yaml` deploys both halves on [Render](https://render.com)'s free tier: `gasflows-backend`
+(the FastAPI app, unchanged - APScheduler keeps running its existing schedules exactly as they do
+locally) and `gasflows-frontend` (the static Vite build, pointed at the backend via `VITE_API_BASE`).
+
+1. Push this repo to GitHub.
+2. In the Render dashboard: **New → Blueprint**, pick the repo. Render reads `render.yaml`
+   automatically and creates both services.
+3. Render will prompt for the three secret env vars (`GIE_API_KEY`, `EIA_API_KEY`,
+   `AIS_API_KEY`) since they're marked `sync: false` in the blueprint rather than committed —
+   same free keys as [above](#backend).
+4. Check the backend service's actual URL in the Render dashboard. If `gasflows-backend` was
+   already taken by someone else, Render will have suffixed it — update the hardcoded URL in
+   both `render.yaml`'s `VITE_API_BASE` and `.github/workflows/keepalive.yml` to match, then
+   redeploy.
+
+**Keeping the automatic data updates alive**: Render's free web services sleep after ~15 minutes
+with no inbound requests, which would otherwise stop every APScheduler job along with it.
+`.github/workflows/keepalive.yml` is a free GitHub Actions cron (every 10 minutes, no billing,
+no separate account needed beyond GitHub itself) that just pings `/api/health` — that's enough
+to keep the backend continuously awake, so every job keeps running on exactly the cadence
+documented in [What's real-time vs. periodic](#whats-real-time-vs-periodic) above. Nothing about
+the ingest/scheduling code itself changes for this to work.
+
+**The one real tradeoff**: Render's free tier has no persistent disk, so the SQLite file
+(`gasflows.db`) resets on every redeploy — anything the backend had built up over time (the
+freight index's accumulated history, the UPI tracker's backfilled series, the AIS-derived
+port-visit log) starts over from scratch on the next deploy, rather than growing forever. Since
+almost everything here is re-ingested or recomputed from its original free source on startup
+anyway, this is a cosmetic reset rather than a functional break — the one exception is the
+port-visit log, which only builds real history by watching AIS live, so a redeploy sets the
+Ports/Fleet "last activity" data back to empty until it accumulates again. If that matters more
+than "free and simple," swap in a persistent SQLite host (e.g. [Turso](https://turso.tech), a
+free-tier libSQL service) or a host with a real free persistent volume instead.
+
 ## Refreshing the curated data
 
 `backend/app/sources/terminals_seed.py`, `projects_seed.py`, `lng_fleet_seed.py`, and

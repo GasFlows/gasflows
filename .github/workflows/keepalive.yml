@@ -1,0 +1,25 @@
+name: Keep backend awake
+
+# Render's free web-service tier spins the backend down after ~15 minutes of
+# no inbound requests. GasFlows' data refresh (JODI, ALSI, gas benchmarks,
+# stock quotes, news, etc.) all runs on their own schedules inside the
+# backend process itself (see backend/app/scheduler.py) - those keep firing
+# on time as long as the process stays awake. This workflow's only job is to
+# ping the backend often enough that it never gets the chance to sleep, so
+# nothing has to change about how the actual data updates work.
+#
+# GitHub's scheduled workflows are best-effort, not exact - expect the
+# occasional few-minute delay, and note GitHub disables a schedule after 60
+# days with zero workflow runs in the repo (irrelevant here, since this
+# workflow runs itself every 10 minutes).
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend health endpoint
+        run: curl -fsS --max-time 30 https://gasflows-backend.onrender.com/api/health
