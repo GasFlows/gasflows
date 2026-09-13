@@ -1,5 +1,6 @@
 import logging
 
+from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.analytics import freight_model, supply_demand_model, upi_index
@@ -25,7 +26,28 @@ from app.sources import (
 
 logger = logging.getLogger(__name__)
 
-_scheduler = BackgroundScheduler()
+# A single worker serializes every job onto one thread. APScheduler's
+# default pool (10 workers) let all of a fresh boot's one-shot "_startup"
+# jobs (curated seed, JODI, ALSI, gas benchmarks, stocks, news, UPI backfill
+# - seven of them) fire concurrently, each writing to the same SQLite file
+# at once - confirmed in production as "database is locked" errors on
+# ALSI/news specifically (WAL mode + a busy_timeout, added separately in
+# db.py, make a stray collision retry instead of failing outright, but with
+# seven simultaneous bulk-writers on every single redeploy it was still
+# happening). None of these jobs are latency-sensitive, so there's no real
+# cost to running them one at a time instead.
+#
+# misfire_grace_time=None is required alongside this: with a single worker,
+# a slow job (GIE's API occasionally takes 30+ seconds) pushes every other
+# startup job's "run at" time past APScheduler's default 1-second misfire
+# grace period while they wait their turn - confirmed locally, this made
+# APScheduler silently skip every other startup job entirely ("was missed
+# by 0:00:30") rather than just running them late. None means a job is
+# always still worth running no matter how long it waited for the worker.
+_scheduler = BackgroundScheduler(
+    executors={"default": ThreadPoolExecutor(max_workers=1)},
+    job_defaults={"misfire_grace_time": None},
+)
 
 
 def _run_alsi_job() -> None:
