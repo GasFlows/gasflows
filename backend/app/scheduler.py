@@ -2,7 +2,7 @@ import logging
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
-from app.analytics import freight_model, supply_demand_model
+from app.analytics import freight_model, supply_demand_model, upi_index
 from app.analytics.port_activity import detect_port_visits
 from app.config import GIE_API_KEY
 from app.db import get_session
@@ -119,8 +119,29 @@ def _run_stocks_job() -> None:
         companies_seed.run_seed(session)  # ensure the ticker list exists regardless of job ordering
         quotes, financials = stocks.run_ingest(session)
         logger.info("Stock ingest: upserted %d quotes, %d financials", quotes, financials)
+        snapshot = upi_index.compute_and_store_snapshot(session)
+        if snapshot:
+            logger.info("UPI tracker: level %.2f (%+.2f%%, %d constituents)", snapshot["index_level"], snapshot["daily_return_pct"], snapshot["constituents_with_data"])
     except Exception:
         logger.exception("Stock ingest job failed")
+    finally:
+        session.close()
+
+
+def _run_upi_backfill_job() -> None:
+    """One-off (idempotent) reconstruction of UPI tracker history before its
+    live anchor date - see upi_index.backfill_history for why this needs a
+    real skip-guard rather than just being cheap to always rerun (unlike the
+    other startup-only jobs, this one costs a Yahoo Finance request per
+    constituent)."""
+    session = get_session()
+    try:
+        companies_seed.run_seed(session)
+        n = upi_index.backfill_history(session)
+        if n:
+            logger.info("UPI tracker backfill: reconstructed %d historical days", n)
+    except Exception:
+        logger.exception("UPI index backfill job failed")
     finally:
         session.close()
 
@@ -155,6 +176,7 @@ def start_scheduler() -> None:
     # and risks tripping Yahoo's rate limiting).
     _scheduler.add_job(_run_stocks_job, "interval", minutes=30, id="stocks_interval")
     _scheduler.add_job(_run_stocks_job, id="stocks_startup")
+    _scheduler.add_job(_run_upi_backfill_job, id="upi_backfill_startup")
 
     # News feeds update continuously through the day; poll every 20 minutes
     # rather than more often out of courtesy to the free RSS feeds we don't

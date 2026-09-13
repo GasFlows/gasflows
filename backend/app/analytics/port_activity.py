@@ -142,36 +142,3 @@ def vessels_currently_in_port(session: Session) -> dict[str, list[dict]]:
                 }
             )
     return in_port
-
-
-def compute_route_travel_times(session: Session) -> list[dict]:
-    """Average transit time between terminal pairs, from matched
-    departure->arrival event pairs for the same vessel."""
-    events = session.scalars(select(PortVisitEvent).order_by(PortVisitEvent.imo, PortVisitEvent.event_time)).all()
-
-    durations: dict[tuple[str, str], list[float]] = {}
-    by_imo: dict[str, list[PortVisitEvent]] = {}
-    for e in events:
-        by_imo.setdefault(e.imo, []).append(e)
-
-    for imo_events in by_imo.values():
-        for i in range(len(imo_events) - 1):
-            dep, arr = imo_events[i], imo_events[i + 1]
-            if dep.event_type == "departure" and arr.event_type == "arrival" and dep.terminal_name != arr.terminal_name:
-                days = (arr.event_time - dep.event_time).total_seconds() / 86400
-                if 0.5 <= days <= 90:  # sanity bounds - discard obviously-bad matches
-                    key = (dep.terminal_name, arr.terminal_name)
-                    durations.setdefault(key, []).append(days)
-
-    results = []
-    for (origin, destination), days_list in durations.items():
-        results.append(
-            {
-                "origin_terminal": origin,
-                "destination_terminal": destination,
-                "avg_days": round(sum(days_list) / len(days_list), 1),
-                "sample_count": len(days_list),
-            }
-        )
-    results.sort(key=lambda r: r["sample_count"], reverse=True)
-    return results

@@ -85,6 +85,37 @@ def fetch_usd_fx_rates(currencies: set[str]) -> dict[str, float]:
     return rates
 
 
+def fetch_daily_closes(ticker: str, range_: str = "1y") -> list[tuple[date, float]]:
+    """Free daily closing-price history for one ticker, via the same public
+    chart endpoint used by fetch_usd_fx_rates - no crumb needed. Used to
+    backfill app/analytics/upi_index.py's tracker further back than a live
+    day-change figure alone could reach. Trading-day timestamps are
+    exchange-local but converted to a plain UTC date here, which can be off
+    by a day for some non-US exchanges - an acceptable approximation for a
+    best-effort free tracker, not a precision figure."""
+    try:
+        resp = requests.get(
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}",
+            params={"range": range_, "interval": "1d"},
+            headers={"User-Agent": "Mozilla/5.0"},
+            timeout=15,
+        )
+        resp.raise_for_status()
+        result = resp.json()["chart"]["result"][0]
+        timestamps = result["timestamp"]
+        closes = result["indicators"]["quote"][0]["close"]
+    except (requests.RequestException, KeyError, IndexError, TypeError, ValueError):
+        logger.warning("Could not fetch historical closes for %s", ticker, exc_info=True)
+        return []
+
+    out = []
+    for ts, close in zip(timestamps, closes):
+        if close is None:
+            continue
+        out.append((datetime.utcfromtimestamp(ts).date(), close))
+    return out
+
+
 def normalize_quote(ticker: str, data: dict, fx_rates: dict[str, float]) -> dict:
     price = data.get("price", {})
     summary = data.get("summaryDetail", {})
@@ -104,6 +135,11 @@ def normalize_quote(ticker: str, data: dict, fx_rates: dict[str, float]) -> dict
     }
 
 
+def _pct(field: dict | None) -> float | None:
+    value = _raw(field)
+    return value * 100 if value is not None else None
+
+
 def normalize_financials(ticker: str, data: dict) -> dict:
     stats = data.get("defaultKeyStatistics", {})
     fin = data.get("financialData", {})
@@ -115,6 +151,9 @@ def normalize_financials(ticker: str, data: dict) -> dict:
         most_recent_quarter = date.fromtimestamp(mrq_raw["raw"])
 
     dividend_yield = _raw(summary.get("dividendYield"))
+    ebitda = _raw(fin.get("ebitda"))
+    revenue = _raw(fin.get("totalRevenue"))
+    ebitda_margin_pct = (ebitda / revenue * 100) if ebitda is not None and revenue else None
 
     return {
         "ticker": ticker,
@@ -122,13 +161,35 @@ def normalize_financials(ticker: str, data: dict) -> dict:
         "price_to_book": _raw(stats.get("priceToBook")),
         "dividend_yield_pct": dividend_yield * 100 if dividend_yield is not None else None,
         "ev_to_ebitda": _raw(stats.get("enterpriseToEbitda")),
-        "return_on_equity_pct": (_raw(fin.get("returnOnEquity")) or 0) * 100 if fin.get("returnOnEquity") else None,
+        "return_on_equity_pct": _pct(fin.get("returnOnEquity")),
         "debt_to_equity": _raw(fin.get("debtToEquity")),
-        "revenue_ttm": _raw(fin.get("totalRevenue")),
-        "ebitda_ttm": _raw(fin.get("ebitda")),
+        "revenue_ttm": revenue,
+        "ebitda_ttm": ebitda,
         "net_income_ttm": _raw(stats.get("netIncomeToCommon")),
         "eps_ttm": _raw(stats.get("trailingEps")),
         "most_recent_quarter": most_recent_quarter,
+        # Credit/liquidity - the numbers a credit analyst reaches for first.
+        "current_ratio": _raw(fin.get("currentRatio")),
+        "quick_ratio": _raw(fin.get("quickRatio")),
+        "total_debt": _raw(fin.get("totalDebt")),
+        "total_cash": _raw(fin.get("totalCash")),
+        "free_cashflow": _raw(fin.get("freeCashflow")),
+        "operating_cashflow": _raw(fin.get("operatingCashflow")),
+        # Profitability margins.
+        "profit_margin_pct": _pct(stats.get("profitMargins")),
+        "operating_margin_pct": _pct(fin.get("operatingMargins")),
+        "ebitda_margin_pct": ebitda_margin_pct,
+        "return_on_assets_pct": _pct(fin.get("returnOnAssets")),
+        # Growth.
+        "revenue_growth_pct": _pct(fin.get("revenueGrowth")),
+        "earnings_growth_pct": _pct(fin.get("earningsGrowth")),
+        # Extra valuation/size/risk.
+        "peg_ratio": _raw(stats.get("pegRatio")),
+        "forward_pe": _raw(stats.get("forwardPE")),
+        "enterprise_value": _raw(stats.get("enterpriseValue")),
+        "book_value_per_share": _raw(stats.get("bookValue")),
+        "payout_ratio_pct": _pct(summary.get("payoutRatio")),
+        "beta": _raw(stats.get("beta")) or _raw(summary.get("beta")),
         "fetched_at": datetime.utcnow(),
     }
 

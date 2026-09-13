@@ -96,6 +96,11 @@ class Company(Base):
     currency: Mapped[str] = mapped_column(String(8))
     segment: Mapped[str] = mapped_column(String(32))  # "pure-play LNG carrier" | "diversified shipping"
     notes: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    # This company's weight (%) in UP Indices' "UP World LNG Shipping Index"
+    # (ticker UPI) as of its most recent published quarterly rebalance - see
+    # app/analytics/upi_index.py. Null for the small number of names we track
+    # that aren't UPI constituents.
+    upi_weight_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
 
 
 class StockQuote(Base):
@@ -117,7 +122,14 @@ class StockQuote(Base):
 
 class CompanyFinancials(Base):
     """Latest key comparison metrics per company, derived from Yahoo Finance's
-    aggregation of reported annual/quarterly figures (not the raw filings)."""
+    aggregation of reported annual/quarterly figures (not the raw filings).
+
+    The extra credit/liquidity/growth fields (current_ratio through beta)
+    come from the same `financialData`/`defaultKeyStatistics`/`summaryDetail`
+    modules already being fetched in app/sources/stocks.py for the fields
+    above - no extra API calls, just parsing more of what Yahoo already
+    returns, so a credit-focused analysis (leverage, coverage, liquidity)
+    doesn't have to rely on the equity-focused ratios alone."""
 
     __tablename__ = "company_financials"
 
@@ -133,8 +145,58 @@ class CompanyFinancials(Base):
     net_income_ttm: Mapped[float | None] = mapped_column(Float, nullable=True)
     eps_ttm: Mapped[float | None] = mapped_column(Float, nullable=True)
     most_recent_quarter: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # --- Credit/liquidity (for credit-side analysis) ---
+    current_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    quick_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_debt: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_cash: Mapped[float | None] = mapped_column(Float, nullable=True)
+    free_cashflow: Mapped[float | None] = mapped_column(Float, nullable=True)
+    operating_cashflow: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # --- Profitability margins ---
+    profit_margin_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    operating_margin_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ebitda_margin_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    return_on_assets_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # --- Growth ---
+    revenue_growth_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    earnings_growth_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # --- Extra valuation/size/risk ---
+    peg_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    forward_pe: Mapped[float | None] = mapped_column(Float, nullable=True)
+    enterprise_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    book_value_per_share: Mapped[float | None] = mapped_column(Float, nullable=True)
+    payout_ratio_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    beta: Mapped[float | None] = mapped_column(Float, nullable=True)
     fetched_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     source: Mapped[str] = mapped_column(String(32), default="Yahoo Finance")
+
+
+class UpiIndexSnapshot(Base):
+    """GasFlows' own daily tracker of UP Indices' "UP World LNG Shipping
+    Index" (ticker UPI), NOT the licensed index feed itself - UP Indices'
+    real-time value and full price history are Professional/Corporate
+    subscription-only (see up-indices.com/pricing), so there is no free way
+    to pull the actual published series.
+
+    Instead this is seeded with the one real, freely-published index level
+    we could find (239.62 on 2026-09-11, from up-indices.com) as an anchor,
+    then evolved forward once per stocks-ingest cycle using our own
+    constituent day_change_pct figures (Yahoo Finance) weighted by each
+    constituent's real published UPI weight (Company.upi_weight_pct, from
+    up-indices.com's July 31, 2026 rebalance) - see
+    app/analytics/upi_index.py. Diverges from the true UPI value over time
+    (different constituent universe coverage, no intra-quarter reweighting,
+    Yahoo's delayed quotes vs UPI's real-time feed) - a tracker for directional
+    comparison, not a substitute for the real index."""
+
+    __tablename__ = "upi_index_snapshots"
+
+    snapshot_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    index_level: Mapped[float] = mapped_column(Float)
+    daily_return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    constituents_with_data: Mapped[int] = mapped_column(default=0)
+    source: Mapped[str] = mapped_column(String(64), default="GasFlows tracker (see methodology)")
+    computed_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
 class VesselValue(Base):

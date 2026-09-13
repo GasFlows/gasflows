@@ -67,7 +67,7 @@ def _parse_period(label: str) -> date | None:
     return date(int(m.group(1)), int(m.group(2)), 1)
 
 
-def fetch_and_normalize(months_back: int = 24) -> list[dict]:
+def fetch_and_normalize(months_back: int = 120) -> list[dict]:
     url = _discover_xlsx_url()
     if not url:
         logger.warning("World Bank: couldn't find current CMO-Historical-Data-Monthly.xlsx link on %s", CATALOG_PAGE)

@@ -1,10 +1,12 @@
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
-from app.analytics.port_activity import compute_route_travel_times, vessels_currently_in_port
+from app.analytics.port_activity import vessels_currently_in_port
+from app.analytics.route_profitability import METHODOLOGY as ROUTE_PROFITABILITY_METHODOLOGY
+from app.analytics.route_profitability import compute_route_profitability
 from app.config import AIS_API_KEY
 from app.db import get_session
-from app.models import DominantRoute, PortVisitEvent, Terminal, VesselPosition
+from app.models import DominantRoute, Terminal, VesselPosition
 
 router = APIRouter()
 
@@ -149,21 +151,17 @@ def ports_overview():
         session.close()
 
 
-@router.get("/travel-times")
-def travel_times():
-    """Average observed transit time between terminal pairs, derived from
-    matched AIS departure/arrival events for the same vessel. Needs the AIS
-    pipeline to have been running for at least as long as a typical LNG
-    voyage (1-4 weeks) before any pairs will have data - empty results early
-    on are expected, not a bug."""
+@router.get("/route-profitability")
+def route_profitability():
+    """Ranks the curated trade lanes by estimated netback economics - see
+    app/analytics/route_profitability.py for the full methodology and its
+    caveats (this is a structural distance/benchmark-price estimate, not a
+    market quote)."""
     session = get_session()
     try:
-        results = compute_route_travel_times(session)
-        total_events = session.scalar(select(func.count()).select_from(PortVisitEvent))
         return {
-            "source": AIS_SOURCE_NOTE,
-            "total_port_visit_events_recorded": total_events,
-            "routes": results,
+            "methodology": ROUTE_PROFITABILITY_METHODOLOGY,
+            "routes": compute_route_profitability(session),
         }
     finally:
         session.close()

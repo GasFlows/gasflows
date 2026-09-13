@@ -32,7 +32,7 @@ BASE_URL = "https://api.eia.gov/v2/natural-gas/pri/fut/data/"
 SOURCE_URL = "https://www.eia.gov/dnav/ng/hist/rngwhhdD.htm"
 
 
-def fetch_henry_hub(days_back: int = 30) -> list[dict]:
+def fetch_henry_hub(days_back: int = 730) -> list[dict]:
     key = EIA_API_KEY or "DEMO_KEY"
     resp = requests.get(
         BASE_URL,
