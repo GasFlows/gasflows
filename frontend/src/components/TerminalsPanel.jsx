@@ -16,7 +16,7 @@ export default function TerminalsPanel() {
           <BarChart data={rows} layout="vertical" margin={{ left: 24 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
             <XAxis type="number" stroke="#64748b" fontSize={12} unit=" Mtpa" />
-            <YAxis type="category" dataKey="country" stroke="#94a3b8" fontSize={12} width={110} />
+            <YAxis type="category" dataKey="country" stroke="#94a3b8" fontSize={12} width={110} interval={0} />
             <Tooltip
               contentStyle={{ background: "#0f172a", border: "1px solid #334155", fontSize: 12 }}
               formatter={(v) => [`${v.toFixed(1)} Mtpa`, "Operating capacity"]}
