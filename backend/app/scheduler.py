@@ -64,6 +64,22 @@ def _run_alsi_job() -> None:
 def _run_jodi_job() -> None:
     session = get_session()
     try:
+        # freight_model and supply_demand_model both read curated reference
+        # data (Terminal, Project, LngVessel, the orderbook) seeded by
+        # _run_curated_seed_job - a separate job. That used to not matter
+        # (APScheduler ran every startup job concurrently, and this one is
+        # slower than the seed job, so the seed data was coincidentally
+        # always there in time), but now that jobs are serialized onto one
+        # worker (see scheduler init comment above), execution order isn't
+        # guaranteed, and running before the seed job leaves both models
+        # computing over empty tables - confirmed in production as an empty
+        # equilibrium model right after this fix went in. Same defensive
+        # pattern _run_stocks_job already uses for companies_seed.
+        terminals_seed.run_seed(session)
+        projects_seed.run_seed(session)
+        lng_fleet_seed.run_seed(session)
+        orderbook_seed.run_seed(session)
+
         count = jodi.run_ingest(session)
         logger.info("JODI ingest: upserted %d rows", count)
         freight_count = freight_model.run_compute(session)

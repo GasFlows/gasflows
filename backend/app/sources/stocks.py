@@ -225,17 +225,24 @@ def _upsert(session: Session, model, rows: list[dict], pk_col: str) -> None:
     session.commit()
 
 
-def run_ingest(session: Session) -> tuple[int, int]:
-    tickers = session.scalars(select(Company.ticker)).all()
-    if not tickers:
-        return 0, 0
+# Cached across calls to run_ingest (every 30 minutes) so a normal run
+# doesn't touch Yahoo's crumb endpoint at all - that endpoint specifically
+# is the one that's been getting HTTP 429'd in production, and re-fetching
+# a fresh session+crumb every single run was hitting it far more often than
+# necessary, since a crumb doesn't need to be single-use or short-lived.
+# Only refreshed when the cached one actually stops working.
+_cached_session: requests.Session | None = None
+_cached_crumb: str | None = None
 
-    try:
-        yahoo_session, crumb = _get_session_and_crumb()
-    except requests.RequestException:
-        logger.exception("Could not establish a Yahoo Finance session/crumb")
-        return 0, 0
 
+def _get_cached_session_and_crumb(force_refresh: bool = False) -> tuple[requests.Session, str]:
+    global _cached_session, _cached_crumb
+    if force_refresh or _cached_session is None or _cached_crumb is None:
+        _cached_session, _cached_crumb = _get_session_and_crumb()
+    return _cached_session, _cached_crumb
+
+
+def _fetch_all(tickers, yahoo_session: requests.Session, crumb: str) -> dict[str, dict]:
     raw_data: dict[str, dict] = {}
     for ticker in tickers:
         try:
@@ -245,6 +252,38 @@ def run_ingest(session: Session) -> tuple[int, int]:
         except requests.RequestException:
             logger.warning("Failed to fetch %s from Yahoo Finance", ticker, exc_info=True)
         time.sleep(0.5)  # be polite - avoid tripping Yahoo's rate limiting
+    return raw_data
+
+
+def run_ingest(session: Session) -> tuple[int, int]:
+    global _cached_session, _cached_crumb
+    tickers = session.scalars(select(Company.ticker)).all()
+    if not tickers:
+        return 0, 0
+
+    had_cache = _cached_session is not None
+    try:
+        yahoo_session, crumb = _get_cached_session_and_crumb()
+    except requests.RequestException:
+        logger.exception("Could not establish a Yahoo Finance session/crumb")
+        return 0, 0
+
+    raw_data = _fetch_all(tickers, yahoo_session, crumb)
+
+    # An all-tickers-failed result on a *cached* session could mean the
+    # crumb went stale (rare) rather than every single ticker independently
+    # failing - worth one retry with a freshly established session before
+    # giving up for this run. A session that was already freshly fetched
+    # this run failing isn't worth retrying again immediately.
+    if not raw_data and had_cache:
+        logger.warning("All tickers failed on a cached Yahoo session - retrying with a fresh one")
+        _cached_session, _cached_crumb = None, None
+        try:
+            yahoo_session, crumb = _get_cached_session_and_crumb(force_refresh=True)
+            raw_data = _fetch_all(tickers, yahoo_session, crumb)
+        except requests.RequestException:
+            logger.exception("Could not re-establish a Yahoo Finance session/crumb")
+            return 0, 0
 
     currencies = {d.get("price", {}).get("currency") for d in raw_data.values()}
     fx_rates = fetch_usd_fx_rates(currencies)
