@@ -1,11 +1,26 @@
 from fastapi import APIRouter
 from sqlalchemy import select
 
-from app.analytics.freight_model import RETIREMENT_AGE_YEARS, price_correlation
+from app.analytics.freight_model import RETIREMENT_AGE_YEARS, price_correlation, project_forward_series
 from app.db import get_session
 from app.models import FreightIndex
 
 router = APIRouter()
+
+PROJECTION_METHODOLOGY = (
+    "The 'projected' points extend the index using the known, committed liquefaction project "
+    "pipeline (every project has already reached FID - see the Dashboard's Upcoming Liquefaction "
+    "Supply panel) rather than a generic trend extrapolation, since we actually know which new "
+    "capacity is coming online, where, and when - each project's added demand uses the same "
+    "per-exporter distance assumption as the historical index. Paired with the fleet supply side's "
+    "own forward projection (today's fleet aged forward past its 35-year retirement assumption, "
+    "plus the newbuild orderbook - see the Fleet page). This tests directly whether upcoming "
+    "liquefaction supply implies more shipping demand than the orderbook delivers - but it is NOT "
+    "a forecast of actual freight rates or a precise vessel count: it inherits every simplification "
+    "of the historical index (one representative distance per exporter, no utilization/idle-time "
+    "modelling, no route-specific vessel productivity) and applies them to speculative future "
+    "volumes on top, so read the DIRECTION and rough SCALE, not a specific number."
+)
 
 METHODOLOGY = (
     "Fundamentals index, not a market price forecast: tracks ton-mile LNG export demand "
@@ -30,8 +45,10 @@ def freight_index():
     session = get_session()
     try:
         rows = session.scalars(select(FreightIndex).order_by(FreightIndex.period)).all()
+        projected = project_forward_series(session)
         return {
             "methodology": METHODOLOGY,
+            "projection_methodology": PROJECTION_METHODOLOGY,
             "points": [
                 {
                     "period": r.period.isoformat(),
@@ -42,6 +59,17 @@ def freight_index():
                     "regime": r.regime,
                 }
                 for r in rows
+            ],
+            "projected": [
+                {
+                    "period": p["period"].isoformat(),
+                    "ton_mile_demand_index": p["ton_mile_demand_index"],
+                    "fleet_supply_index": p["fleet_supply_index"],
+                    "tightness_index": p["tightness_index"],
+                    "reserve_margin_pct": p["reserve_margin_pct"],
+                    "regime": p["regime"],
+                }
+                for p in projected
             ],
         }
     finally:
@@ -60,8 +88,21 @@ def freight_latest():
         trend = None
         if prior:
             trend = "tightening" if latest.tightness_index > prior.tightness_index else "loosening"
+
+        projected = project_forward_series(session)
+        forward_signal = None
+        if projected:
+            first_margin, last_margin = projected[0]["reserve_margin_pct"], projected[-1]["reserve_margin_pct"]
+            if last_margin < first_margin - 3:
+                forward_signal = "tightening"
+            elif last_margin > first_margin + 3:
+                forward_signal = "loosening"
+            else:
+                forward_signal = "broadly balanced"
+
         return {
             "methodology": METHODOLOGY,
+            "projection_methodology": PROJECTION_METHODOLOGY,
             "latest": {
                 "period": latest.period.isoformat(),
                 "tightness_index": latest.tightness_index,
@@ -71,6 +112,8 @@ def freight_latest():
                 "regime": latest.regime,
                 "trend_vs_prior_period": trend,
             },
+            "forward_signal": forward_signal,
+            "projected_latest": projected[-1] if projected else None,
             "price_correlation": {
                 "japan_lng": price_correlation(session, "japan_lng"),
                 "europe": price_correlation(session, "europe"),

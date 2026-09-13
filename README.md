@@ -352,12 +352,33 @@ were directly adoptable with data already in this project, though:
 
 - **Age-based fleet exits** (`backend/app/analytics/freight_model.py`). FTI models vessel
   retirements at an assumed 35-year average lifespan (revised from 37, "upon discussions with
-  market players and shipbrokers"). The freight tightness index's fleet-supply side now uses
-  this directly: for any year within our own fleet reference's coverage (LngVessel, through
-  2025), fleet size is a real per-vessel count (delivered by that year, not yet past 35 years
-  old) instead of a single hardcoded aggregate figure. Years beyond 2025 still fall back to
-  IGU's published orderbook delivery schedule, since undelivered future newbuilds obviously
-  aren't in our per-vessel table.
+  market players and shipbrokers"). Fleet supply for ANY year (including 2026+) is a real
+  per-vessel count: today's fleet reference (LngVessel), aged forward and retiring vessels that
+  cross 35 years old by that year, plus the newbuild orderbook's cumulative deliveries on top
+  (`fleet_size_for_year()`) - not a single hardcoded aggregate figure, and retirements are netted
+  against new deliveries for every projected year, not just years within the fleet snapshot's own
+  2025 coverage. See [LNG Fleet](#lng-fleet) for a real bug this caught (an earlier version added
+  gross orderbook deliveries with zero retirements modelled, overstating future supply).
+- **Forward-looking projection** (`project_forward_series()`, exposed as `projected` points on
+  `/api/freight/index` and a `forward_signal` on `/api/freight/latest`, shown as a dashed
+  continuation of the chart). Rather than a generic trend extrapolation, this uses the known,
+  committed liquefaction project pipeline (`Project` - every row has already reached FID) to
+  compute exactly how much NEW ton-mile shipping demand each project implies (its capacity x its
+  country's representative distance, the same convention the historical index already uses), and
+  pairs it with `fleet_size_for_year()`'s forward fleet supply. This was added specifically to
+  check a user hypothesis - that upcoming liquefaction capacity implies more vessel demand than
+  the orderbook delivers, tightening freight over the next few years - and the model does support
+  it: reserve margin is projected to fall from the current (loose) ~40% to roughly zero/slightly
+  negative by 2028-2029 as ~188 Mtpa of new capacity comes online (much of it long-haul US Gulf
+  Coast supply, which needs disproportionately more ships per Mtpa than shorter-haul trades),
+  before roughly plateauing as deliveries and retirements balance out. This is directionally
+  consistent with FTI's own real model, which independently found 2026-2029 becoming "tight" for
+  the same structural reason (new capacity commissioning outpacing shipping investment). Treat
+  this as a direction-and-rough-scale signal, not a precise vessel count or rate forecast - it
+  inherits every simplification of the historical index (one representative distance per
+  exporter, no utilization/idle-time modelling) applied to speculative future volumes on top, and
+  an early version of it had a real unit-conversion bug (comparing an annualised demand figure
+  against a monthly baseline) that inflated the effect roughly 10x before being caught and fixed.
 - **Reserve margin / tight-loose regime.** The freight index now reports `reserve_margin_pct`
   (how far the fleet-supply index exceeds the demand index) and a `regime` of "tight" or "loose",
   split at the window's own median - the same framing FTI uses, on our simpler indices. We do

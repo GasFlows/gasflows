@@ -154,7 +154,40 @@ def _ton_mile_demand_for_period(session: Session, period: date) -> float:
 _WINDOW_MONTHS = 24
 
 
-def compute_series(session: Session) -> list[dict]:
+def _median(values: list[float]) -> float:
+    v = sorted(values)
+    mid = len(v) // 2
+    return v[mid] if len(v) % 2 else (v[mid - 1] + v[mid]) / 2
+
+
+def _index_row(period: date, demand: float, fleet: float, base_demand: float, base_fleet: float, median_margin: float | None) -> dict:
+    demand_idx = 100 * demand / base_demand
+    fleet_idx = 100 * fleet / base_fleet
+    tightness = demand_idx / fleet_idx * 100
+    # Reserve margin: how much the fleet index currently exceeds the demand
+    # index, as a % of the fleet index - our equivalent of FTI's "reserve
+    # margin between total supply capacity and total demand" concept,
+    # expressed with our own (coarser) indices rather than a tonne-mile
+    # capacity model we don't have the per-vessel data for.
+    reserve_margin = (fleet_idx - demand_idx) / fleet_idx * 100
+    return {
+        "period": period,
+        "ton_mile_demand_index": round(demand_idx, 2),
+        "fleet_supply_index": round(fleet_idx, 2),
+        "tightness_index": round(tightness, 2),
+        "reserve_margin_pct": round(reserve_margin, 2),
+        # Classified against the HISTORICAL window's own median even for
+        # projected points, so "tight"/"loose" always means "tighter/looser
+        # than what this dashboard has actually observed recently" rather
+        # than being redefined by the speculative future points themselves.
+        "regime": ("tight" if reserve_margin < median_margin else "loose") if median_margin is not None else None,
+    }
+
+
+def _historical_raw(session: Session) -> tuple[list[tuple[date, float, float]], list[date]]:
+    """(period, demand, fleet) triples for the trailing window, plus the
+    full list of periods with any export data (used to find the latest
+    period with usable - i.e. non-zero, not yet fully reported - demand)."""
     all_periods = session.scalars(
         select(TradeFlow.period)
         .where(TradeFlow.direction == "export", TradeFlow.partner_country == "WORLD")
@@ -162,7 +195,7 @@ def compute_series(session: Session) -> list[dict]:
         .order_by(TradeFlow.period)
     ).all()
     if not all_periods:
-        return []
+        return [], []
 
     cutoff = all_periods[-1] - relativedelta(months=_WINDOW_MONTHS)
     periods = [p for p in all_periods if p >= cutoff]
@@ -174,44 +207,97 @@ def compute_series(session: Session) -> list[dict]:
             continue
         fleet = fleet_size_for_year(session, period.year)
         raw.append((period, demand, fleet))
+    return raw, all_periods
 
+
+def compute_series(session: Session) -> list[dict]:
+    raw, _ = _historical_raw(session)
     if not raw:
         return []
 
-    base_demand = raw[0][1]
-    base_fleet = raw[0][2]
-
-    prelim = []
-    for period, demand, fleet in raw:
-        demand_idx = 100 * demand / base_demand
-        fleet_idx = 100 * fleet / base_fleet
-        tightness = demand_idx / fleet_idx * 100
-        # Reserve margin: how much the fleet index currently exceeds the
-        # demand index, as a % of the fleet index - our equivalent of FTI's
-        # "reserve margin between total supply capacity and total demand"
-        # concept, expressed with our own (coarser) indices rather than a
-        # tonne-mile capacity model we don't have the per-vessel data for.
-        reserve_margin = (fleet_idx - demand_idx) / fleet_idx * 100
-        prelim.append((period, demand_idx, fleet_idx, tightness, reserve_margin))
+    base_demand, base_fleet = raw[0][1], raw[0][2]
+    rows = [_index_row(period, demand, fleet, base_demand, base_fleet, None) for period, demand, fleet in raw]
 
     # "Tight" = reserve margin below this window's own median - reproducible
     # from the data itself rather than an externally-fabricated threshold.
-    margins = sorted(p[4] for p in prelim)
-    median_margin = margins[len(margins) // 2] if len(margins) % 2 else (margins[len(margins) // 2 - 1] + margins[len(margins) // 2]) / 2
+    median_margin = _median([r["reserve_margin_pct"] for r in rows])
+    for r in rows:
+        r["regime"] = "tight" if r["reserve_margin_pct"] < median_margin else "loose"
+    return rows
 
-    series = []
-    for period, demand_idx, fleet_idx, tightness, reserve_margin in prelim:
-        series.append(
-            {
-                "period": period,
-                "ton_mile_demand_index": round(demand_idx, 2),
-                "fleet_supply_index": round(fleet_idx, 2),
-                "tightness_index": round(tightness, 2),
-                "reserve_margin_pct": round(reserve_margin, 2),
-                "regime": "tight" if reserve_margin < median_margin else "loose",
-            }
+
+# How many exporting countries' distances a project's new capacity should
+# use - matches AVG_EXPORT_DISTANCE_NM's per-exporter simplification above.
+_PROJECTION_YEARS = 6
+
+
+def project_forward_series(session: Session) -> list[dict]:
+    """Forward-looking continuation of the tightness index, built from the
+    known, committed liquefaction project pipeline (Project - see
+    projects_seed.py; every row has already reached FID) rather than a
+    generic trend extrapolation, since here we actually know which new
+    capacity is coming online, where, and when. Pairs that with
+    fleet_size_for_year's already-correct forward fleet supply (orderbook
+    net of age-based retirements) to test directly whether upcoming
+    liquefaction supply implies more shipping demand than the orderbook
+    delivers.
+
+    This is NOT a forecast of actual freight rates or a precise vessel
+    count - it inherits every simplification of the historical index (one
+    representative distance per exporter, no utilization/idle-time
+    modelling, no route-specific vessel productivity) and applies them to
+    speculative future volumes on top, so it's for reading the DIRECTION
+    and rough SCALE of the effect, not for citing a specific number of
+    "vessels short"."""
+    from app.models import Project
+
+    raw, all_periods = _historical_raw(session)
+    if not raw or not all_periods:
+        return []
+
+    base_demand, base_fleet = raw[0][1], raw[0][2]
+    median_margin = _median([_index_row(p, d, f, base_demand, base_fleet, None)["reserve_margin_pct"] for p, d, f in raw])
+
+    # A single latest month is noisy (JODI's most recent month(s) are often
+    # incompletely reported - see the demand<=0 filter above, which already
+    # drops the worst cases but doesn't fix an under-reported-not-quite-zero
+    # month); average the trailing few months instead for a steadier
+    # "current run rate" to project forward from. Kept as a MONTHLY figure
+    # (not annualized) since base_demand above is also monthly (raw values
+    # are per-period/monthly) - projected_demand must stay in the same
+    # units to index correctly against it.
+    latest_period = raw[-1][0]
+    trailing = raw[-min(6, len(raw)):]
+    latest_monthly_demand = sum(d for _, d, _ in trailing) / len(trailing)
+
+    projects = session.scalars(select(Project)).all()
+    current_year = latest_period.year
+
+    rows = []
+    cumulative_added_monthly_demand = 0.0
+    for year in range(current_year + 1, current_year + 1 + _PROJECTION_YEARS):
+        # capacity_mtpa is annual - divide by 12 for a monthly-equivalent
+        # addition, matching latest_monthly_demand's units.
+        cumulative_added_monthly_demand += sum(
+            p.capacity_mtpa / 12 * jodi_bcm_per_mt() * AVG_EXPORT_DISTANCE_NM.get(p.country, _DEFAULT_DISTANCE_NM)
+            for p in projects
+            if p.expected_start_year == year
         )
-    return series
+        projected_demand = latest_monthly_demand + cumulative_added_monthly_demand
+        projected_fleet = fleet_size_for_year(session, year)
+        rows.append(_index_row(date(year, 1, 1), projected_demand, projected_fleet, base_demand, base_fleet, median_margin))
+    return rows
+
+
+def jodi_bcm_per_mt() -> float:
+    """Same Mt<->bcm conversion used throughout (see app/sources/jodi.py) -
+    imported as a function rather than a constant here to avoid a circular
+    import (jodi.py doesn't import freight_model, but keeping the single
+    source of truth in the ingest module rather than duplicating the
+    literal 1.36 figure)."""
+    from app.sources.jodi import BCM_PER_MT
+
+    return BCM_PER_MT
 
 
 def price_correlation(session: Session, benchmark: str = "japan_lng") -> dict | None:
