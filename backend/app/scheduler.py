@@ -191,3 +191,19 @@ def start_scheduler() -> None:
 def stop_scheduler() -> None:
     if _scheduler.running:
         _scheduler.shutdown(wait=False)
+
+
+def get_job_statuses() -> list[dict]:
+    """Diagnostic snapshot of what APScheduler actually has registered -
+    exposed at /api/debug/scheduler. A one-shot "_startup" job still present
+    here means it hasn't fired yet (APScheduler removes it after it runs
+    once); an "_interval" job's next_run_time in the past would mean it's
+    overdue, which normally only happens if the executor thread pool is
+    starved or a prior run of the same job is still stuck running."""
+    return [
+        {
+            "id": job.id,
+            "next_run_time": job.next_run_time.isoformat() if job.next_run_time else None,
+        }
+        for job in sorted(_scheduler.get_jobs(), key=lambda j: j.id)
+    ]

@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.db import init_db
 from app.routers import charter_rates, companies, equilibrium, fleet, freight, map as map_router, market, news, overview, projects, storage, terminals, trade, vessel_values
-from app.scheduler import start_scheduler, stop_scheduler
+from app.scheduler import get_job_statuses, start_scheduler, stop_scheduler
 from app.sources.ais import ingestor as ais_ingestor
 
 # Without this, the root logger has no handler and Python's logging module
@@ -64,3 +64,10 @@ app.include_router(equilibrium.router, prefix="/api/equilibrium", tags=["equilib
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/api/debug/scheduler")
+def scheduler_status():
+    """Temporary diagnostic while chasing why some ingest jobs produce no
+    data on the deployed host - see app/scheduler.py's get_job_statuses."""
+    return {"jobs": get_job_statuses()}
