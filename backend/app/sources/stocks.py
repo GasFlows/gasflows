@@ -11,6 +11,15 @@ handshake, `_get_session_and_crumb` is the one place to fix.
 Quotes are exchange-delayed (typically ~15-20 min for free Yahoo data), not
 literally real-time, and Yahoo can rate-limit a burst of requests - hence a
 small delay between tickers in run_ingest.
+
+Confirmed via a real production log (Sept 2026): Yahoo returns HTTP 429 on
+the crumb endpoint itself when hosted on Render's free tier, before this
+code ever gets to a single ticker - Yahoo's unofficial API is known to rate-
+limit shared cloud/datacenter IP ranges more aggressively than a residential
+IP (plausibly from unrelated traffic sharing the same IP pool, not our own
+request volume), so this may not be fixable purely by retrying. The retry
+in _get_session_and_crumb only helps if the block is an intermittent
+window rather than a sustained one.
 """
 
 from __future__ import annotations
@@ -31,13 +40,25 @@ logger = logging.getLogger(__name__)
 _MODULES = "defaultKeyStatistics,financialData,summaryDetail,price"
 
 
+_CRUMB_RETRY_DELAYS_SECONDS = [5, 15, 30]
+
+
 def _get_session_and_crumb() -> tuple[requests.Session, str]:
-    session = requests.Session()
-    session.headers.update({"User-Agent": "Mozilla/5.0"})
-    session.get("https://fc.yahoo.com", timeout=15)  # seeds session cookies
-    crumb_resp = session.get("https://query2.finance.yahoo.com/v1/test/getcrumb", timeout=15)
-    crumb_resp.raise_for_status()
-    return session, crumb_resp.text
+    last_error: requests.RequestException | None = None
+    for attempt, delay in enumerate([0, *_CRUMB_RETRY_DELAYS_SECONDS]):
+        if delay:
+            logger.warning("Yahoo crumb fetch failed, retrying in %ds (attempt %d)", delay, attempt + 1)
+            time.sleep(delay)
+        session = requests.Session()
+        session.headers.update({"User-Agent": "Mozilla/5.0"})
+        try:
+            session.get("https://fc.yahoo.com", timeout=15)  # seeds session cookies
+            crumb_resp = session.get("https://query2.finance.yahoo.com/v1/test/getcrumb", timeout=15)
+            crumb_resp.raise_for_status()
+            return session, crumb_resp.text
+        except requests.RequestException as e:
+            last_error = e
+    raise last_error
 
 
 def fetch_quote_summary(session: requests.Session, crumb: str, ticker: str) -> dict | None:
