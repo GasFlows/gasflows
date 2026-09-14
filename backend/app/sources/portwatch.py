@@ -260,6 +260,46 @@ METHODOLOGY = (
 )
 
 
+def congestion_by_portid(session: Session, days: int = 7) -> dict[str, dict]:
+    """A short trailing window's daily tanker port calls per portid - the
+    map's congestion signal. PortWatch has no literal "vessels currently in
+    port" field (a portcall is logged on the day a vessel arrives, not for
+    every day it then sits there), so a single day is noisy - most ports
+    show 0 on any given day even when busy (see module docstring). A short
+    rolling average reads as "how much tanker traffic is passing through
+    right now" - a real, current activity level, not a live occupancy
+    count - which is the closest honest proxy this feed can give for
+    "vessels currently using or waiting".
+
+    The window is anchored to each port's own most recent available date,
+    not the wall-clock "today" - PortWatch has a real reporting lag
+    (observed ~10 days in production), so a window counted back from today
+    routinely captured zero rows even at a genuinely busy port. A generous
+    outer date filter (days*4) just keeps the query small; the actual
+    7-day window is computed per port in Python from whichever dates that
+    port actually has."""
+    outer_cutoff = date.today() - timedelta(days=days * 4)
+    rows = session.execute(
+        select(PortActivityDaily.portid, PortActivityDaily.activity_date, PortActivityDaily.portcalls_tanker)
+        .where(PortActivityDaily.activity_date >= outer_cutoff)
+        .order_by(PortActivityDaily.activity_date)
+    ).all()
+
+    by_port: dict[str, list[tuple]] = {}
+    for portid, activity_date, calls in rows:
+        by_port.setdefault(portid, []).append((activity_date, calls))
+
+    result = {}
+    for portid, entries in by_port.items():
+        window = entries[-days:]
+        calls_values = [c for _, c in window if c is not None]
+        result[portid] = {
+            "avg_daily_tanker_calls": round(sum(calls_values) / len(calls_values), 1) if calls_values else None,
+            "as_of": entries[-1][0].isoformat(),
+        }
+    return result
+
+
 def recent_stats_by_portid(session: Session, days: int = 30) -> dict[str, dict]:
     """Latest-window aggregate per portid - avg daily tanker port calls
     (a traffic/congestion proxy) and summed tanker import/export tonnage

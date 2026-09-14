@@ -111,14 +111,15 @@ export default function PortsPage() {
             </div>
           </div>
 
-          <Panel title="LNG Port Congestion (Vessels In Port)" source={data.source}>
+          <Panel title="LNG Port Map &amp; Congestion" source="IMF PortWatch (congestion) + IGU World LNG Report (terminal list)">
             <PortCongestionMap terminals={filtered} />
-            {filtered.every((t) => t.vessels_in_port === 0) && (
-              <p className="text-xs text-slate-500 mt-2">
-                No vessels currently in port among the filtered terminals — either none are there right now, or the
-                AIS pipeline hasn't observed one yet (coastal coverage only, see below).
-              </p>
-            )}
+            <p className="text-xs text-slate-500 mt-2">
+              Every filtered terminal is plotted — click one for a concise overview (geography, capacity,
+              PortWatch import/export tonnage). Marker size/color and the heat overlay reflect PortWatch's
+              trailing 7-day average tanker port calls, a real but imperfect congestion proxy (not LNG-specific,
+              and not a literal live vessel count — see the note below the table). Grey markers have no current
+              signal from either PortWatch or our own AIS.
+            </p>
           </Panel>
 
           <TopFacilitiesChart onSelectFacility={setHistoryTerminal} />

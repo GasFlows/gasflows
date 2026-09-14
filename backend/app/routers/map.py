@@ -123,6 +123,7 @@ def ports_overview():
     try:
         terminals = session.scalars(select(Terminal).order_by(Terminal.name)).all()
         in_port = vessels_currently_in_port(session)
+        congestion_stats = portwatch.congestion_by_portid(session)
         portwatch_stats = portwatch.recent_stats_by_portid(session)
 
         rows = []
@@ -130,10 +131,12 @@ def ports_overview():
             vessels = sorted(in_port.get(t.name, []), key=lambda v: v["since"], reverse=True)
             mapping = portwatch.TERMINAL_TO_PORTWATCH.get(t.name)
             pw = portwatch_stats.get(mapping[0]) if mapping else None
+            cg = congestion_stats.get(mapping[0]) if mapping else None
             rows.append(
                 {
                     "terminal_name": t.name,
                     "country": t.country,
+                    "operator": t.operator,
                     "facility_type": t.facility_type,  # "liquefaction" | "regasification"
                     "capacity_mtpa": t.capacity_mtpa,
                     "import_capacity_mtpa": t.capacity_mtpa if t.facility_type == "regasification" else None,
@@ -151,6 +154,9 @@ def ports_overview():
                         for v in vessels
                     ],
                     "portwatch_matched_port": f"{mapping[1]}, {mapping[2]}" if mapping else None,
+                    # 7-day rolling average tanker port calls - the map's congestion signal (see
+                    # portwatch.congestion_by_portid for why this, not a literal live vessel count).
+                    "portwatch_congestion_7d": cg["avg_daily_tanker_calls"] if cg else None,
                     "portwatch_avg_daily_tanker_calls": pw["avg_daily_tanker_calls"] if pw else None,
                     "portwatch_import_tanker_tons_30d": pw["import_tanker_tons"] if pw else None,
                     "portwatch_export_tanker_tons_30d": pw["export_tanker_tons"] if pw else None,
