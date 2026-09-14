@@ -265,3 +265,78 @@ def route_distance_nm(origin_lat: float, origin_lon: float, dest_lat: float, des
 # Kept as the original name for backward compatibility with existing callers.
 def sea_route_distance_nm(origin_lat: float, origin_lon: float, dest_lat: float, dest_lon: float) -> float:
     return route_distance_nm(origin_lat, origin_lon, dest_lat, dest_lon)
+
+
+def _gc_interpolate(lat1: float, lon1: float, lat2: float, lon2: float, segments: int) -> list[tuple[float, float]]:
+    """Points along the great circle between two points, via spherical
+    linear interpolation (slerp) - NOT the same as linearly interpolating
+    lat/lon, which is only valid for a rhumb line. Used so a map drawing
+    straight segments between these points renders the same curved path
+    the distance was actually computed from, instead of a Mercator-straight
+    rhumb line that only coincidentally matches a great circle along the
+    equator or a meridian."""
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    lam1, lam2 = math.radians(lon1), math.radians(lon2)
+    angular_dist = 2 * math.asin(
+        math.sqrt(math.sin((phi2 - phi1) / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin((lam2 - lam1) / 2) ** 2)
+    )
+    if angular_dist < 1e-12:
+        return [(lat1, lon1)]
+    points = []
+    for i in range(segments + 1):
+        f = i / segments
+        a = math.sin((1 - f) * angular_dist) / math.sin(angular_dist)
+        b = math.sin(f * angular_dist) / math.sin(angular_dist)
+        x = a * math.cos(phi1) * math.cos(lam1) + b * math.cos(phi2) * math.cos(lam2)
+        y = a * math.cos(phi1) * math.sin(lam1) + b * math.cos(phi2) * math.sin(lam2)
+        z = a * math.sin(phi1) + b * math.sin(phi2)
+        lat = math.atan2(z, math.sqrt(x * x + y * y))
+        lon = math.atan2(y, x)
+        points.append((math.degrees(lat), math.degrees(lon)))
+    return points
+
+
+def _rhumb_interpolate(lat1: float, lon1: float, lat2: float, lon2: float, segments: int) -> list[tuple[float, float]]:
+    """Points along a rhumb line - unlike the great circle above, this DOES
+    match what a straight Leaflet Polyline segment already draws in Web
+    Mercator, so it's included for consistency/explicitness rather than to
+    fix a rendering mismatch."""
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dlon = math.radians(lon2 - lon1)
+    if dlon > math.pi:
+        dlon -= 2 * math.pi
+    elif dlon < -math.pi:
+        dlon += 2 * math.pi
+    points = []
+    for i in range(segments + 1):
+        f = i / segments
+        phi = phi1 + f * (phi2 - phi1)
+        lam = math.radians(lon1) + f * dlon
+        points.append((math.degrees(phi), (math.degrees(lam) + 540) % 360 - 180))
+    return points
+
+
+_PATH_SEGMENTS_PER_LEG = 24
+
+
+def route_path(origin_lat: float, origin_lon: float, dest_lat: float, dest_lon: float) -> list[tuple[float, float]]:
+    """A dense list of (lat, lon) points tracing the actual routed path -
+    great-circle-interpolated for a plain leg, rhumb-interpolated for the
+    one leg measured that way, and just its two endpoints for a canal
+    transit (too short, and not open water, for either formula to mean
+    anything). Meant for map rendering: a Leaflet Polyline drawn through
+    these points matches the curved path route_distance_nm actually
+    measured, instead of the misleadingly straight chord you'd get from
+    connecting route_waypoints()'s sparse chokepoints directly."""
+    waypoints, overrides = route_waypoints(origin_lat, origin_lon, dest_lat, dest_lon)
+    path: list[tuple[float, float]] = []
+    for (lat1, lon1), (lat2, lon2) in zip(waypoints, waypoints[1:]):
+        kind = overrides.get(frozenset(((lat1, lon1), (lat2, lon2))))
+        if kind in CANAL_TRANSIT_NM:
+            leg_points = [(lat1, lon1), (lat2, lon2)]
+        elif kind == "rhumb":
+            leg_points = _rhumb_interpolate(lat1, lon1, lat2, lon2, _PATH_SEGMENTS_PER_LEG)
+        else:
+            leg_points = _gc_interpolate(lat1, lon1, lat2, lon2, _PATH_SEGMENTS_PER_LEG)
+        path.extend(leg_points if not path else leg_points[1:])
+    return path

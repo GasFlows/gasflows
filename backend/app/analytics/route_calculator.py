@@ -25,6 +25,7 @@ from app.analytics.maritime_routing import (
     REFERENCE_CARGO_CBM,
     canals_used,
     route_distance_nm,
+    route_path,
     route_waypoints,
 )
 from app.analytics.route_profitability import (
@@ -171,6 +172,7 @@ def compute_custom_route(
     waypoints, overrides = route_waypoints(origin_lat, origin_lon, destination_lat, destination_lon)
     distance_nm = route_distance_nm(origin_lat, origin_lon, destination_lat, destination_lon)
     canals = canals_used(overrides)
+    path = route_path(origin_lat, origin_lon, destination_lat, destination_lon)
 
     if weather_derate_pct is None:
         weather_derate_pct = default_weather_derate_pct(waypoints)
@@ -242,6 +244,7 @@ def compute_custom_route(
         },
         "route": {
             "waypoints": [{"latitude": lat, "longitude": lon} for lat, lon in waypoints],
+            "path": [{"latitude": lat, "longitude": lon} for lat, lon in path],
             "distance_nm": round(distance_nm),
             "canals_used": canals,
             "speed_knots": speed_knots,

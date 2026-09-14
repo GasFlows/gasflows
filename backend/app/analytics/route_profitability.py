@@ -57,8 +57,12 @@ US_TOLLING_FEE_USD_PER_MMBTU = 2.75
 REGAS_FEE_USD_PER_MMBTU = 0.35
 
 EUROPE_DESTINATIONS = {
-    "Netherlands", "France", "Spain", "Belgium", "United Kingdom", "Italy", "Turkey",
-    "Poland", "Lithuania", "Greece", "Portugal", "Croatia",
+    "Netherlands", "France", "Spain", "Belgium", "United Kingdom", "Italy",
+    # app/countries.py's country_name("TR") returns the ISO name "Türkiye", not
+    # "Turkey" - without this exact spelling Marmara Ereğlisi silently got no
+    # benchmark price despite Turkey conceptually belonging in this set.
+    "Türkiye",
+    "Poland", "Lithuania", "Greece", "Portugal", "Croatia", "Germany", "Finland",
 }
 ASIA_DESTINATIONS = {
     "Japan", "South Korea", "China", "India", "Taiwan", "Thailand", "Singapore",

@@ -243,7 +243,12 @@ export default function RouteCalculatorPage() {
             title="Route"
             source={`${result.route.distance_nm.toLocaleString()} nm · ${result.route.round_trip_days} days round trip`}
           >
-            <RouteCalculatorMap waypoints={result.route.waypoints} origin={result.origin} destination={result.destination} />
+            <RouteCalculatorMap
+              waypoints={result.route.waypoints}
+              path={result.route.path}
+              origin={result.origin}
+              destination={result.destination}
+            />
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 text-xs">
               <div>
                 <div className="text-slate-500 uppercase tracking-wide">Canal(s)</div>

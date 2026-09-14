@@ -33,9 +33,17 @@ function portIcon(color) {
   });
 }
 
-export default function RouteCalculatorMap({ waypoints, origin, destination }) {
+export default function RouteCalculatorMap({ waypoints, path, origin, destination }) {
   if (!waypoints?.length) return null;
   const positions = waypoints.map((w) => [w.latitude, w.longitude]);
+  // The backend already curves this along the great circle (or rhumb line,
+  // for the one leg measured that way) each cost leg actually uses - a
+  // Leaflet Polyline only ever draws straight segments in Mercator, which
+  // is exactly a rhumb line, so feeding it the sparse waypoints directly
+  // would silently swap in the wrong curve for every great-circle leg.
+  // Fall back to the sparse waypoints only if an older API response has no
+  // `path` yet.
+  const curvePositions = path?.length ? path.map((w) => [w.latitude, w.longitude]) : positions;
   const intermediate = waypoints.slice(1, -1);
 
   return (
@@ -47,7 +55,7 @@ export default function RouteCalculatorMap({ waypoints, origin, destination }) {
         worldCopyJump
       >
         <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
-        <Polyline positions={positions} pathOptions={{ color: "#38bdf8", weight: 2.5, opacity: 0.85 }} />
+        <Polyline positions={curvePositions} pathOptions={{ color: "#38bdf8", weight: 2.5, opacity: 0.85 }} />
         {intermediate.map((w, i) => {
           const label = chokepointLabel(w.latitude, w.longitude);
           return (
