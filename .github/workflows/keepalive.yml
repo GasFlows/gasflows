@@ -8,13 +8,28 @@ name: Keep backend awake
 # ping the backend often enough that it never gets the chance to sleep, so
 # nothing has to change about how the actual data updates work.
 #
-# GitHub's scheduled workflows are best-effort, not exact - expect the
-# occasional few-minute delay, and note GitHub disables a schedule after 60
-# days with zero workflow runs in the repo (irrelevant here, since this
-# workflow runs itself every 10 minutes).
+# GitHub's scheduled workflows are best-effort, not exact - confirmed in
+# practice, not just in theory: on a repo with little other Actions
+# activity, GitHub can delay or silently drop a cron run by well over 15
+# minutes, which is long enough for Render to already be asleep by the time
+# the next ping lands - at that point every ping is itself a cold boot
+# (Render doesn't keep a sleeping instance's process/memory around, so
+# "wake up" means every scheduled job in scheduler.py re-runs from scratch,
+# same as a fresh deploy). Two mitigations, neither of which can fully
+# eliminate GitHub's own scheduling jitter:
+#   - */5 instead of */10: more margin before a single missed/delayed run
+#     pushes past Render's ~15-minute sleep threshold.
+#   - generous --max-time plus --retry: a cold start can take 30-60+
+#     seconds to respond, and curl timing out on ONE attempt used to mark
+#     the whole run "failed" even though the connection attempt itself had
+#     already woken Render up regardless of whether curl saw the response.
+# If GitHub's cron jitter keeps causing gaps in practice even with this,
+# the more reliable fix is a dedicated free uptime-ping service (e.g.
+# UptimeRobot, cron-job.org) hitting the same URL - those exist specifically
+# to guarantee an interval, which repurposed CI cron does not.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch: {}
 
 jobs:
@@ -22,4 +37,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ping backend health endpoint
-        run: curl -fsS --max-time 30 https://gasflows-backend.onrender.com/api/health
+        run: >
+          curl -fsS --max-time 60 --retry 3 --retry-delay 15 --retry-all-errors
+          https://gasflows-backend.onrender.com/api/health
