@@ -20,7 +20,7 @@ export default function Logo({ className = "" }) {
       </defs>
 
       {/* Wave pictogram, in front of the wordmark, on the same line */}
-      <rect x="0" y="5" width="26" height="26" rx="6" ry="6" fill={SQUARE_NAVY} />
+      <rect x="0" y="7" width="26" height="24" rx="6" ry="6" fill={SQUARE_NAVY} />
       <g fill="none" strokeWidth="2.4" strokeLinecap="round">
         <path d="M2 19 Q7.5 12 13 19 T24 19" stroke={ACCENT_BLUE} />
         <path d="M2 26 Q7.5 19 13 26 T24 26" stroke="#f8fafc" />
