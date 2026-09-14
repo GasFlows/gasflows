@@ -19,6 +19,9 @@ export default function NavBar() {
         <NavLink to="/ports" className={linkClass}>
           Ports
         </NavLink>
+        <NavLink to="/route-calculator" className={linkClass}>
+          Route Calculator
+        </NavLink>
         <NavLink to="/fleet" className={linkClass}>
           Fleet
         </NavLink>

@@ -5,6 +5,7 @@ import DashboardPage from "./pages/DashboardPage";
 import MapPage from "./pages/MapPage";
 import MarketDataPage from "./pages/MarketDataPage";
 import PortsPage from "./pages/PortsPage";
+import RouteCalculatorPage from "./pages/RouteCalculatorPage";
 import NewsPage from "./pages/NewsPage";
 import FleetPage from "./pages/FleetPage";
 import FundamentalsPage from "./pages/FundamentalsPage";
@@ -21,6 +22,7 @@ export default function App() {
           <Route path="/map" element={<MapPage />} />
           <Route path="/market" element={<MarketDataPage />} />
           <Route path="/ports" element={<PortsPage />} />
+          <Route path="/route-calculator" element={<RouteCalculatorPage />} />
           <Route path="/news" element={<NewsPage />} />
           <Route path="/fleet" element={<FleetPage />} />
           <Route path="/fundamentals" element={<FundamentalsPage />} />

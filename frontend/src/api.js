@@ -39,4 +39,6 @@ export const api = {
   newsArticles: () => get("/api/news/articles?limit=150"),
   fleetVessels: () => get("/api/fleet/vessels"),
   fleetOrderbook: () => get("/api/fleet/orderbook"),
+  routeCalculatorOptions: () => get("/api/route-calculator/options"),
+  routeCalculatorCompute: (params) => get(`/api/route-calculator/compute?${new URLSearchParams(params).toString()}`),
 };

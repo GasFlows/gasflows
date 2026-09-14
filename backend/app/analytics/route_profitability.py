@@ -37,12 +37,10 @@ public cost floor exists.
 
 from __future__ import annotations
 
-import math
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.analytics.port_activity import haversine_km
+from app.analytics.maritime_routing import sea_route_distance_nm
 from app.models import DominantRoute, GasBenchmarkPrice
 
 # A modern ~174,000 m3 LNG carrier delivers roughly 3.4 TBtu (3,400,000
@@ -58,8 +56,14 @@ US_FEEDGAS_HH_MULTIPLIER = 1.15
 US_TOLLING_FEE_USD_PER_MMBTU = 2.75
 REGAS_FEE_USD_PER_MMBTU = 0.35
 
-EUROPE_DESTINATIONS = {"Netherlands", "France", "Spain"}
-ASIA_DESTINATIONS = {"Japan", "South Korea", "China", "India"}
+EUROPE_DESTINATIONS = {
+    "Netherlands", "France", "Spain", "Belgium", "United Kingdom", "Italy", "Turkey",
+    "Poland", "Lithuania", "Greece", "Portugal", "Croatia",
+}
+ASIA_DESTINATIONS = {
+    "Japan", "South Korea", "China", "India", "Taiwan", "Thailand", "Singapore",
+    "Pakistan", "Bangladesh", "Kuwait", "United Arab Emirates",
+}
 
 # Short-haul vs long-haul split, and which vessel size/propulsion suits each.
 # Real basis, not arbitrary: Qatar's Q-Flex (~210-216,000cbm) and Q-Max
@@ -76,93 +80,6 @@ ASIA_DESTINATIONS = {"Japan", "South Korea", "China", "India"}
 # routing/canal-draft feasibility model.
 SHORT_HAUL_MAX_NM = 3_000
 LONG_HAUL_QMAX_MIN_NM = 5_500
-
-
-# A pure great-circle line between two ports routinely cuts straight through
-# a continent whenever the origin sits in an enclosed basin - a bug this
-# module used to have. Sabine Pass -> Tokyo's great circle runs through
-# Ohio, Idaho and coastal Canada; Qatar -> Tokyo's runs through Iran,
-# Afghanistan and the Gobi Desert (verified by sampling points along each
-# line). Real LNG carriers instead transit a specific strait or canal to
-# reach open water, so those two origins are routed through the real
-# chokepoint(s) a laden carrier actually uses, each leg re-checked by hand
-# to confirm it doesn't itself cross land. This is a small, hand-verified
-# set of corridors sized to this app's curated route list (see
-# app/sources/dominant_routes_seed.py) - not a general-purpose maritime
-# router, so any new route added from/to a similarly enclosed basin should
-# be checked the same way (sample points along its great circle) before
-# being trusted.
-FLORIDA_STRAITS = (24.5, -81.8)
-PANAMA_ATLANTIC_ENTRANCE = (9.35, -79.9)
-PANAMA_PACIFIC_ENTRANCE = (8.94, -79.57)
-PANAMA_CANAL_TRANSIT_NM = 43.0  # Gatun Lake + locks - not open-water sailing, so not a great-circle leg
-STRAIT_OF_HORMUZ = (26.5, 56.25)
-STRAIT_OF_MALACCA = (1.43, 103.8)
-
-# (lat_min, lat_max, lon_min, lon_max) for the two enclosed basins in this
-# app's route list that need chokepoint routing at all.
-GULF_OF_MEXICO_BOX = (17.0, 31.0, -98.0, -80.5)
-PERSIAN_GULF_BOX = (23.0, 30.5, 47.0, 57.0)
-
-
-def _in_box(lat: float, lon: float, box: tuple[float, float, float, float]) -> bool:
-    lat_min, lat_max, lon_min, lon_max = box
-    return lat_min <= lat <= lat_max and lon_min <= lon <= lon_max
-
-
-def _rhumb_line_nm(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Constant-bearing (loxodromic) distance - used only for the Panama-to-
-    Asia leg below, where the great-circle path bulges north far enough to
-    cross North America; a real ship sails a track closer to this one for
-    exactly that reason. Always slightly longer than the great circle, which
-    is realistic (ships don't sail a mathematically ideal great circle
-    across an entire open ocean either)."""
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    dphi = phi2 - phi1
-    dlon = math.radians(lon2 - lon1)
-    if dlon > math.pi:
-        dlon -= 2 * math.pi
-    elif dlon < -math.pi:
-        dlon += 2 * math.pi
-    dpsi = math.log(math.tan(math.pi / 4 + phi2 / 2) / math.tan(math.pi / 4 + phi1 / 2))
-    q = dphi / dpsi if abs(dpsi) > 1e-12 else math.cos(phi1)
-    earth_radius_km = 6371.0
-    return math.sqrt(dphi**2 + (q * dlon) ** 2) * earth_radius_km / 1.852
-
-
-def _gc_nm(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    return haversine_km(lat1, lon1, lat2, lon2) / 1.852
-
-
-def sea_route_distance_nm(origin_lat: float, origin_lon: float, dest_lat: float, dest_lon: float) -> float:
-    """Distance a laden LNG carrier actually sails, routing around the
-    chokepoints documented above instead of a raw great circle. Falls back
-    to the great circle for every route that doesn't originate in one of the
-    two enclosed basins this app currently seeds routes from - verified by
-    hand to already run entirely over open water (see the module comment)."""
-    if _in_box(origin_lat, origin_lon, GULF_OF_MEXICO_BOX):
-        if -30.0 <= dest_lon <= 75.0:
-            # Atlantic-facing destination (Europe/West Africa): out via the
-            # Straits of Florida, then a normal transatlantic crossing.
-            return _gc_nm(origin_lat, origin_lon, *FLORIDA_STRAITS) + _gc_nm(
-                *FLORIDA_STRAITS, dest_lat, dest_lon
-            )
-        # Pacific-facing destination (East Asia): via the Panama Canal, then
-        # a rhumb line across the Pacific (see _rhumb_line_nm).
-        return (
-            _gc_nm(origin_lat, origin_lon, *PANAMA_ATLANTIC_ENTRANCE)
-            + PANAMA_CANAL_TRANSIT_NM
-            + _rhumb_line_nm(*PANAMA_PACIFIC_ENTRANCE, dest_lat, dest_lon)
-        )
-    if _in_box(origin_lat, origin_lon, PERSIAN_GULF_BOX) and dest_lon > 90.0:
-        # East/Southeast Asia destination: via Hormuz then Malacca, instead
-        # of the great circle's overland path through Iran/Central Asia.
-        return (
-            _gc_nm(origin_lat, origin_lon, *STRAIT_OF_HORMUZ)
-            + _gc_nm(*STRAIT_OF_HORMUZ, *STRAIT_OF_MALACCA)
-            + _gc_nm(*STRAIT_OF_MALACCA, dest_lat, dest_lon)
-        )
-    return _gc_nm(origin_lat, origin_lon, dest_lat, dest_lon)
 
 
 def _haul_and_vessel(distance_nm: float) -> tuple[str, str]:
