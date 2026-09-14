@@ -26,7 +26,7 @@ export default function PortsPage() {
   const { data, loading, error } = useApi(api.mapPortsOverview, []);
   const [typeFilter, setTypeFilter] = useState("all"); // all | liquefaction | regasification
   const [country, setCountry] = useState("all");
-  const [sortKey, setSortKey] = useState("vessels_in_port");
+  const [sortKey, setSortKey] = useState("portwatch_avg_daily_tanker_calls");
   const [sortDir, setSortDir] = useState("desc");
   const [expanded, setExpanded] = useState(null); // terminal_name
   const [historyTerminal, setHistoryTerminal] = useState(null);
@@ -63,9 +63,8 @@ export default function PortsPage() {
       <header>
         <h1 className="text-xl font-bold tracking-tight">Ports &amp; Terminals</h1>
         <p className="text-sm text-slate-500">
-          {data ? `${terminals.length} terminals` : "Loading…"} · which LNG carriers are currently in port (our own
-          AIS detection), plus real daily traffic and import/export tonnage from IMF PortWatch where a terminal
-          could be matched to a tracked port.
+          {data ? `${terminals.length} terminals` : "Loading…"} · real daily traffic and import/export tonnage from
+          IMF PortWatch where a terminal could be matched to a tracked port.
         </p>
       </header>
 
@@ -74,10 +73,9 @@ export default function PortsPage() {
 
       {data && (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <KpiCard label="LNG export terminals" value={data.summary.lng_export_terminals} />
             <KpiCard label="LNG import terminals" value={data.summary.lng_import_terminals} />
-            <KpiCard label="Vessels in port right now" value={data.summary.vessels_in_port_now} />
           </div>
 
           <div className="bg-slate-900/45 backdrop-blur-md border border-slate-700/60 rounded-xl p-4 shadow-lg shadow-black/20">
@@ -141,9 +139,6 @@ export default function PortsPage() {
                     <th className="text-right py-1 px-2 cursor-pointer select-none" onClick={() => toggleSort("export_capacity_mtpa")}>
                       Export Cap. (Mtpa){sortArrow("export_capacity_mtpa")}
                     </th>
-                    <th className="text-right py-1 px-2 cursor-pointer select-none" onClick={() => toggleSort("vessels_in_port")}>
-                      In Port ⚓{sortArrow("vessels_in_port")}
-                    </th>
                     <th className="text-right py-1 px-2 cursor-pointer select-none" onClick={() => toggleSort("portwatch_avg_daily_tanker_calls")}>
                       Tanker Calls/Day (30d){sortArrow("portwatch_avg_daily_tanker_calls")}
                     </th>
@@ -168,9 +163,6 @@ export default function PortsPage() {
                         <td className="py-1.5 px-2 text-right text-slate-300">
                           {t.export_capacity_mtpa != null ? t.export_capacity_mtpa.toFixed(1) : "—"}
                         </td>
-                        <td className={`py-1.5 px-2 text-right font-medium ${t.vessels_in_port > 0 ? "text-sky-300" : "text-slate-600"}`}>
-                          {t.vessels_in_port > 0 ? t.vessels_in_port : "—"}
-                        </td>
                         <td className="py-1.5 px-2 text-right text-slate-400">
                           {t.portwatch_avg_daily_tanker_calls != null ? t.portwatch_avg_daily_tanker_calls.toFixed(1) : "—"}
                         </td>
@@ -188,7 +180,7 @@ export default function PortsPage() {
                       </tr>
                       {expanded === t.terminal_name && t.vessels.length > 0 && (
                         <tr className="bg-slate-950/40">
-                          <td colSpan={7} className="px-2 py-2">
+                          <td colSpan={6} className="px-2 py-2">
                             <table className="w-full text-xs">
                               <thead className="text-slate-500">
                                 <tr>
@@ -218,9 +210,7 @@ export default function PortsPage() {
           </div>
 
           <p className="text-xs text-slate-500">
-            {data.source} "In port" means our AIS pipeline's latest recorded event for that vessel is an arrival at
-            this terminal with no departure yet — not every vessel physically in port will have been observed by
-            free terrestrial AIS, so these counts are a lower bound, not a census. {data.portwatch_methodology}
+            {data.portwatch_methodology}
           </p>
         </>
       )}
