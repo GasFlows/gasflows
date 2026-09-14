@@ -68,6 +68,45 @@ class Terminal(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
 
+class PortActivityDaily(Base):
+    """Daily port traffic/throughput from the IMF PortWatch "Daily Port
+    Activity Data" feed (free, no key - see app/sources/portwatch.py),
+    matched to one of our curated LNG Terminal rows by a hand-verified
+    portid mapping.
+
+    PortWatch tracks general commercial shipping, not LNG specifically -
+    "tanker" is its closest category, and lumps together oil, product,
+    chemical AND LNG carriers (the same AIS ship-type limitation this
+    project's own app/sources/ais.py documents - there is no ship-type
+    code that means "LNG carrier" alone). So portcalls_tanker/import_tanker/
+    export_tanker here are a real but imperfect proxy for LNG-specific
+    activity at that port, not an LNG-only figure - surfaced with that
+    caveat everywhere it's shown, not presented as if it were LNG-only.
+
+    Also note this is one row per PortWatch portid, and several of our
+    Terminal rows share a portid (e.g. three separate Gladstone-based
+    Australian LNG projects all match "Gladstone") - a deliberate
+    consequence of matching by real physical port rather than by
+    plant, documented in TERMINAL_TO_PORTWATCH in portwatch.py."""
+
+    __tablename__ = "port_activity_daily"
+    __table_args__ = (UniqueConstraint("portid", "activity_date", name="uq_portwatch_port_date"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    portid: Mapped[str] = mapped_column(String(32), index=True)
+    portname: Mapped[str] = mapped_column(String(128))
+    port_country: Mapped[str] = mapped_column(String(64))
+    activity_date: Mapped[date] = mapped_column(Date, index=True)
+    portcalls_tanker: Mapped[int | None] = mapped_column(nullable=True)
+    portcalls_total: Mapped[int | None] = mapped_column(nullable=True)
+    import_tanker_tons: Mapped[float | None] = mapped_column(Float, nullable=True)
+    export_tanker_tons: Mapped[float | None] = mapped_column(Float, nullable=True)
+    import_total_tons: Mapped[float | None] = mapped_column(Float, nullable=True)
+    export_total_tons: Mapped[float | None] = mapped_column(Float, nullable=True)
+    source: Mapped[str] = mapped_column(String(32), default="IMF PortWatch")
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
 class Project(Base):
     """Curated upcoming liquefaction project pipeline (IGU World LNG Report)."""
 

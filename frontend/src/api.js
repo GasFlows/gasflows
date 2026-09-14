@@ -33,6 +33,8 @@ export const api = {
   mapFleetSummary: () => get("/api/map/fleet-summary"),
   mapRouteProfitability: () => get("/api/map/route-profitability"),
   mapPortsOverview: () => get("/api/map/ports-overview"),
+  portsTopFacilities: (limit = 10) => get(`/api/ports/top-facilities?limit=${limit}`),
+  portHistory: (terminalName) => get(`/api/ports/history?terminal_name=${encodeURIComponent(terminalName)}`),
   marketBenchmarks: () => get("/api/market/benchmarks"),
   newsArticles: () => get("/api/news/articles?limit=150"),
   fleetVessels: () => get("/api/fleet/vessels"),

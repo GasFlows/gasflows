@@ -17,6 +17,7 @@ from app.sources import (
     lng_fleet_seed,
     news,
     orderbook_seed,
+    portwatch,
     projects_seed,
     stocks,
     terminals_seed,
@@ -57,6 +58,18 @@ def _run_alsi_job() -> None:
         logger.info("ALSI ingest: upserted %d rows", count)
     except Exception:
         logger.exception("ALSI ingest job failed")
+    finally:
+        session.close()
+
+
+def _run_portwatch_job() -> None:
+    session = get_session()
+    try:
+        terminals_seed.run_seed(session)  # ensure Terminal rows exist regardless of job ordering
+        count = portwatch.run_ingest(session)
+        logger.info("PortWatch ingest: upserted %d daily rows", count)
+    except Exception:
+        logger.exception("PortWatch ingest job failed")
     finally:
         session.close()
 
@@ -196,6 +209,12 @@ def start_scheduler() -> None:
     # in case that month's release landed; the ingest is idempotent (upsert).
     _scheduler.add_job(_run_jodi_job, "cron", hour=21, minute=0, id="jodi_daily")
     _scheduler.add_job(_run_jodi_job, id="jodi_startup")
+
+    # IMF PortWatch needs no key either. Free tier updates daily; the first
+    # run per port backfills ~2.5 years, later runs just re-check a trailing
+    # window (see portwatch.py), so this stays cheap after the initial boot.
+    _scheduler.add_job(_run_portwatch_job, "cron", hour=23, minute=0, id="portwatch_daily")
+    _scheduler.add_job(_run_portwatch_job, id="portwatch_startup")
 
     _scheduler.add_job(_run_curated_seed_job, id="curated_seed_startup")
 

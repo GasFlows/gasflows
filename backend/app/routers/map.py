@@ -7,6 +7,7 @@ from app.analytics.route_profitability import compute_route_profitability
 from app.config import AIS_API_KEY
 from app.db import get_session
 from app.models import DominantRoute, Terminal, VesselPosition
+from app.sources import portwatch
 
 router = APIRouter()
 
@@ -110,21 +111,33 @@ def ports_overview():
     /congestion endpoint computed its own anchor/moor-proximity figure;
     retired in favor of this one number so the map always matches the
     table). Same free-AIS coastal-coverage limits apply - see
-    AIS_SOURCE_NOTE."""
+    AIS_SOURCE_NOTE.
+
+    Also blends in IMF PortWatch's free daily port-activity feed (see
+    app/sources/portwatch.py) - a real, much more complete source for
+    vessel-call traffic than our own limited free AIS coverage, though
+    not LNG-specific (see PORTWATCH_METHODOLOGY). This is a genuinely
+    different, complementary signal to vessels_in_port, not a replacement
+    for it - both are surfaced side by side, not merged into one number."""
     session = get_session()
     try:
         terminals = session.scalars(select(Terminal).order_by(Terminal.name)).all()
         in_port = vessels_currently_in_port(session)
+        portwatch_stats = portwatch.recent_stats_by_portid(session)
 
         rows = []
         for t in terminals:
             vessels = sorted(in_port.get(t.name, []), key=lambda v: v["since"], reverse=True)
+            mapping = portwatch.TERMINAL_TO_PORTWATCH.get(t.name)
+            pw = portwatch_stats.get(mapping[0]) if mapping else None
             rows.append(
                 {
                     "terminal_name": t.name,
                     "country": t.country,
                     "facility_type": t.facility_type,  # "liquefaction" | "regasification"
                     "capacity_mtpa": t.capacity_mtpa,
+                    "import_capacity_mtpa": t.capacity_mtpa if t.facility_type == "regasification" else None,
+                    "export_capacity_mtpa": t.capacity_mtpa if t.facility_type == "liquefaction" else None,
                     "latitude": t.latitude,
                     "longitude": t.longitude,
                     "vessels_in_port": len(vessels),
@@ -137,6 +150,11 @@ def ports_overview():
                         }
                         for v in vessels
                     ],
+                    "portwatch_matched_port": f"{mapping[1]}, {mapping[2]}" if mapping else None,
+                    "portwatch_avg_daily_tanker_calls": pw["avg_daily_tanker_calls"] if pw else None,
+                    "portwatch_import_tanker_tons_30d": pw["import_tanker_tons"] if pw else None,
+                    "portwatch_export_tanker_tons_30d": pw["export_tanker_tons"] if pw else None,
+                    "portwatch_as_of": pw["as_of"] if pw else None,
                 }
             )
         rows.sort(key=lambda r: r["vessels_in_port"], reverse=True)
@@ -146,7 +164,12 @@ def ports_overview():
             "lng_import_terminals": sum(1 for t in terminals if t.facility_type == "regasification"),
             "vessels_in_port_now": sum(r["vessels_in_port"] for r in rows),
         }
-        return {"source": AIS_SOURCE_NOTE, "summary": summary, "terminals": rows}
+        return {
+            "source": AIS_SOURCE_NOTE,
+            "portwatch_methodology": portwatch.METHODOLOGY,
+            "summary": summary,
+            "terminals": rows,
+        }
     finally:
         session.close()
 
