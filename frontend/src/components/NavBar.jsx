@@ -22,6 +22,9 @@ export default function NavBar() {
         <NavLink to="/route-calculator" className={linkClass}>
           Route Calculator
         </NavLink>
+        <NavLink to="/fleet-deployment" className={linkClass}>
+          Fleet Deployment
+        </NavLink>
         <NavLink to="/fleet" className={linkClass}>
           Fleet
         </NavLink>

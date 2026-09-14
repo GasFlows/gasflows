@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db import init_db
-from app.routers import charter_rates, companies, equilibrium, fleet, freight, map as map_router, market, news, overview, ports, projects, route_calculator, storage, terminals, trade, vessel_values
+from app.routers import charter_rates, companies, equilibrium, fleet, fleet_deployment, freight, map as map_router, market, news, overview, ports, projects, route_calculator, storage, terminals, trade, vessel_values
 from app.scheduler import get_job_statuses, start_scheduler, stop_scheduler
 from app.sources.ais import ingestor as ais_ingestor
 
@@ -41,7 +41,7 @@ app = FastAPI(title="GasFlows LNG Dashboard API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # dashboard is read-only/public; tighten to your embed domain in production
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -61,6 +61,7 @@ app.include_router(fleet.router, prefix="/api/fleet", tags=["fleet"])
 app.include_router(equilibrium.router, prefix="/api/equilibrium", tags=["equilibrium"])
 app.include_router(ports.router, prefix="/api/ports", tags=["ports"])
 app.include_router(route_calculator.router, prefix="/api/route-calculator", tags=["route-calculator"])
+app.include_router(fleet_deployment.router, prefix="/api/fleet-deployment", tags=["fleet-deployment"])
 
 
 @app.get("/api/health")

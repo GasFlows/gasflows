@@ -6,6 +6,19 @@ async function get(path) {
   return res.json();
 }
 
+async function post(path, body) {
+  const res = await fetch(`${BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const detail = await res.json().catch(() => null);
+    throw new Error(detail?.detail ? JSON.stringify(detail.detail) : `${path} -> ${res.status}`);
+  }
+  return res.json();
+}
+
 export const api = {
   overview: () => get("/api/overview/summary"),
   exporters: () => get("/api/trade/exporters"),
@@ -41,4 +54,6 @@ export const api = {
   fleetOrderbook: () => get("/api/fleet/orderbook"),
   routeCalculatorOptions: () => get("/api/route-calculator/options"),
   routeCalculatorCompute: (params) => get(`/api/route-calculator/compute?${new URLSearchParams(params).toString()}`),
+  fleetDeploymentCaseStudy: () => get("/api/fleet-deployment/case-study"),
+  fleetDeploymentCompute: (body) => post("/api/fleet-deployment/compute", body),
 };
