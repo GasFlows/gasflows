@@ -6,6 +6,12 @@
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
       "runtimeArgs": ["frontend/node_modules/vite/bin/vite.js", "frontend", "--port", "5173"],
       "port": 5173
+    },
+    {
+      "name": "bluewater",
+      "runtimeExecutable": "C:\\Users\\lucaa\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
+      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "shipping-sim"],
+      "port": 8765
     }
   ]
 }

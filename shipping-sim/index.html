@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bluewater shipping sim</title>
+<meta name="claude:search" content="A sandbox management game in which you run a merchant shipping company across dry bulk, crude and product tankers, chemical, LPG and LNG carriers and containerships. Freight markets replay historical cycles from 2000 to 2025 and then continue as a simulation. You buy, build, charter and finance ships, negotiate voyage and time charters, and set crew, technical, insurance and safety policies on a live world map. Similar to a shipping tycoon or business strategy simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<section id="setup" class="setup">
+  <div class="poster">
+    <svg class="scene" viewBox="0 0 800 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b3540"/><stop offset=".5" stop-color="#1d6573"/><stop offset=".82" stop-color="#e98a52"/><stop offset="1" stop-color="#ffc08a"/></linearGradient>
+        <linearGradient id="deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f6474"/><stop offset="1" stop-color="#082a33"/></linearGradient>
+        <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3d6"/><stop offset=".55" stop-color="#ffd29a"/><stop offset="1" stop-color="#ffb070" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect width="800" height="520" fill="url(#dawn)"/>
+      <circle cx="590" cy="318" r="120" fill="url(#sun)"/><circle cx="590" cy="318" r="34" fill="#fff1d2"/>
+      <g fill="#2a5560" opacity=".55"><path d="M0 330 L60 318 L130 326 L190 312 L250 322 L320 330 Z"/><path d="M640 330 L700 314 L760 320 L800 312 L800 330 Z"/></g>
+      <g fill="#123c47" opacity=".75">
+        <path d="M120 329 h70 l6 -4 h-12 v-8 h-8 v8 h-46 v-5 h-6 v5 h-6 z"/>
+        <path d="M430 329 h48 l4 -3 h-8 v-6 h-6 v6 h-30 v-3 h-5 v3 h-4 z"/>
+        <path d="M680 329 h40 l3 -3 h-6 v-5 h-5 v5 h-24 h-4 z"/>
+      </g>
+      <rect y="328" width="800" height="192" fill="url(#deep)"/>
+      <g stroke="#ffd8b0" stroke-opacity=".5" stroke-width="2" fill="none"><path d="M520 340 h140 M540 352 h100 M560 366 h70 M575 382 h40"/></g>
+      <g stroke="#9fd0db" stroke-opacity=".18" stroke-width="2" fill="none"><path d="M0 360 q40 -6 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0"/><path d="M0 410 q50 -8 100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0"/><path d="M0 470 q60 -9 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0"/></g>
+    </svg>
+    <div id="hero" class="hero"></div>
+    <div class="ptext"><h1>Bluewater</h1><p>Found a shipping company and steer it through booms, busts, wars, canal closures and new rules. Every chartering, technical, crewing, financing and safety call is yours.</p></div>
+  </div>
+  <form id="setupform" class="setupform">
+    <h2>Found your company</h2>
+    <label>Company name <input id="cname" value="Bluewater Shipping" maxlength="40" autocomplete="off"></label>
+    <label>Start year <b id="syearv">2005</b><input id="syear" type="range" min="2000" max="2025" value="2005"></label>
+    <fieldset><legend>Markets</legend>
+      <label class="radio"><input type="radio" name="smode" value="hist" checked> Replay history, then simulate</label>
+      <label class="radio"><input type="radio" name="smode" value="sim"> Simulated from the start year</label>
+    </fieldset>
+    <label>Founders' capital <select id="scap"><option value="60">$60m: a small owner</option><option value="150" selected>$150m: a mid-sized owner</option><option value="400">$400m: a backed start-up</option></select></label>
+    <label>Starting fleet <select id="sstart"><option value="none">None: buy, charter in or build</option><option value="dry" selected>Two Kamsarmax bulk carriers</option><option value="crude">Two Aframax crude tankers</option><option value="product">Two MR product tankers</option><option value="chem">Two 38k chemical tankers</option><option value="lpg">Two VLGC gas carriers</option><option value="lng">Two LNG carriers</option><option value="box">Two Panamax containerships</option></select></label>
+    <div class="row wrap"><label>Funnel colour <select id="livery"><option value="#ff5b14">International orange</option><option value="#d4232f">Signal red</option><option value="#1f6fd1">Azure</option><option value="#f2c230">Yellow</option><option value="#1e9d6c">Green</option><option value="#f4f6f6">White</option></select></label><label>Random seed <input id="sseed" type="number" inputmode="numeric" placeholder="random"></label></div>
+    <p id="snote" class="mute small"></p>
+    <div class="row wrap"><button type="submit">Found the company</button><button type="button" id="continue" class="ghost" hidden>Continue saved game</button></div>
+  </form>
+</section>
+
+<div id="game" hidden>
+  <header class="top">
+    <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ff5b14"/><path d="M6 19 h17 l4 -4 h-6 v-5 h-4 v5 h-11 z" fill="#0d3f4a"/><path d="M5 23 q3 -2 5.5 0 t5.5 0 t5.5 0 t5.5 0" stroke="#fff" stroke-width="1.8" fill="none"/></svg><div><b id="hname">Bluewater</b><span id="hdate"></span></div></div>
+    <div class="time" role="group" aria-label="Game speed">
+      <button class="spd" data-a="spd" data-s="0" aria-label="Pause" aria-pressed="true"><svg viewBox="0 0 20 20"><rect x="5" y="4" width="3.5" height="12"/><rect x="11.5" y="4" width="3.5" height="12"/></svg></button>
+      <button class="spd" data-a="spd" data-s="1" aria-label="1 day per second"><svg viewBox="0 0 20 20"><path d="M6 4 L15 10 L6 16 Z"/></svg></button>
+      <button class="spd" data-a="spd" data-s="2" aria-label="4 days per second"><svg viewBox="0 0 20 20"><path d="M2 4 L10 10 L2 16 Z M10 4 L18 10 L10 16 Z"/></svg></button>
+      <button class="spd" data-a="spd" data-s="3" aria-label="12 days per second"><svg viewBox="0 0 24 20"><path d="M1 4 L8 10 L1 16 Z M8 4 L15 10 L8 16 Z M15 4 L22 10 L15 16 Z"/></svg></button>
+      <button class="spd" data-a="spd" data-s="4" aria-label="30 days per second"><svg viewBox="0 0 28 20"><path d="M1 4 L7 10 L1 16 Z M7 4 L13 10 L7 16 Z M13 4 L19 10 L13 16 Z M19 4 L25 10 L19 16 Z"/></svg></button>
+    </div>
+    <dl class="hk"><div><dt>Cash</dt><dd id="hcash"></dd></div><div><dt>Company NAV</dt><dd id="hnav"></dd></div><div class="w"><dt>Your wealth</dt><dd id="hwealth"></dd></div></dl>
+    <button class="menu" data-a="menu" aria-label="Menu"><svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="2"/><rect x="3" y="9" width="14" height="2"/><rect x="3" y="13" width="14" height="2"/></svg></button>
+  </header>
+  <nav class="tabs scroll" aria-label="Sections">
+    <button id="tab-bridge" data-a="tab" data-t="bridge">Bridge <span class="badge" hidden></span></button>
+    <button id="tab-fleet" data-a="tab" data-t="fleet">Fleet</button>
+    <button id="tab-charter" data-a="tab" data-t="charter">Chartering</button>
+    <button id="tab-snp" data-a="tab" data-t="snp">Sale &amp; purchase</button>
+    <button id="tab-nb" data-a="tab" data-t="nb">Newbuilding</button>
+    <button id="tab-markets" data-a="tab" data-t="markets">Markets</button>
+    <button id="tab-finance" data-a="tab" data-t="finance">Finance</button>
+    <button id="tab-company" data-a="tab" data-t="company">Company</button>
+    <button id="tab-news" data-a="tab" data-t="news">News</button>
+  </nav>
+  <main id="main"></main>
+</div>
+<div id="modal" class="modal" hidden><div id="mbox" class="mbox" role="dialog" aria-modal="true"></div></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="js/data.js"></script>
+<script src="js/land.js"></script>
+<script src="js/market.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ops.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/map.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/ui2.js"></script>
+<script>{
+  const go = d => SG.U.start(d || {});
+  window.claude?.hot?.ready ? window.claude.hot.ready(go) : go(window.claude?.hot?.data ?? {});
+}</script>
+</body>
+</html>

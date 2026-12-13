@@ -1,0 +1,245 @@
+// Interface: Sale & purchase, Newbuilding, Markets, Finance, Company, News, menu and game over.
+(function () {
+const SG = window.SG, E = SG.E, M = SG.Market, esc = SG.CH.esc, SP = SG.SP, U = SG.U, F = U.F, sel = U.sel, segDot = U.segDot;
+const $ = s => document.querySelector(s);
+const G = () => U.G();
+const A = U.A, C = U.C, I = U.I;
+
+// ---------- Sale & purchase ----------
+U.views.snp = () => {
+  const g = G(), seg = U.snpSeg;
+  const list = g.snp.filter(o => seg === 'all' || SG.CLASS[o.cls].seg === seg);
+  let h = `<section class="head"><h1>Sale &amp; purchase</h1><p class="mute">Second-hand ships offered through S&amp;P brokers. Asking prices start above market; an inspection reveals the true condition before you commit.</p></section>
+  <div class="chips scroll">${[['all', 'All']].concat(Object.entries(SG.SEGMENTS).map(([k, v]) => [k, v.short])).map(([k, l]) => `<button data-a="snpseg" data-k="${k}" aria-pressed="${seg === k}">${l}</button>`).join('')}</div>
+  <div class="tablewrap"><table class="stack"><thead><tr><th>Ship</th><th>Built</th><th>Condition</th><th>Asking</th><th>Your valuation</th><th>Lying</th><th></th></tr></thead><tbody>${list.map(o => { const v = M.value(g, o.cls, o.age, o.condShown, o.ext) * 1e6; return `<tr><td>${segDot(SG.CLASS[o.cls].seg)}<b>${esc(F.cls(o.cls))}</b><br><span class="mute small">${esc(SG.CLASS[o.cls].size)}${o.ext.eco ? ', eco' : ''}${o.ext.scrubber ? ', scrubber' : ''}</span></td><td>${SG.yearOf(o.built)} ${esc(SG.YARDS[o.yard].name)}</td><td>${U.condBar(o.condShown)} ${o.inspected ? '' : '<span class="mute small">est.</span>'}</td><td>${F.m(o.counter || o.ask)}</td><td>${F.m(v)}</td><td>${esc(F.pn(o.port))}</td><td><button data-a="neg" data-k="snp" data-id="${o.id}">Negotiate</button></td></tr>`; }).join('') || '<tr><td colspan="7" class="mute">Nothing on the market in this segment right now.</td></tr>'}</tbody></table></div>`;
+  if (g.snpDeals && g.snpDeals.length) h += `<div class="panel"><h3>Awaiting delivery</h3>${g.snpDeals.map(d => `<div class="li"><span>${segDot(SG.CLASS[d.o.cls].seg)}${esc(F.cls(d.o.cls))}, built ${SG.yearOf(d.o.built)}: ${F.m(d.price)} (deposit ${F.m(d.dep)} paid)</span><span class="mute">delivery ${F.date(d.deliv)}</span></div>`).join('')}</div>`;
+  const forSale = g.ships.filter(s => s.forSale || s.st === 'sold' || s.st === 'scrapping');
+  if (forSale.length) h += `<div class="panel"><h3>Your ships for sale</h3>${forSale.map(s => `<div class="li"><span>${esc(s.name)}: ${s.forSale ? 'asking ' + F.m(s.forSale.ask) + ', market ' + F.m(E.value(g, s)) : esc(U.status(s))}</span>${s.forSale ? `<button class="ghost" data-a="unlist" data-id="${s.id}">Withdraw</button>` : ''}</div>`).join('')}</div>`;
+  h += `<div class="panel"><h3>Values today ($m)</h3><div class="tablewrap"><table class="num"><thead><tr><th>Class</th><th>Newbuild</th><th>Resale</th><th>5 yrs</th><th>10 yrs</th><th>15 yrs</th><th>20 yrs</th><th>Scrap</th></tr></thead><tbody>${SG.CLASSES.filter(c => seg === 'all' || c.seg === seg).map(c => { const v = a => M.value(g, c.id, a, 85, { eco: E.year(g) - a >= 2013 }); const q = g.mk.cur[c.id]; return `<tr><td>${segDot(c.seg)}${esc(c.name)}</td><td>${q.nb.toFixed(1)}</td><td>${v(0.5).toFixed(1)}</td><td>${v(5).toFixed(1)}</td><td>${v(10).toFixed(1)}</td><td>${v(15).toFixed(1)}</td><td>${v(20).toFixed(1)}</td><td>${(c.ldt * g.mk.cur.scrap / 1e6).toFixed(1)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+  return h;
+};
+A.snpseg = d => { U.snpSeg = d.k; U.render(true); };
+
+// ---------- Newbuilding ----------
+const nbQuote = () => { const g = G(), n = U.nb; return E.nbQuote(g, n.cls, n.yard, { scrubber: n.scrubber, df: n.df, supervision: n.supervision, sched: n.sched, fin: n.fin }); };
+U.views.nb = () => {
+  const g = G(), n = U.nb, y = E.year(g);
+  if (E.nbAvail(g, n.cls)) n.cls = SG.CLASSES.find(c => !E.nbAvail(g, c.id)).id;
+  const ob = Object.keys(SG.SEGMENTS).map(s => [s, M.obRatio(g, s, g.mk.cur.m)]);
+  let h = `<section class="head"><h1>Newbuilding</h1><p class="mute">Order ships from Chinese, Korean or Japanese yards. Delivery takes ${Math.round(nbQuote().leadM)} months at today's yard backlog. Installments fall due at milestones; the balance on delivery (Ch.5, Ch.7).</p></section>
+  <div class="nbgrid"><form class="panel" id="nbform" onsubmit="return false">
+    <label>Ship type ${sel('nbcls', SG.CLASSES.map(c => [c.id, `${SG.SEGMENTS[c.seg].short}: ${c.name} (${c.size})${E.nbAvail(g, c.id) ? ' — ' + E.nbAvail(g, c.id) : ''}`, !!E.nbAvail(g, c.id)]), n.cls, 'data-i="nb"')}</label>
+    <fieldset><legend>Shipyard</legend><div class="row wrap">${Object.entries(SG.YARDS).map(([k, v]) => `<label class="radio"><input type="radio" name="nbyard" value="${k}" data-i="nb" ${n.yard === k ? 'checked' : ''}> ${v.name} <small>price ×${v.price}, ${v.lead >= 0 ? '+' : ''}${v.lead} months, quality ${v.quality}</small></label>`).join('')}</div></fieldset>
+    <fieldset><legend>Specification</legend>
+      <label class="chk"><input type="checkbox" id="nbscr" data-i="nb" ${n.scrubber ? 'checked' : ''} ${y < 2015 ? 'disabled' : ''}> Exhaust gas scrubber${y < 2015 ? ' (from 2015)' : ''}</label>
+      <label class="chk"><input type="checkbox" id="nbdf" data-i="nb" ${n.df ? 'checked' : ''} ${y < 2016 || SG.CLASS[n.cls].seg === 'lng' ? 'disabled' : ''}> LNG dual-fuel engine (+12-15%, cheaper and cleaner fuel)${y < 2016 ? ' (from 2016)' : ''}</label>
+      <label>Site supervision ${sel('nbsup', [['standard', 'Standard: one superintendent'], ['premium', 'Premium: full site team (better build quality)']], n.supervision, 'data-i="nb"')}</label></fieldset>
+    <fieldset><legend>Payment and finance</legend>
+      <label>Installments ${sel('nbsched', [['std', 'Heavy tail: 10/10/10/10/60'], ['front', 'Even: 5 × 20% (3% discount)']], n.sched, 'data-i="nb"')}</label>
+      <label>Delivery financing ${sel('nbfin', [['cash', 'Pay cash'], ['bank', 'Commercial bank loan at delivery'], ['eca', 'Export credit agency loan (80%, 12 years)']], n.fin, 'data-i="nb"')}</label>
+      <label>Name (optional) <input id="nbname" maxlength="28" value="${esc(n.name || '')}" data-i="nb"></label></fieldset>
+  </form><div class="panel" id="nbq"></div></div>`;
+  h += `<div class="panel"><h3>Orderbook as share of fleet</h3>${ob.map(([s, v]) => `<div class="hbar"><span>${SG.SEGMENTS[s].name}</span><span class="bar"><i style="width:${Math.min(100, v * 100 / 0.8)}%;background:${SG.SEGMENTS[s].color}"></i></span><b>${F.p(v)}</b></div>`).join('')}<p class="mute small">A heavy orderbook means more ships arriving: freight rates usually fall when deliveries peak.</p></div>`;
+  if (g.nbs.length) h += `<div class="panel"><h3>Your orderbook</h3>${g.nbs.map(b => `<div class="li"><span>${segDot(SG.CLASS[b.cls].seg)}<b>${esc(b.name || F.cls(b.cls))}</b> · ${esc(SG.YARDS[b.yard].name)} · ${F.m(b.price)} · next: ${esc((b.sched.find(x => !x.paid) || { label: 'delivery' }).label)} ${F.date((b.sched.find(x => !x.paid) || { d: b.deliv }).d)}</span><span class="mute">paid ${F.m(b.paid)} · delivery ${F.date(b.deliv)}</span></div>`).join('')}</div>`;
+  return h;
+};
+U.after.nb = () => nbQ();
+const nbQ = () => {
+  const g = G(), q = nbQuote(), el = $('#nbq'); if (!el) return;
+  const c = SG.CLASS[q.cls], first = q.price * q.sched[0].pct;
+  el.innerHTML = `${SP.side(q.cls, g.livery, false)}<h3>${esc(c.name)} · ${esc(c.size)}</h3><dl class="facts wide"><div><dt>Contract price</dt><dd>${F.m(q.price)}</dd></div><div><dt>Delivery</dt><dd>${F.date(q.deliv)} (${q.leadM} months)</dd></div><div><dt>Due on signing</dt><dd>${F.m(first + q.sup)}</dd></div><div><dt>1-yr TC today</dt><dd>${F.d(g.mk.cur[q.cls].tc1 * 1000)}/day</dd></div><div><dt>Breakeven (opex + capital)</dt><dd>${F.d(g.mk.cur[q.cls].be * 1000)}/day</dd></div></dl>
+  <ol class="steps">${q.sched.map(s => `<li><span>${esc(s.label)}</span><span>${F.date(s.d)}</span><b>${F.m(q.price * s.pct)}</b></li>`).join('')}</ol>
+  <div class="row"><button data-a="nborder" ${g.co.cash < first + q.sup ? 'disabled' : ''}>Sign shipbuilding contract</button></div>${g.co.cash < first + q.sup ? '<p class="neg small">Not enough cash for the first installment.</p>' : ''}`;
+};
+I.nb = () => {
+  const n = U.nb; n.cls = $('#nbcls').value; n.yard = (document.querySelector('input[name=nbyard]:checked') || {}).value || n.yard;
+  n.scrubber = $('#nbscr').checked; n.df = $('#nbdf').checked; n.supervision = $('#nbsup').value; n.sched = $('#nbsched').value; n.fin = $('#nbfin').value; n.name = $('#nbname').value;
+  nbQ();
+};
+A.nborder = () => { const g = G(), q = nbQuote(); E.orderNb(g, q, (U.nb.name || '').trim() || null); U.nb.name = ''; U.toast('Contract signed', `${F.cls(q.cls)} for delivery ${F.date(q.deliv)}.`); U.render(true); };
+
+// ---------- Markets ----------
+U.views.markets = () => {
+  const g = G(); if (!U.mkCls) U.mkCls = (g.ships[0] && g.ships[0].cls) || 'CAPE';
+  const c = SG.CLASS[U.mkCls];
+  const groups = Object.entries(SG.SEGMENTS).map(([k, v]) => `<div class="cg"><span>${segDot(k)}${v.short}</span>${SG.CLASSES.filter(x => x.seg === k).map(x => `<button data-a="mkcls" data-k="${x.id}" aria-pressed="${x.id === U.mkCls}">${esc(x.name)}</button>`).join('')}</div>`).join('');
+  const q = g.mk.cur[U.mkCls];
+  let h = `<section class="head"><h1>Markets</h1><p class="mute">${g.mode === 'hist' && g.mk.cur.m < g.mk.simStart ? 'Replaying market history (indicative annual averages with monthly shape). After 2025 the market is simulated.' : 'Simulated market: supply responds to orders, scrapping and deliveries; demand to the world economy and events.'}</p></section>
+  <div class="classpick scroll">${groups}</div>
+  <div class="kpis five"><div><span>Spot TCE</span><b>${F.d(q.spot * 1000)}</b></div><div><span>1-yr time charter</span><b>${F.d(q.tc1 * 1000)}</b></div><div><span>3-yr time charter</span><b>${F.d(M.tc(g, U.mkCls, 3) * 1000)}</b></div><div><span>Newbuild price</span><b>${F.m(q.nb * 1e6)}</b></div><div><span>5-yr-old value</span><b>${F.m(M.value(g, U.mkCls, 5, 85) * 1e6)}</b></div></div>
+  <div class="row wrap">${[['all', 'Since 2000'], ['10', '10 years'], ['3', '3 years']].map(([k, l]) => `<button class="ghost" data-a="mkrange" data-k="${k}" aria-pressed="${(U.mkRange || 'all') === k}">${l}</button>`).join('')}</div>
+  <div class="panel"><h3>${esc(c.name)} earnings, $/day${c.ffa ? ` · forward curve (${c.ffa} FFA)` : ''}</h3><div id="ch1" class="chartbox"></div></div>
+  <div class="grid2"><div class="panel"><h3>Ship prices, $m</h3><div id="ch2" class="chartbox"></div></div><div class="panel"><h3>${esc(SG.SEGMENTS[c.seg].name)}: orderbook, % of fleet</h3><div id="ch3" class="chartbox"></div></div>
+  <div class="panel"><h3>Bunker fuel, $/tonne</h3><div id="ch4" class="chartbox"></div></div><div class="panel"><h3>Interest rates and carbon, %, $/t CO₂</h3><div id="ch5" class="chartbox"></div></div></div>
+  <div class="panel"><h3>All markets today</h3><div class="tablewrap"><table class="num"><thead><tr><th>Class</th><th>Spot $/day</th><th>vs month ago</th><th>1-yr TC</th><th>3-yr TC</th><th>Newbuild $m</th><th>Long-run TC</th></tr></thead><tbody>${SG.CLASSES.map(x => { const z = g.mk.cur[x.id], p = M.c(g, x.id, 'spot', g.mk.cur.m - 1) || z.spot, ch = z.spot / p - 1; return `<tr><td>${segDot(x.seg)}${esc(x.name)}</td><td>${F.d(z.spot * 1000)}</td><td class="${ch >= 0 ? 'pos' : 'neg'}">${ch >= 0 ? '+' : ''}${(ch * 100).toFixed(0)}%</td><td>${F.d(z.tc1 * 1000)}</td><td>${F.d(M.tc(g, x.id, 3) * 1000)}</td><td>${z.nb.toFixed(1)}</td><td>${F.d(z.lr * 1000)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+  return h;
+};
+U.after.markets = () => {
+  const g = G(), id = U.mkCls, c = SG.CLASS[id], m1 = g.mk.cur.m, r = U.mkRange || 'all';
+  const m0 = r === 'all' ? 0 : Math.max(0, m1 - (+r) * 12);
+  const rng = f => { const o = []; for (let m = m0; m <= m1; m++) o.push([m, f(m)]); return o; };
+  const band = g.mk.simStart <= m1 ? [g.mk.simStart, m1 + 24] : null;
+  const fwd = []; for (let k = 0; k <= 24; k++) fwd.push([m1 + k, M.forward(g, id, k, k) * 1000]);
+  const s1 = [{ name: c.basis === 'tc' ? '1-yr TC' : 'Spot', color: SG.SEGMENTS[c.seg].color, pts: rng(m => M.c(g, id, 'spot', m) * 1000) }];
+  if (c.basis !== 'tc') s1.push({ name: '1-yr TC', color: 'var(--ink)', w: 1.4, pts: rng(m => M.c(g, id, 'tc1', m) * 1000) });
+  if (c.ffa) s1.push({ name: 'Forward', color: 'var(--acc)', dash: true, pts: fwd });
+  s1.push({ name: 'Long-run', color: 'var(--mute)', dash: true, w: 1, pts: rng(m => M.lr(g, id, m) * 1000) });
+  SG.CH.line($('#ch1'), s1, { band, marker: m1, yFmt: v => '$' + (v / 1000).toFixed(0) + 'k', h: 260 });
+  SG.CH.line($('#ch2'), [{ name: 'Newbuild', color: SG.SEGMENTS[c.seg].color, pts: rng(m => M.c(g, id, 'nb', m)) }, { name: 'Scrap', color: 'var(--mute)', pts: rng(m => c.ldt * M.g(g, 'scrap', m) / 1e6) }], { band, marker: m1, yMin: 0 });
+  SG.CH.line($('#ch3'), [{ name: 'Orderbook', color: SG.SEGMENTS[c.seg].color, area: true, pts: rng(m => M.obRatio(g, c.seg, m) * 100) }], { band, marker: m1, yMin: 0, yFmt: v => v.toFixed(0) + '%' });
+  SG.CH.line($('#ch4'), [{ name: 'HSFO 3.5%', color: '#8a6d3b', pts: rng(m => M.g(g, 'hsfo', m)) }, { name: 'VLSFO 0.5%', color: 'var(--acc)', pts: rng(m => m >= 240 ? M.g(g, 'vlsfo', m) : null) }], { band, marker: m1, yMin: 0 });
+  SG.CH.line($('#ch5'), [{ name: 'LIBOR/SOFR', color: '#2f7fd1', pts: rng(m => M.g(g, 'libor', m)) }, { name: 'Loan margin', color: 'var(--mute)', pts: rng(m => M.g(g, 'margin', m)) }, { name: 'EUA $/t ÷10', color: '#3f8f5a', pts: rng(m => M.g(g, 'eua', m) / 10) }], { band, marker: m1, yMin: 0 });
+};
+A.mkcls = d => { U.mkCls = d.k; U.render(true); };
+A.mkrange = d => { U.mkRange = d.k; U.render(true); };
+
+// ---------- Finance ----------
+const PL = [['Revenue', [['Freight', 'freight'], ['Demurrage', 'dem'], ['Time-charter hire', 'hire'], ['Pool earnings', 'pool']]],
+  ['Voyage costs', [['Bunkers', 'bunkers'], ['Port costs', 'ports'], ['Canal tolls', 'canal'], ['Commissions', 'comm'], ['EU ETS', 'ets'], ['War risk and security', 'war'], ['Charter-in hire', 'tcin']]],
+  ['Running costs', [['Operating expenses', 'opex'], ['Management fees', 'mgmt'], ['Insurance', 'ins'], ['Flag and tonnage tax', 'flag'], ['Dry docking', 'dd'], ['Claims and incidents', 'claims'], ['Shore overheads', 'ga']]],
+  ['Below EBITDA', [['Depreciation', 'dep'], ['Interest and dividends on preferred', 'interest'], ['Financing fees', 'fin'], ['Hedging result', 'hedge'], ['Gain on ship sales', 'gain']]]];
+U.views.finance = () => {
+  const g = G(), co = g.co, fv = E.fleetValue(g), debt = E.debt(g), nbv = E.nbValue(g), hm = E.hedgeMtm(g), pref = g.prefs.reduce((a, p) => a + p.amt, 0), nav = E.nav(g);
+  const stake = co.playerShares / co.shares;
+  let h = `<section class="head"><h1>Finance</h1><p class="mute">Balance sheet at market values, profit and loss, debt, equity and hedging (Ch.7).</p></section>
+  <div class="kpis five"><div><span>Cash</span><b class="${co.cash < 0 ? 'neg' : ''}">${F.m(co.cash)}</b></div><div><span>Fleet at market</span><b>${F.m(fv)}</b></div><div><span>Debt</span><b>${F.m(debt)}</b></div><div><span>Loan-to-value</span><b>${fv ? F.p(debt / fv) : '–'}</b></div><div><span>Net asset value</span><b>${F.m(nav)}</b></div><div><span>Your stake</span><b>${(stake * 100).toFixed(1)}%</b></div><div><span>Your wealth</span><b>${F.m(E.wealth(g))}</b></div>${co.listed ? `<div><span>Share price / NAV</span><b>${F.p(E.pnav(g))}</b></div><div><span>Market cap</span><b>${F.m(E.sharePrice(g) * co.shares)}</b></div>` : ''}</div>
+  <div class="panel"><h3>Net asset value and your wealth</h3><div id="navch" class="chartbox"></div></div>
+  <div class="grid2"><div class="panel"><h3>Balance sheet</h3><table class="mini fin"><tbody><tr><td>Cash</td><td>${F.m(co.cash)}</td></tr><tr><td>Ships at market value</td><td>${F.m(fv)}</td></tr><tr><td>Newbuilding contracts</td><td>${F.m(nbv)}</td></tr><tr><td>Hedges at market</td><td>${F.m(hm)}</td></tr><tr class="tot"><td>Total assets</td><td>${F.m(co.cash + fv + nbv + hm)}</td></tr>${['bank', 'eca', 'lease', 'bond'].map(k => { const v = g.loans.filter(l => l.kind === k).reduce((a, l) => a + l.bal, 0); return v ? `<tr><td>${{ bank: 'Bank loans', eca: 'ECA loans', lease: 'Sale & leaseback', bond: 'Bonds' }[k]}</td><td>−${F.m(v)}</td></tr>` : ''; }).join('')}${pref ? `<tr><td>Preferred equity</td><td>−${F.m(pref)}</td></tr>` : ''}<tr class="tot"><td>Net asset value</td><td>${F.m(nav)}</td></tr></tbody></table></div>
+  <div class="panel"><h3>Profit and loss</h3>${plTable(g)}</div></div>`;
+  // loans
+  h += `<div class="panel"><h3>Debt</h3><div class="tablewrap"><table class="stack"><thead><tr><th>Lender</th><th>Balance</th><th>Rate</th><th>Maturity</th><th>Security cover</th><th>Prepay</th></tr></thead><tbody>${g.loans.map(l => { const coll = l.ships.reduce((a, id) => { const s = E.ship(g, id); return a + (s ? E.value(g, s) : 0); }, 0); const cov = l.vmc ? coll / Math.max(1, l.bal) : null; return `<tr><td><b>${esc(l.lender)}</b><br><span class="mute small">${{ bank: 'Term loan', eca: 'ECA loan', lease: 'Sale & leaseback', bond: 'Unsecured bond' }[l.kind]}${l.ships.length ? ' on ' + l.ships.map(id => (E.ship(g, id) || { name: '?' }).name).map(esc).join(', ') : ''}</span></td><td>${F.m(l.bal)}</td><td>${E.loanRate(g, l).toFixed(2)}%</td><td>${F.date(l.end)}</td><td class="${cov && cov < l.vmc ? 'neg' : ''}">${cov ? F.p(cov) + ' (min ' + F.p(l.vmc) + ')' : '–'}</td><td><div class="row"><input type="number" id="pp-${l.id}" step="1" min="0" value="${Math.round(Math.min(l.bal, Math.max(0, g.co.cash)) / 1e6)}" aria-label="Prepay $m" class="sm"><button class="ghost" data-a="prepay" data-id="${l.id}">Prepay $m</button></div></td></tr>`; }).join('') || '<tr><td colspan="6" class="mute">No debt.</td></tr>'}</tbody></table></div></div>`;
+  // new finance
+  const free = g.ships.filter(s => s.own !== 'tcin' && s.st !== 'sold' && s.st !== 'scrapping' && !g.loans.some(l => l.ships.includes(s.id)));
+  const off = U.loanOff;
+  h += `<div class="grid2"><div class="panel"><h3>Secured ship finance</h3><p class="mute small">Borrow against unencumbered ships. Banks lend up to the market loan-to-value, with a minimum value covenant; leasing houses go further at a higher cost.</p>
+    ${free.length ? `<div class="checks">${free.map(s => `<label class="chk"><input type="checkbox" class="coll" value="${s.id}" ${U.coll && U.coll.includes(s.id) ? 'checked' : ''}> ${esc(s.name)} <small>${F.m(E.value(g, s))}</small></label>`).join('')}</div>
+    <div class="row wrap"><button data-a="loanq" data-k="bank">Bank term loan</button><button class="ghost" data-a="loanq" data-k="lease">Sale &amp; leaseback</button></div>` : '<p class="mute">All owned ships are already mortgaged.</p>'}
+    ${off ? (off.err ? `<p class="neg">${esc(off.err)}</p>` : `<div class="quote"><b>${esc(off.lender)}</b><p>Up to ${F.m(off.amt)} (${F.p(off.amt / off.val)} of ${F.m(off.val)}) at LIBOR + ${off.margin.toFixed(2)}% (${off.rate.toFixed(2)}% today), ${off.termY}-year term, repaid over ${off.profileY} years${off.termY < off.profileY ? ' with a balloon' : ''}. Fee ${(off.fee * 100).toFixed(1)}%. Minimum security cover ${F.p(off.vmc)}.${off.note ? ' ' + esc(off.note) + '.' : ''}</p><div class="row"><input type="number" id="loanamt" class="sm" value="${Math.floor(off.amt / 1e6)}" aria-label="Amount $m"><button data-a="loantake">Draw $m</button></div></div>`) : ''}</div>`;
+  const bo = E.bondOffer(g), eq = ['pe', 'ipo', 'follow', 'pref'].map(k => [k, E.equityOffer(g, k)]);
+  h += `<div class="panel"><h3>Capital markets</h3>
+    <div class="li"><span><b>High-yield bond</b><small>${bo.err ? esc(bo.err) : `${bo.coupon.toFixed(2)}% fixed, 5-year bullet, ${F.m(bo.min)}–${F.m(bo.max)}`}</small></span>${bo.err ? '' : `<span class="row"><input type="number" id="bondamt" class="sm" value="${Math.round(bo.min / 1e6)}" aria-label="Amount $m"><button class="ghost" data-a="bond">Issue $m</button></span>`}</div>
+    ${eq.map(([k, o]) => `<div class="li"><span><b>${{ pe: 'Private equity', ipo: 'Initial public offering', follow: 'Follow-on offering', pref: 'Preferred equity' }[k]}</b><small>${o.err ? esc(o.err) : k === 'pref' ? `${o.rate.toFixed(1)}% dividend, up to ${F.m(o.max)}. ${esc(o.note)}` : `At ${F.p(o.pnav)} of NAV, fees ${F.p(o.cost)}, up to ${F.m(o.max)}.${o.note ? ' ' + esc(o.note) + '.' : ''}`}</small></span>${o.err ? '' : `<span class="row"><input type="number" id="eq-${k}" class="sm" value="${Math.round(Math.min(o.max, 50e6) / 1e6)}" aria-label="Amount $m"><button class="ghost" data-a="equity" data-k="${k}">Raise $m</button></span>`}</div>`).join('')}
+    <div class="li"><span><b>Dividend</b><small>Paid to all shareholders; your share goes to your personal wealth.</small></span><span class="row"><input type="number" id="divamt" class="sm" value="5" aria-label="Dividend $m"><button class="ghost" data-a="div">Pay $m</button></span></div>
+    ${co.listed ? `<div class="li"><span><b>Share buyback</b><small>At ${F.p(E.pnav(g))} of NAV.</small></span><span class="row"><input type="number" id="bbamt" class="sm" value="10" aria-label="Buyback $m"><button class="ghost" data-a="buyback">Buy back $m</button></span></div>` : ''}</div></div>`;
+  // hedging
+  const ffaCls = SG.CLASSES.filter(c => c.ffa);
+  const hf = U.hf || (U.hf = { cls: (g.ships.find(s => SG.CLASS[s.cls].ffa) || { cls: 'CAPE' }).cls, side: 'sell', per: 'q1', qty: 30 });
+  const P = { q1: [1, 3, 'Next quarter'], q2: [4, 6, 'Quarter after'], h1: [1, 6, 'Next 6 months'], y1: [1, 12, 'Next 12 months'], y2: [13, 24, 'Year after next'] };
+  const fq = E.ffaQuote(g, hf.cls, P[hf.per][0], P[hf.per][1]);
+  h += `<div class="panel"><h3>Hedging</h3><p class="mute small">Freight forward agreements settle monthly against the average spot index: selling forward locks in earnings for ships you own; buying protects charter-in or COA commitments. Bunker swaps fix fuel costs; interest rate swaps fix floating loan rates.</p>
+    <div class="hedges"><div class="quote"><b>Freight forward (FFA)</b><div class="grid2">${'<label>Route ' + sel('hfcls', ffaCls.map(c => [c.id, `${c.ffa} · ${c.name}`]), hf.cls, 'data-i="hf"') + '</label>'}<label>Side ${sel('hfside', [['sell', 'Sell (owner hedge)'], ['buy', 'Buy (charterer hedge)']], hf.side, 'data-i="hf"')}</label><label>Period ${sel('hfper', Object.entries(P).map(([k, v]) => [k, v[2]]), hf.per, 'data-i="hf"')}</label><label>Days per month ${sel('hfqty', [[15, '15 (half a ship)'], [30, '30 (one ship)'], [60, '60 (two ships)'], [90, '90']], hf.qty, 'data-i="hf"')}</label></div><p>Price <b>${F.d(fq)}/day</b> vs spot ${F.d(g.mk.cur[hf.cls].spot * 1000)}</p><button data-a="ffa">Trade</button></div>
+    <div class="quote"><b>Bunker swap</b><label>Tonnes per month <input type="number" id="bsqty" class="sm" value="2000" step="500"></label><label>Months ${sel('bsm', [[6, '6'], [12, '12'], [24, '24']], 12)}</label><p>Fixed price ≈ <b>${F.d(g.mk.cur.comp)}/t</b></p><button class="ghost" data-a="bswap">Buy swap (fix fuel cost)</button></div>
+    <div class="quote"><b>Interest rate swap</b><label>Notional $m <input type="number" id="irsn" class="sm" value="${Math.max(10, Math.round(debt / 2e6))}"></label><label>Years ${sel('irsy', [[2, '2'], [3, '3'], [5, '5']], 3)}</label><p>Pay fixed <b>${E.swapRate(g, 3).toFixed(2)}%</b> vs LIBOR ${g.mk.cur.libor.toFixed(2)}%</p><button class="ghost" data-a="irs">Pay fixed</button></div></div>
+    ${g.hedges.length ? `<div class="tablewrap"><table class="stack"><thead><tr><th>Position</th><th>Period</th><th>Fixed</th><th>Realised</th><th>Mark-to-market</th><th></th></tr></thead><tbody>${g.hedges.map(x => `<tr><td>${x.kind === 'ffa' ? `${x.side === 'sell' ? 'Sold' : 'Bought'} ${esc(SG.CLASS[x.cls].ffa)} ${x.qty} days/month` : x.kind === 'bunker' ? `Bunker swap ${F.n(x.qty)} t/month` : `IRS ${F.m(x.qty)} pay fixed`}</td><td>${SG.fmtMonth(x.m0)} – ${SG.fmtMonth(x.m1)}</td><td>${x.kind === 'ffa' ? F.d(x.price) + '/day' : x.kind === 'bunker' ? F.d(x.price) + '/t' : x.price.toFixed(2) + '%'}</td><td class="${(x.realised || 0) < 0 ? 'neg' : 'pos'}">${F.k(x.realised || 0)}</td><td class="${x.mtm < 0 ? 'neg' : 'pos'}">${F.k(x.mtm)}</td><td><button class="ghost" data-a="hclose" data-id="${x.id}">Close out</button></td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
+  return h;
+};
+const plTable = g => {
+  const cur = U.ledgerSum(0), y = U.ledgerSum(12), all = U.ledgerSum(10000);
+  const cols = [['This month', cur], ['Last 12 months', y], ['Since founding', all]];
+  let h = `<div class="tablewrap"><table class="mini fin pl"><thead><tr><th></th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>`;
+  let ebitda = cols.map(() => 0);
+  PL.forEach(([grp, rows], gi) => {
+    if (gi === 3) h += `<tr class="tot"><td>EBITDA</td>${ebitda.map(v => `<td class="${v < 0 ? 'neg' : ''}">${F.m(v)}</td>`).join('')}</tr>`;
+    h += `<tr class="grp"><td colspan="4">${grp}</td></tr>`;
+    for (const [l, k] of rows) { const vals = cols.map(c => c[1][k] || 0); if (vals.every(v => !v)) continue; if (gi < 3) ebitda = ebitda.map((e, i) => e + vals[i]); h += `<tr><td>${l}</td>${vals.map(v => `<td class="${v < 0 ? 'neg' : ''}">${F.m(v)}</td>`).join('')}</tr>`; }
+  });
+  h += `<tr class="tot"><td>Net profit</td>${cols.map(c => { const v = U.netOf(c[1]); return `<td class="${v < 0 ? 'neg' : 'pos'}">${F.m(v)}</td>`; }).join('')}</tr></tbody></table></div>`;
+  return h;
+};
+U.after.finance = () => {
+  const g = G(); const pts = g.navHist.map(r => [r.d, r.nav]), w = g.navHist.map(r => [r.d, r.w]);
+  if (pts.length < 3) { $('#navch').innerHTML = '<p class="mute">The chart fills in as time passes.</p>'; $('#navch').style.minHeight = '0'; return; }
+  SG.CH.line($('#navch'), [{ name: 'NAV', color: 'var(--acc)', area: true, pts }, { name: 'Your wealth', color: 'var(--ink)', pts: w }], { x: 'day', yFmt: v => '$' + (v / 1e6).toFixed(0) + 'm', zero: true });
+};
+A.prepay = d => { const g = G(), l = g.loans.find(x => x.id === +d.id); if (!l) return; const amt = (+$('#pp-' + l.id).value || 0) * 1e6; const a = E.prepay(g, l, amt); U.toast('Prepayment', `${F.m(a)} repaid to ${l.lender}.`); U.render(true); };
+A.loanq = d => { const g = G(); U.coll = [...document.querySelectorAll('.coll:checked')].map(x => +x.value); U.loanOff = E.loanOffer(g, d.k, U.coll); U.render(true); };
+A.loantake = () => { const g = G(), o = U.loanOff; if (!o || o.err) return; const amt = Math.min(o.amt, (+$('#loanamt').value || 0) * 1e6); if (amt <= 0) return; E.takeLoan(g, o, amt); U.loanOff = null; U.coll = []; U.toast('Loan drawn', `${F.m(amt)} from ${o.lender}.`); U.render(true); };
+A.bond = () => { const g = G(), o = E.bondOffer(g); if (o.err) return; const amt = SG.clamp((+$('#bondamt').value || 0) * 1e6, o.min, o.max); E.issueBond(g, o, amt); U.render(true); };
+A.equity = d => { const g = G(), o = E.equityOffer(g, d.k); if (o.err) return; const amt = Math.min(o.max, (+$('#eq-' + d.k).value || 0) * 1e6); if (amt <= 0) return; E.raiseEquity(g, o, amt); U.render(true); };
+A.div = () => { E.dividend(G(), (+$('#divamt').value || 0) * 1e6); U.render(true); };
+A.buyback = () => { E.buyback(G(), (+$('#bbamt').value || 0) * 1e6); U.render(true); };
+I.hf = () => { U.hf = { cls: $('#hfcls').value, side: $('#hfside').value, per: $('#hfper').value, qty: +$('#hfqty').value }; U.render(true); };
+A.ffa = () => { const P = { q1: [1, 3], q2: [4, 6], h1: [1, 6], y1: [1, 12], y2: [13, 24] }[U.hf.per]; const h = E.addHedge(G(), { kind: 'ffa', cls: U.hf.cls, side: U.hf.side, from: P[0], to: P[1], qty: U.hf.qty }); U.toast('FFA traded', `${U.hf.side === 'sell' ? 'Sold' : 'Bought'} ${SG.CLASS[U.hf.cls].ffa} at ${F.d(h.price)}/day.`); U.render(true); };
+A.bswap = () => { const m = +$('#bsm').value; E.addHedge(G(), { kind: 'bunker', side: 'buy', from: 1, to: m, qty: +$('#bsqty').value || 0 }); U.render(true); };
+A.irs = () => { const y = +$('#irsy').value; E.addHedge(G(), { kind: 'irs', from: 1, to: y * 12, qty: (+$('#irsn').value || 0) * 1e6 }); U.render(true); };
+A.hclose = d => { const g = G(), h = g.hedges.find(x => x.id === +d.id); if (h) { E.closeHedge(g, h); U.render(true); } };
+
+// ---------- Company: organisation & policies ----------
+U.views.company = () => {
+  const g = G(), co = g.co, req = E.required(g); g._covDay = -1; const cov = E.coverage(g);
+  const own = g.ships.filter(s => s.own !== 'tcin'), idx = E.idx(g);
+  const k = co.kpi, spi = co.spi;
+  let h = `<section class="head"><h1>Company</h1><p class="mute">Organisation, crew, technical, insurance, energy and safety policies, and the performance indicators that charterers, banks and port states judge you by.</p></section>`;
+  h += `<div class="panel"><h3>Shore organisation</h3><p class="mute small">Understaffed departments cost money in other ways: weaker fixtures, lost demurrage claims, higher port costs, poorer maintenance and more detentions (Ch.2, Ch.5).</p>
+    <div class="tablewrap"><table class="stack"><thead><tr><th>Department</th><th>Staff</th><th>Needed</th><th>Coverage</th><th>Cost per year</th></tr></thead><tbody>${Object.entries(SG.DEPTS).map(([key, d]) => `<tr><td><b>${d.name}</b><br><span class="mute small">${esc(d.desc)}</span></td><td><div class="row"><button class="ghost sq" data-a="dept" data-k="${key}" data-d="-1" aria-label="Fewer">−</button><b>${co.depts[key]}</b><button class="ghost sq" data-a="dept" data-k="${key}" data-d="1" aria-label="More">+</button></div></td><td>${req[key].toFixed(1)}</td><td><span class="bar"><i style="width:${Math.min(100, cov[key] / 1.2 * 100)}%;background:${cov[key] >= 1 ? 'var(--good)' : cov[key] > 0.7 ? 'var(--warn)' : 'var(--bad)'}"></i></span></td><td>${F.k(co.depts[key] * d.salary * 1000 * 1.25 * idx)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  h += `<div class="grid2"><div class="panel"><h3>Crew (Ch.4)</h3>
+    <label>Officer and rating source ${sel('crsrc', Object.entries(SG.CREW_SRC).map(([key, v]) => [key, v.name]), co.crew.src, 'data-c="crew" data-k="src"')}</label>
+    <label>Wage policy ${sel('crwage', [[0, 'ITF/market scale'], [0.05, '+5% above market'], [0.1, '+10% (retention)'], [0.2, '+20% (employer of choice)']], co.crew.wage, 'data-c="crew" data-k="wage"')}</label>
+    <label>Training days per seafarer per year ${sel('crtrain', [0, 2, 3, 5, 8].map(v => [v, String(v)]), co.crew.training, 'data-c="crew" data-k="training"')}</label>
+    <label>Cadets per ship ${sel('crcad', [0, 1, 2, 3].map(v => [v, String(v)]), co.crew.cadets, 'data-c="crew" data-k="cadets"')}</label>
+    <label>Crewing ${sel('crsch', Object.entries(SG.CREW_SCHEME).map(([key, v]) => [key, v.name + (v.fee ? ` ($${v.fee}/day per ship)` : '')]), co.crew.scheme, 'data-c="crew" data-k="scheme"')}</label>
+    <p class="small">Crew competence ${Math.min(100, E.crewComp(g, { own: 'owned', mgmt: 'inhouse' }) * 100).toFixed(0)}/100 · retention ${F.p(E.retention(g))}. Competence cuts accidents, injuries, detentions and fuel use. It applies to ships you manage in-house.</p></div>
+  <div class="panel"><h3>Technical and registry (Ch.1, Ch.5)</h3>
+    <label>Management for all owned ships ${sel('pmgmt', Object.entries(SG.MGMT).map(([key, v]) => [key, v.name]), co.mgmt, 'data-c="pol" data-k="mgmt"')}</label>
+    <label>Maintenance for all owned ships ${sel('pmaint', Object.entries(SG.MAINT).map(([key, v]) => [key, v.name]), co.maint, 'data-c="pol" data-k="maint"')}</label>
+    <label>Flag for all owned ships ${sel('pflag', SG.FLAGS.map(f => [f.id, `${f.name}: ${f.note}`]), co.flag, 'data-c="pol" data-k="flag"')}</label>
+    <label>Classification society ${sel('psoc', Object.entries(SG.CLASS_SOC).map(([key, v]) => [key, v.name]), co.soc, 'data-c="pol" data-k="soc"')}</label>
+    <label>Book special surveys automatically at ${sel('pdock', [['', 'Off (I will book them)']].concat(Object.entries(E.DOCKS).map(([key, d]) => [key, d.name])), co.autoDock || '', 'data-c="pol" data-k="autoDock"')}</label>
+    <p class="mute small">Changing flag or management costs a one-off fee per ship.</p></div>
+  <div class="panel"><h3>Insurance (Ch.10)</h3>
+    <label>Hull &amp; machinery deductible ${sel('ided', Object.keys(SG.DEDUCT).map(v => [v, `$${v}k (premium ${(SG.DEDUCT[v] * 100).toFixed(2)}% of value)`]), co.ins.ded, 'data-c="ins" data-k="ded"')}</label>
+    <label>Protection &amp; indemnity ${sel('ipandi', Object.entries(SG.PANDI).map(([key, v]) => [key, `${v.name} ($${v.rate}/GT)`]), co.ins.pandi, 'data-c="ins" data-k="pandi"')}</label>
+    <label class="chk"><input type="checkbox" data-c="insb" data-k="loh" ${co.ins.loh ? 'checked' : ''}> Loss of hire (90 days cover after 14 days)</label>
+    <label class="chk"><input type="checkbox" data-c="insb" data-k="kr" ${co.ins.kr ? 'checked' : ''}> Kidnap &amp; ransom</label>
+    <p class="mute small">Fixed-premium P&amp;I is cheaper but caps cover: a large spill can exceed it. Freight, demurrage and defence (FD&amp;D) is included with the club.</p></div>
+  <div class="panel"><h3>Energy efficiency (Ch.8)</h3>
+    <label>Ship energy efficiency management plan ${sel('seemp', Object.entries(SG.SEEMP).map(([key, v]) => [key, `${v.name}${v.cost ? ` ($${v.cost}k/ship/yr, −${v.save * 100}% fuel)` : ''}`]), co.seemp, 'data-c="pol" data-k="seemp"')}</label>
+    <div class="tablewrap"><table class="mini"><thead><tr><th>Ship</th><th>CII</th><th>History</th></tr></thead><tbody>${own.map(s => `<tr><td>${esc(s.name)}</td><td><b class="cii cii-${s.cii.rating}">${s.cii.rating}</b></td><td>${s.cii.hist.slice(-4).map(x => x.y + ': ' + x.rating).join(' · ') || '–'}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">No owned ships.</td></tr>'}</tbody></table></div><p class="mute small">Carbon intensity ratings apply from 2023; D for three years or one E requires a corrective plan, and charterers discount poor ratings.</p></div></div>`;
+  h += `<div class="panel"><h3>Safety, quality and performance indicators (Ch.1, Ch.9)</h3><div class="grid2"><div>${Object.entries(spi).length ? Object.entries(spi).map(([key, v]) => `<div class="hbar"><span>${key[0].toUpperCase() + key.slice(1)}</span><span class="bar"><i style="width:${Math.max(2, v)}%;background:${v > 70 ? 'var(--good)' : v > 45 ? 'var(--warn)' : 'var(--bad)'}"></i></span><b>${Math.round(v)}</b></div>`).join('') : '<p class="mute">Indicators are scored at the end of the first month.</p>'}<div class="hbar"><span><b>Reputation</b></span><span class="bar"><i style="width:${co.rep}%;background:var(--acc)"></i></span><b>${Math.round(co.rep)}</b></div></div>
+    <div><p>Oil major vetting: <b>TMSA stage ${co.tmsa} of 4</b>${co.tmsaUntil ? `, next stage on ${F.date(co.tmsaUntil)}` : ''}.</p>${co.tmsa < 4 && !co.tmsaUntil ? `<button class="ghost" data-a="tmsa">Start TMSA improvement programme (${F.k(250000 * co.tmsa * idx)}, 10 months)</button>` : ''}
+    <table class="mini"><tbody>${[['Ship-days this year', F.n(k.shipDays)], ['Lost-time injuries', k.ltis], ['Port State Control inspections', `${k.psc} (${k.psc ? F.p(k.pscClean / k.psc) : '–'} clean)`], ['Detentions', k.det], ['Machinery breakdowns', k.brk], ['Collisions and groundings', k.coll], ['Oil spills', k.spills], ['Piracy incidents', k.piracy], ['Cargo claims', k.claims], ['MLC breaches', k.mlc], ['Off-hire days', F.n(k.offhire)]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+  return h;
+};
+C.crew = el => { const g = G(), key = el.dataset.k; g.co.crew[key] = ['wage', 'training', 'cadets'].includes(key) ? +el.value : el.value; U.dirty = true; };
+C.pol = el => { const g = G(), key = el.dataset.k, v = el.value; if (key === 'mgmt' || key === 'flag' || key === 'soc' || key === 'maint') { g.co[key] = v; E.applyAll(g, key, v); } else g.co[key] = v || null; U.render(true); };
+C.ins = el => { const g = G(); g.co.ins[el.dataset.k] = el.dataset.k === 'ded' ? +el.value : el.value; };
+C.insb = el => { G().co.ins[el.dataset.k] = el.checked; };
+A.dept = d => { const g = G(); E.setDept(g, d.k, g.co.depts[d.k] + (+d.d)); g._covDay = -1; U.render(true); };
+A.tmsa = () => { const err = E.startTmsa(G()); if (err) U.toast('Cannot start', err); U.render(true); };
+
+// ---------- News ----------
+U.views.news = () => {
+  const g = G(), f = U.newsF;
+  const list = g.news.filter(n => f === 'all' || (f === 'co' ? n.kind === 'co' : f === 'bad' ? n.kind === 'bad' : n.kind === 'world' || n.kind === 'mkt'));
+  return `<section class="head"><h1>News and log</h1></section><div class="chips scroll">${[['all', 'Everything'], ['world', 'World and markets'], ['co', 'Company'], ['bad', 'Incidents']].map(([key, l]) => `<button data-a="newsf" data-k="${key}" aria-pressed="${f === key}">${l}</button>`).join('')}</div><div class="news long">${list.map(U.newsItem).join('') || '<p class="mute">Nothing yet.</p>'}</div>`;
+};
+A.newsf = d => { U.newsF = d.k; U.render(true); };
+
+// ---------- menu: save, load, export, help ----------
+A.menu = () => {
+  const g = G(), slots = U.slots();
+  U.open(`<div class="mh"><div><h2>Menu</h2><p class="mute">${g ? esc(g.name) + ' · ' + F.date(g.day) : ''}</p></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>
+  ${g ? `<section class="ms"><h3>Save</h3><div class="row wrap">${[0, 1, 2].map(i => `<button class="ghost" data-a="savesl" data-i="${i}">Slot ${i + 1}${slots[i] ? ': ' + esc(slots[i].name) + ', ' + F.date(slots[i].day) : ''}</button>`).join('')}</div><p class="mute small">The game also saves automatically each month in this browser.</p></section>` : ''}
+  <section class="ms"><h3>Load</h3><div class="row wrap">${slots.map((s, i) => s ? `<button class="ghost" data-a="loadsl" data-i="${i}">${esc(s.name)}, ${F.date(s.day)}</button>` : '').join('') || '<span class="mute">No saved slots.</span>'}</div></section>
+  <section class="ms"><h3>Transfer a save</h3><textarea id="savetxt" rows="4" placeholder="Paste a saved game here to load it"></textarea><div class="row wrap">${g ? '<button class="ghost" data-a="export">Copy current game</button>' : ''}<button class="ghost" data-a="import">Load pasted game</button></div></section>
+  <section class="ms"><h3>Game</h3><div class="row wrap"><button class="ghost" data-a="help">How to play</button><button class="ghost" data-a="newgame">New company</button></div></section>`);
+};
+A.savesl = d => { const g = G(), slots = U.slots(); slots[+d.i] = { name: g.name, day: g.day, data: JSON.stringify(g) }; if (U.store.set('bluewater-slots-v1', JSON.stringify(slots))) U.toast('Saved', `Slot ${+d.i + 1}.`); else U.toast('Could not save', 'Browser storage is unavailable or full. Use Copy current game instead.'); A.menu(); };
+A.loadsl = d => { const s = U.slots()[+d.i]; if (!s) return; try { U.setG(JSON.parse(s.data)); U.close(); U.enter(); } catch (e) { U.toast('Could not load', 'The slot is damaged.'); } };
+A.export = () => { const t = JSON.stringify(G()); $('#savetxt').value = t; navigator.clipboard && navigator.clipboard.writeText(t).then(() => U.toast('Copied', 'Paste it somewhere safe; paste it back here to load.'), () => U.toast('Copy it manually', 'Select the text in the box.')); };
+A.import = () => { try { const g = JSON.parse($('#savetxt').value); if (!g || !g.mk || !g.co) throw 0; U.setG(g); U.close(); U.enter(); } catch (e) { U.toast('Not a saved game', 'The pasted text could not be read.'); } };
+A.newgame = () => { U.open(`<div class="mh"><div><h2>Start a new company?</h2><p class="mute">The current game stays in its save slots and the monthly autosave until you overwrite them.</p></div></div><div class="row"><button data-a="newgo">Start over</button><button class="ghost" data-a="menu">Back</button></div>`); };
+A.newgo = () => { U.close(); U.setG(null); U.showSetup(); };
+A.help = () => U.open(`<div class="mh"><div><h2>How to play</h2><p class="mute">Your options follow the shipping operations management functions: chartering, technical, crew, safety, finance, insurance and energy.</p></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div><div class="help">
+  <h3>Goal</h3><p>There is none but your own: grow the largest fleet, the richest owner, the safest operator or a niche specialist. Your wealth is your share of the company's net asset value plus dividends received.</p>
+  <h3>Time</h3><p>Press play or keys 1–4 to run time, space to pause. The game pauses when a decision needs you.</p>
+  <h3>Getting ships</h3><p>Buy second-hand ships in Sale &amp; purchase (inspect before you buy), order newbuildings, or charter ships in. Banks lend against ships in Finance.</p>
+  <h3>Employment</h3><p>Voyage charters pay freight per tonne or in Worldscale; you pay bunkers, port costs and canals and earn demurrage if laytime is exceeded. Compare offers by time-charter equivalent (TCE). Time charters pay a fixed daily hire for a period. Pools share earnings with similar ships. Container ships only trade on time charter.</p>
+  <h3>Running the ships</h3><p>Choose in-house or third-party management, maintenance level, crew policy, flag and class. Poor choices show up as breakdowns, detentions, injuries, claims and a weaker reputation, which oil majors check before fixing your ships. Every five years each ship needs a special survey in dry dock.</p>
+  <h3>Money</h3><p>Watch loan covenants: if ship values fall below the minimum security cover the bank can force a sale. Balloons must be refinanced at maturity. Hedge freight with FFAs, fuel with bunker swaps and interest with swaps. If cash stays negative for 60 days the company fails.</p>
+  <h3>Markets</h3><p>Rates move with supply and demand. Orders placed in booms deliver into busts. In history mode the real cycle of 2000–2025 replays; afterwards, or in simulated mode, the cycle is generated.</p></div>`);
+U.gameOver = () => {
+  const g = G();
+  U.open(`<div class="mh"><div><h2>The company has failed</h2><p>${esc(g.over.reason)}</p></div></div><dl class="facts wide"><div><dt>Founded</dt><dd>${F.date(g.co.founded)}</dd></div><div><dt>Failed</dt><dd>${F.date(g.day)}</dd></div><div><dt>Peak NAV</dt><dd>${F.m(Math.max(...g.navHist.map(r => r.nav)))}</dd></div><div><dt>Your wealth</dt><dd>${F.m(Math.max(0, E.wealth(g)))}</dd></div></dl><div class="row"><button data-a="newgo">Start a new company</button></div>`);
+};
+})();
