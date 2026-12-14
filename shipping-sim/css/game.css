@@ -162,3 +162,13 @@ svg.side{width:100%;height:auto;display:block}
   table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}
   .mbox{padding:14px}.mapwrap{height:52vh}.shipcard .sc-h{display:none}.shipcard{padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
+/* world events */
+.tone{font-style:normal;display:inline-block;width:1.3em;text-align:center;margin-right:4px;font-size:.85em}.tone.up{color:var(--good)}.tone.dn{color:var(--bad)}.tone.mx{color:var(--mute)}
+.prec{font-size:14px;color:var(--mute)}.prec b{color:var(--ink);font-weight:600;margin-right:4px}
+.ni .prec{margin-top:2px}.ni .prec button.link{margin-left:6px;font-size:14px}
+.effs{margin:6px 0 10px;padding-left:18px;columns:2 240px;column-gap:24px}.effs li{font-size:14px;break-inside:avoid;margin:2px 0}
+.scenp .row.between h3{margin:0}.scenp .li:first-of-type{border-top:1px solid var(--line)}.scenp>p{margin:6px 0 0}
+.scenlist details{border-top:1px solid var(--line);padding:4px 0}.scenlist details.live summary b{color:var(--acc)}
+.scenlist summary{cursor:pointer;min-height:44px;padding:8px 0;list-style-position:outside}.scenlist summary b{font-weight:600}
+.scenlist summary small{display:block;color:var(--mute);margin-left:1.6em}
+.scenlist details>p,.scenlist details>ul,.scenlist details>.row{margin-left:1.6em}

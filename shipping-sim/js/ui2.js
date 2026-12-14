@@ -65,6 +65,7 @@ U.views.markets = () => {
   const groups = Object.entries(SG.SEGMENTS).map(([k, v]) => `<div class="cg"><span>${segDot(k)}${v.short}</span>${SG.CLASSES.filter(x => x.seg === k).map(x => `<button data-a="mkcls" data-k="${x.id}" aria-pressed="${x.id === U.mkCls}">${esc(x.name)}</button>`).join('')}</div>`).join('');
   const q = g.mk.cur[U.mkCls];
   let h = `<section class="head"><h1>Markets</h1><p class="mute">${g.mode === 'hist' && g.mk.cur.m < g.mk.simStart ? 'Replaying market history (indicative annual averages with monthly shape). After 2025 the market is simulated.' : 'Simulated market: supply responds to orders, scrapping and deliveries; demand to the world economy and events.'}</p></section>
+  ${U.scenPanel(g, true)}
   <div class="classpick scroll">${groups}</div>
   <div class="kpis five"><div><span>Spot TCE</span><b>${F.d(q.spot * 1000)}</b></div><div><span>1-yr time charter</span><b>${F.d(q.tc1 * 1000)}</b></div><div><span>3-yr time charter</span><b>${F.d(M.tc(g, U.mkCls, 3) * 1000)}</b></div><div><span>Newbuild price</span><b>${F.m(q.nb * 1e6)}</b></div><div><span>5-yr-old value</span><b>${F.m(M.value(g, U.mkCls, 5, 85) * 1e6)}</b></div></div>
   <div class="row wrap">${[['all', 'Since 2000'], ['10', '10 years'], ['3', '3 years']].map(([k, l]) => `<button class="ghost" data-a="mkrange" data-k="${k}" aria-pressed="${(U.mkRange || 'all') === k}">${l}</button>`).join('')}</div>
@@ -215,6 +216,51 @@ U.views.news = () => {
 };
 A.newsf = d => { U.newsF = d.k; U.render(true); };
 
+// ---------- world events (js/scenarios.js) ----------
+const EVR = [[0, 'Off'], [0.5, 'Calm'], [1, 'Normal'], [2, 'Turbulent']];
+const evrName = v => (EVR.find(x => x[0] === (v ?? 1)) || [0, 'Custom'])[1];
+U.tone = t => t > 0 ? '<i class="tone up" role="img" aria-label="Mostly good for owners" title="Mostly good for owners">▲</i>' : t < 0 ? '<i class="tone dn" role="img" aria-label="Mostly bad for owners" title="Mostly bad for owners">▼</i>' : '<i class="tone mx" role="img" aria-label="Mixed for owners" title="Mixed for owners">◆</i>';
+U.scenLive = g => M.liveScenarios(g).map(e => ({ e, sc: SG.SCEN[e.id] }));
+U.scenRow = (g, e, sc) => `<div class="li"><span>${U.tone(sc.tone)}<b>${esc(sc.t)}</b><small>${esc(SG.SCEN_CATS[sc.cat])}${sc.fut ? ' · hypothetical' : ''} · ${g.day > e.end ? 'effects fading' : 'until about ' + F.date(e.end)}</small></span><button class="ghost" data-a="scen" data-k="${sc.id}">Details</button></div>`;
+// panel for Markets (wide) and the Bridge (compact)
+U.scenPanel = (g, wide) => {
+  const live = U.scenLive(g), sim = g.mk.cur.m >= g.mk.simStart;
+  if (!wide && !live.length) return '';
+  const note = sim ? (live.length ? '' : `<p class="mute small">No world event is shaping the market right now. Frequency: ${evrName(g.evRate)}.</p>`)
+    : `<p class="mute small">The real history of world events is replaying. Generated world events begin with the simulated market in ${F.date(SG.dayOf(SG.Y0 + Math.floor(g.mk.simStart / 12), g.mk.simStart % 12, 1))}.</p>`;
+  return `<div class="panel tight scenp"><div class="row between"><h3>World events</h3>${wide ? '<button class="ghost" data-a="scenlib">Scenario library</button>' : ''}</div>${live.map(x => U.scenRow(g, x.e, x.sc)).join('')}${note}</div>`;
+};
+// full description of one scenario
+U.scenBody = (g, sc) => {
+  const live = g.mk.events.find(e => e.id === sc.id && g.day >= e.d && (g.day <= e.end || SG.scenProf(e, g.mk.cur.m) > 0));
+  const seen = (g.mk.seen || []).includes(sc.id);
+  const st = live ? `<span class="tag" style="--c:var(--acc)">${g.day > live.end ? 'Fading' : 'Active until about ' + F.date(live.end)}</span>` : seen ? '<span class="tag">Happened in this game</span>' : '';
+  const go = M.canForce(g, sc.id) ? `<button class="ghost" data-a="scengo" data-k="${sc.id}">Start it now</button>` : '';
+  const names = ids => ids.map(id => SG.SCEN[id] ? SG.SCEN[id].t : id).join('; ');
+  const cond = [sc.needs ? `Only while one of these is running: ${names(sc.needs)}.` : '', sc.ends ? `Ends these if they are running: ${names(sc.ends)}.` : ''].filter(Boolean);
+  return `<p>${esc(sc.x)}</p><p class="prec"><b>${sc.fut ? 'Hypothetical, based on' : 'Precedent'}</b> ${esc(sc.ref)}</p>
+    <ul class="effs">${SG.scenEffects(sc).map(t => `<li>${esc(t)}</li>`).join('')}</ul>${cond.map(t => `<p class="mute small">${esc(t)}</p>`).join('')}
+    <div class="row wrap">${st}${sc.fut ? '<span class="tag">Hypothetical</span>' : ''}<span class="tag">${esc(SG.SCEN_CATS[sc.cat])}</span><span class="tag">About ${sc.dur} month${sc.dur === 1 ? '' : 's'}</span>${sc.y0 > 2026 ? `<span class="tag">Not before ${sc.y0}</span>` : ''}${sc.once ? '<span class="tag">Once per game</span>' : ''}${go}</div>`;
+};
+A.scen = d => { const g = G(), sc = SG.SCEN[d.k]; if (!sc) return; U.open(`<div class="mh"><div><h2>${U.tone(sc.tone)} ${esc(sc.t)}</h2></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>${U.scenBody(g, sc)}<div class="row"><button class="ghost" data-a="scenlib">Scenario library</button></div>`); };
+A.scenlib = d => {
+  const g = G(); if (d && d.k) U.scCat = d.k; const cat = U.scCat || 'all', sim = g.mk.cur.m >= g.mk.simStart;
+  const inCat = (s, k) => k === 'all' || (k === 'seen' ? (g.mk.seen || []).includes(s.id) : k === 'hist' ? !s.fut : k === 'fut' ? !!s.fut : s.cat === k);
+  const list = SG.SCENARIOS.filter(s => inCat(s, cat));
+  const n = SG.SCENARIOS.length, nf = SG.SCENARIOS.filter(s => s.fut).length, up = SG.SCENARIOS.filter(s => s.tone > 0).length, dn = SG.SCENARIOS.filter(s => s.tone < 0).length;
+  const perYear = M.EV_RATE * 12 * (g.evRate ?? 1);
+  U.open(`<div class="mh"><div><h2>Scenario library</h2><p class="mute">${n} world events: ${n - nf} modelled on real precedents and ${nf} hypothetical future ones, each built on a real trend or risk. ${up} are mostly good for owners, ${dn} mostly bad and ${n - up - dn} mixed. In the simulated market they strike at random and change demand, costs, finance, ports and routes. Hypothetical events only happen in simulated years from 2026, some only later.</p></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>
+  <div class="row wrap"><label>Frequency ${sel('evrate', EVR.map(([v, l]) => [v, l]), g.evRate ?? 1, 'data-c="evrate"')}</label><span class="mute small">${perYear ? `About ${perYear < 1 ? 'one every ' + (1 / perYear).toFixed(1) + ' years' : (Math.round(perYear * 10) / 10) + ' a year'}` : 'No new world events'}${sim ? '' : ' once the market is simulated'}.</span></div>
+  <div class="chips scroll">${[['all', 'All'], ['seen', 'This game'], ['hist', 'Historical'], ['fut', 'Hypothetical future'], ...Object.entries(SG.SCEN_CATS)].map(([k, l]) => `<button data-a="scenlib" data-k="${k}" aria-pressed="${cat === k}">${esc(l)}<small>${SG.SCENARIOS.filter(s => inCat(s, k)).length}</small></button>`).join('')}</div>
+  <div class="scenlist">${list.map(sc => `<details${(g.mk.events.some(e => e.id === sc.id && g.day >= e.d && g.day <= e.end)) ? ' class="live"' : ''}><summary>${U.tone(sc.tone)}<b>${esc(sc.t)}</b><small>${sc.fut ? 'Hypothetical' + (sc.y0 > 2026 ? ', not before ' + sc.y0 : '') : esc(sc.ref.split(':')[0].split(';')[0])}</small></summary>${U.scenBody(g, sc)}</details>`).join('') || '<p class="mute">None yet.</p>'}</div>`);
+};
+C.evrate = el => { G().evRate = +el.value; A.scenlib(); };
+A.scengo = d => {
+  const g = G(), sc = SG.SCEN[d.k], e = M.forceScenario(g, d.k);
+  if (!e) { U.toast('Not available', 'World events can be started once the market is simulated, not while the same event is running, and some only while the event they follow is running.'); return; }
+  E.histEvents(g); U.close(); U.toast('World event started', sc.t); U.render(true);
+};
+
 // ---------- menu: save, load, export, help ----------
 A.menu = () => {
   const g = G(), slots = U.slots();
@@ -222,7 +268,7 @@ A.menu = () => {
   ${g ? `<section class="ms"><h3>Save</h3><div class="row wrap">${[0, 1, 2].map(i => `<button class="ghost" data-a="savesl" data-i="${i}">Slot ${i + 1}${slots[i] ? ': ' + esc(slots[i].name) + ', ' + F.date(slots[i].day) : ''}</button>`).join('')}</div><p class="mute small">The game also saves automatically each month in this browser.</p></section>` : ''}
   <section class="ms"><h3>Load</h3><div class="row wrap">${slots.map((s, i) => s ? `<button class="ghost" data-a="loadsl" data-i="${i}">${esc(s.name)}, ${F.date(s.day)}</button>` : '').join('') || '<span class="mute">No saved slots.</span>'}</div></section>
   <section class="ms"><h3>Transfer a save</h3><textarea id="savetxt" rows="4" placeholder="Paste a saved game here to load it"></textarea><div class="row wrap">${g ? '<button class="ghost" data-a="export">Copy current game</button>' : ''}<button class="ghost" data-a="import">Load pasted game</button></div></section>
-  <section class="ms"><h3>Game</h3><div class="row wrap"><button class="ghost" data-a="help">How to play</button><button class="ghost" data-a="newgame">New company</button></div></section>`);
+  <section class="ms"><h3>Game</h3><div class="row wrap"><button class="ghost" data-a="help">How to play</button><button class="ghost" data-a="scenlib">Scenario library</button><button class="ghost" data-a="newgame">New company</button></div></section>`);
 };
 A.savesl = d => { const g = G(), slots = U.slots(); slots[+d.i] = { name: g.name, day: g.day, data: JSON.stringify(g) }; if (U.store.set('bluewater-slots-v1', JSON.stringify(slots))) U.toast('Saved', `Slot ${+d.i + 1}.`); else U.toast('Could not save', 'Browser storage is unavailable or full. Use Copy current game instead.'); A.menu(); };
 A.loadsl = d => { const s = U.slots()[+d.i]; if (!s) return; try { U.setG(JSON.parse(s.data)); U.close(); U.enter(); } catch (e) { U.toast('Could not load', 'The slot is damaged.'); } };
@@ -237,7 +283,8 @@ A.help = () => U.open(`<div class="mh"><div><h2>How to play</h2><p class="mute">
   <h3>Employment</h3><p>Voyage charters pay freight per tonne or in Worldscale; you pay bunkers, port costs and canals and earn demurrage if laytime is exceeded. Compare offers by time-charter equivalent (TCE). Time charters pay a fixed daily hire for a period. Pools share earnings with similar ships. Container ships only trade on time charter.</p>
   <h3>Running the ships</h3><p>Choose in-house or third-party management, maintenance level, crew policy, flag and class. Poor choices show up as breakdowns, detentions, injuries, claims and a weaker reputation, which oil majors check before fixing your ships. Every five years each ship needs a special survey in dry dock.</p>
   <h3>Money</h3><p>Watch loan covenants: if ship values fall below the minimum security cover the bank can force a sale. Balloons must be refinanced at maturity. Hedge freight with FFAs, fuel with bunker swaps and interest with swaps. If cash stays negative for 60 days the company fails.</p>
-  <h3>Markets</h3><p>Rates move with supply and demand. Orders placed in booms deliver into busts. In history mode the real cycle of 2000–2025 replays; afterwards, or in simulated mode, the cycle is generated.</p></div>`);
+  <h3>Markets</h3><p>Rates move with supply and demand. Orders placed in booms deliver into busts. In history mode the real cycle of 2000–2025 replays; afterwards, or in simulated mode, the cycle is generated.</p>
+  <h3>World events</h3><p>In the simulated market, world events strike at random: wars and sanctions, canal closures, financial crises, strikes, pandemics, fraud, disasters and new regulation. Most are modelled on real precedents; the hypothetical ones extrapolate today’s trends and risks (a carbon price on shipping, autonomous ships, a blockade, a Red Sea reopening) and only happen in simulated years from 2026. Each changes demand, costs, finance, ports or routes for a while, and some ask for your decision. See them under Markets, or browse and start them in the Scenario library.</p></div>`);
 U.gameOver = () => {
   const g = G();
   U.open(`<div class="mh"><div><h2>The company has failed</h2><p>${esc(g.over.reason)}</p></div></div><dl class="facts wide"><div><dt>Founded</dt><dd>${F.date(g.co.founded)}</dd></div><div><dt>Failed</dt><dd>${F.date(g.day)}</dd></div><div><dt>Peak NAV</dt><dd>${F.m(Math.max(...g.navHist.map(r => r.nav)))}</dd></div><div><dt>Your wealth</dt><dd>${F.m(Math.max(0, E.wealth(g)))}</dd></div></dl><div class="row"><button data-a="newgo">Start a new company</button></div>`);

@@ -42,7 +42,7 @@ E.marketVoyage = (G, cls, load, disch) => {
   let canalD = 0, canal = 0;
   for (const t of rt.tags) if (t === 'suez' || t === 'panama') { canalD += 1.3; canal += E.canalToll(G, c, t, true) * (1 + br * 0.8); }
   const seaL = L / (v * 24) * 1.04, seaB = B / ((v + 0.5) * 24) * 1.04;
-  const port = ops.load + ops.disch + 2 * (0.6 + (SG.CONGESTION[load] || 0.6) * 0.5) + 0.7;
+  const port = ops.load + ops.disch + 2 * (0.6 + (SG.CONGESTION[load] || 0.6) * 0.5) + 0.7 + 2 * M.wait(G, load);
   const days = seaL + seaB + port + canalD;
   const fuelT = (c.cons * (seaL + seaB * 0.82) * E.mktFuel(G) + c.cons * 0.12 * port) * (c.seg === 'lng' ? 0.75 : 1);
   const fuel = fuelT * G.mk.cur.comp;
@@ -60,7 +60,7 @@ E.chartererFor = (G, c, period) => {
 E.mkOrder = (G, cls, opts = {}) => {
   const c = SG.CLASS[cls]; if (c.basis === 'tc') return null;
   const lanes = E.lanes(G, cls); if (!lanes.length) return null;
-  const ln = opts.lane || SG.wpick(G, lanes, l => l[2]);
+  const ln = opts.lane || SG.wpick(G, lanes, l => M.laneW(G, l));
   const ch = opts.ch || E.chartererFor(G, c);
   const qty = Math.round(c.cap * (c.basis === 'ws' ? 1 : 0.9 + 0.1 * r(G)) / 1000) * 1000;
   const mv = E.marketVoyage(G, cls, ln[0], ln[1]);
@@ -131,7 +131,7 @@ E.refreshMarkets = (G, init) => {
       for (let k = mineN; k < want && (init || r(G) < 0.6); k++) {
         const lanes = E.lanes(G, cls); if (!lanes.length) break;
         const dist = l => l[0] === pos.port ? 0 : (SG.route(pos.port, l[0], { suez: true, panama: true }) || { nm: 9000 }).nm;
-        const ln = SG.wpick(G, lanes, l => l[2] * Math.exp(-dist(l) / 2200));
+        const ln = SG.wpick(G, lanes, l => M.laneW(G, l) * Math.exp(-dist(l) / 2200));
         const eta = pos.day - G.day + dist(ln) / ((c.speed + 0.5) * 24) * 1.05;
         const o = E.mkOrder(G, cls, { lane: ln, lcIn: Math.max(1, eta + 3 * rn(G) + 1.5), exp: 3 + 6 * r(G) });
         if (o) { o.for = s.id; G.orders.push(o); }
@@ -189,7 +189,7 @@ E.estimate = (G, s, o, speedKey, opts = {}) => {
   const bal = pos.port === o.load ? null : E.seaLeg(G, s, pos.port, o.load, false, speedKey, avoid);
   const lad = E.seaLeg(G, s, o.load, o.disch, true, speedKey, avoid);
   const eta = pos.day + (bal ? bal.days : 0);
-  const wait = (SG.CONGESTION[o.load] || 0.6) * 0.8 + (SG.CONGESTION[o.disch] || 0.6) * 0.8;
+  const wait = (SG.CONGESTION[o.load] || 0.6) * 0.8 + (SG.CONGESTION[o.disch] || 0.6) * 0.8 + M.wait(G, o.load) + M.wait(G, o.disch);
   const portDays = ops.load * 1.1 + ops.disch * 1.1 + wait + 0.7;
   const startDay = Math.max(eta, o.lc0);
   const idleDays = Math.max(0, o.lc0 - eta);
@@ -327,7 +327,8 @@ E.startTC = (G, s, o, rate, bb) => {
   s.emp = { type: bb ? 'bb' : 'tc', ch: o.ch, rate, start, end: Math.round(start + o.yrs * YR), nextPay: start, comm: bb ? 0.0125 : o.comm, yrs: o.yrs };
   E.news(G, `${s.name} delivered on ${bb ? 'bareboat' : 'time'} charter`, `${o.yrs >= 1 ? o.yrs + ' year' + (o.yrs > 1 ? 's' : '') : Math.round(o.yrs * 12) + ' months'} to ${o.ch} at $${Math.round(rate).toLocaleString('en-US')}/day.`, 'co', s.id);
   if (s.voy && s.voy.kind === 'trade') s.voy = null;
-  E.tradeLoop(G, s);
+  // a ship still on another voyage (e.g. to dry dock) starts trading for the charterer when that voyage ends
+  if (!s.voy) E.tradeLoop(G, s);
 };
 E.fixTC = (G, s, o, rate) => {
   const ch = SG.CHARTERERS.find(c => c.name === o.ch) || { kind: 'trader' };
@@ -562,7 +563,7 @@ E.bondOffer = G => {
   if (fv < 200 * MIL) return { err: 'Bond investors require a fleet worth at least $200m' };
   if (G.co.rep < 45) return { err: 'Investors want a reputation of at least 45' };
   const lev = E.debt(G) / Math.max(1, fv);
-  const coupon = Math.max(5, G.mk.cur.libor + 5 + Math.max(0, lev - 0.5) * 6 + (G.co.rep < 55 ? 1 : 0) - (E.sentiment(G) - 1) * 2);
+  const coupon = Math.max(5, G.mk.cur.libor + 5 + Math.max(0, lev - 0.5) * 6 + (G.co.rep < 55 ? 1 : 0) - (E.sentiment(G) - 1) * 2 + M.fx(G).bond);
   return { kind: 'bond', lender: 'Nordic bond investors', max: Math.round(Math.min(fv * 0.25, 300 * MIL) / MIL) * MIL, min: 50 * MIL, coupon, termY: 5, fee: 0.02 };
 };
 E.issueBond = (G, o, amt) => {
@@ -576,7 +577,7 @@ E.loanRate = (G, l) => l.coupon != null ? l.coupon : G.mk.cur.libor + l.margin;
 
 // ---------- equity (Ch.7 equity finance: private equity, IPO, preferred equity) ----------
 E.sharePrice = G => { const nav = E.nav(G) / G.co.shares; return nav * E.pnav(G); };
-E.pnav = G => clamp(0.55 + 0.4 * E.sentiment(G) + (G.co.rep - 60) / 200 + (G.co.listed ? 0.05 : -0.1) + (G.pnavNoise || 0), 0.35, 1.6);
+E.pnav = G => clamp(0.55 + 0.4 * E.sentiment(G) + (G.co.rep - 60) / 200 + (G.co.listed ? 0.05 : -0.1) + (G.pnavNoise || 0) + M.fx(G).pnav, 0.35, 1.6);
 E.equityOffer = (G, kind) => {
   const nav = E.nav(G);
   if (kind === 'ipo') {

@@ -44,7 +44,7 @@
     </fieldset>
     <label>Founders' capital <select id="scap"><option value="60">$60m: a small owner</option><option value="150" selected>$150m: a mid-sized owner</option><option value="400">$400m: a backed start-up</option></select></label>
     <label>Starting fleet <select id="sstart"><option value="none">None: buy, charter in or build</option><option value="dry" selected>Two Kamsarmax bulk carriers</option><option value="crude">Two Aframax crude tankers</option><option value="product">Two MR product tankers</option><option value="chem">Two 38k chemical tankers</option><option value="lpg">Two VLGC gas carriers</option><option value="lng">Two LNG carriers</option><option value="box">Two Panamax containerships</option></select></label>
-    <div class="row wrap"><label>Funnel colour <select id="livery"><option value="#ff5b14">International orange</option><option value="#d4232f">Signal red</option><option value="#1f6fd1">Azure</option><option value="#f2c230">Yellow</option><option value="#1e9d6c">Green</option><option value="#f4f6f6">White</option></select></label><label>Random seed <input id="sseed" type="number" inputmode="numeric" placeholder="random"></label></div>
+    <div class="row wrap"><label>Funnel colour <select id="livery"><option value="#ff5b14">International orange</option><option value="#d4232f">Signal red</option><option value="#1f6fd1">Azure</option><option value="#f2c230">Yellow</option><option value="#1e9d6c">Green</option><option value="#f4f6f6">White</option></select></label><label>World events <select id="sev"><option value="0">Off</option><option value="0.5">Calm</option><option value="1" selected>Normal</option><option value="2">Turbulent</option></select></label><label>Random seed <input id="sseed" type="number" inputmode="numeric" placeholder="random"></label></div>
     <p id="snote" class="mute small"></p>
     <div class="row wrap"><button type="submit">Found the company</button><button type="button" id="continue" class="ghost" hidden>Continue saved game</button></div>
   </form>
@@ -80,6 +80,7 @@
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <script src="js/data.js"></script>
 <script src="js/land.js"></script>
+<script src="js/scenarios.js"></script>
 <script src="js/market.js"></script>
 <script src="js/geo.js"></script>
 <script src="js/engine.js"></script>

@@ -58,7 +58,7 @@ U.setupPreview = () => {
 U.newGame = () => {
   const name = ($('#cname').value || 'Bluewater Shipping').trim().slice(0, 40);
   const yr = +$('#syear').value, mode = document.querySelector('input[name=smode]:checked').value, cap = +$('#scap').value * 1e6, seed = (+$('#sseed').value || Math.floor(Math.random() * 1e9)) >>> 0;
-  G = E.newGame({ name, year: yr, mode, capital: cap, seed });
+  G = E.newGame({ name, year: yr, mode, capital: cap, seed, evRate: +$('#sev').value });
   G.livery = $('#livery').value;
   const seg = $('#sstart').value, got = seg !== 'none' && E.starter(G, seg);
   U.enter(); U.toast('Welcome aboard', got ? `Your ${G.ships.length === 1 ? 'ship is' : 'ships are'} open for employment: fix ${G.ships.length === 1 ? 'her' : 'them'} in Chartering, then press play.` : 'Buy ships in S&P, charter some in, or order newbuildings. Press play when ready.');
@@ -193,6 +193,7 @@ U.bridgeSide = () => {
   if (open.length) h += `<div class="panel tight"><h3>Open ships</h3>${open.map(s => `<div class="li"><span>${segDot(SG.CLASS[s.cls].seg)}<b>${esc(s.name)}</b> <span class="mute">at ${esc(F.pn(s.port))}</span></span><button data-a="${SG.CLASS[s.cls].basis === 'tc' ? 'employtc' : 'employ'}" data-id="${s.id}">Employ</button></div>`).join('')}</div>`;
   E.pruneAlerts(G);
   if (G.alerts.length) h += `<div class="panel tight"><h3>Alerts</h3>${G.alerts.slice(0, 5).map(a => `<div class="li alert"><span><b>${esc(a.t)}</b><small>${F.date(a.d)} · ${esc(a.x)}</small></span><button class="ghost" data-a="dismiss" data-id="${a.id}" aria-label="Dismiss">×</button></div>`).join('')}</div>`;
+  h += U.scenPanel(G, false);
   // market pulse
   const mine = [...new Set(act.map(s => s.cls))];
   const show = (mine.length ? mine : ['CAPE', 'VLCC', 'MR', 'VLGC', 'LNG174', 'NPMX']).slice(0, 7);
@@ -207,7 +208,7 @@ U.bridgeSide = () => {
   const nw = $('#bnews'); if (nw) nw.innerHTML = `<h3>Latest news</h3><div class="news">${G.news.slice(0, 8).map(U.newsItem).join('')}</div>`;
   U.shipCard();
 };
-U.newsItem = n => `<article class="ni ${n.kind}"><time>${F.date(n.d)}</time><b>${esc(n.t)}</b><p>${esc(n.x)}</p></article>`;
+U.newsItem = n => `<article class="ni ${n.kind}"><time>${F.date(n.d)}</time><b>${esc(n.t)}</b><p>${esc(n.x)}</p>${n.ref ? `<p class="prec"><b>${n.fut ? 'Hypothetical, based on' : 'Precedent'}</b> ${esc(n.ref)}${n.sid ? ` <button class="link" data-a="scen" data-k="${n.sid}">Effects</button>` : ''}</p>` : ''}</article>`;
 
 // ---------- ledger helpers ----------
 U.ledgerSum = (months) => { const rows = G.ledHist.slice(-months).concat([G.led.cur]); const a = {}; for (const r of rows) for (const [k, v] of Object.entries(r)) if (k !== 'm') a[k] = (a[k] || 0) + v; return a; };

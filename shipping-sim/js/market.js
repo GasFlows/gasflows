@@ -82,7 +82,7 @@ const GLOBALS = ['hsfo', 'vlsfo', 'scrap', 'libor', 'margin', 'opexIdx', 'maxLtv
 
 M.init = (G, startDay, mode) => {
   const sm = mode === 'hist' ? Math.max(NM, SG.monthIdx(startDay)) : SG.monthIdx(startDay);
-  G.mk = { simStart: sm, sim: { cls: {}, g: {} }, fund: {}, macro: 0, segShock: {}, events: [], noise: {}, gx: { b: 0, s: 0, sp: 0 }, cur: {}, evLog: [] };
+  G.mk = { simStart: sm, sim: { cls: {}, g: {} }, fund: {}, macro: 0, segShock: {}, events: [], noise: {}, gx: { b: 0, s: 0, sp: 0 }, cur: {}, evLog: [], seen: [] };
   for (const c of SG.CLASSES) { G.mk.sim.cls[c.id] = { spot: [], tc1: [], nb: [], u: [], fleet: [], ob: [] }; G.mk.noise[c.id] = { s: 0, t: 0 }; }
   for (const k of GLOBALS) G.mk.sim.g[k] = [];
   for (const s of Object.keys(SG.SEGMENTS)) G.mk.segShock[s] = 0;
@@ -115,21 +115,75 @@ function initFund(G) {
     const scr0 = (0.028 / 12) * clamp(Math.pow(1 / Math.max(avg6, 0.05), P.scrExp), 0.45, P.scrCap), S1 = 1 + pipe[0] - scr0;
     G.mk.fund[c.id] = { D: u * S1 * speedUp / Math.exp(SG.SEGMENTS[c.seg].g / 12), S: 1, pipe, x: 0, hist, nb: M.c(G, c.id, 'nb', m0 - 1) };
   }
-  const g = G.mk.sim.g; void y; void g;
+  void y;
   G.mk.gx = { b: 0, s: 0, sp: 0 };
+  G.mk.ltv0 = histG('maxLtv', m0 - 1);
 }
 
-const SIM_EVENTS = [
-  { k: 'recession', p: 0.25, segs: '*', amp: -0.05, dur: 14, t: 'Global recession', x: 'Industrial output falls; seaborne trade contracts across most segments.' },
-  { k: 'canal', p: 0.12, segs: 'crude product box dry lng lpg chem', amp: 0.05, dur: 9, t: 'Suez route disrupted', x: 'Security threats force diversions around the Cape; tonne-miles jump.' },
-  { k: 'storage', p: 0.1, segs: 'crude product', amp: 0.09, dur: 4, t: 'Oil market contango', x: 'Traders store crude and products at sea; tankers tied up.' },
-  { k: 'winter', p: 0.12, segs: 'lng', amp: 0.12, dur: 4, t: 'Cold northern winter', x: 'Gas prices spike; LNG cargoes chase premium markets.' },
-  { k: 'stimulus', p: 0.12, segs: 'dry', amp: 0.07, dur: 8, t: 'Chinese infrastructure stimulus', x: 'Iron ore and coal imports surge.' },
-  { k: 'tradewar', p: 0.1, segs: 'dry lpg box', amp: -0.04, dur: 12, t: 'Tariff war escalates', x: 'Tariffs reroute and dampen trade in grains, LPG and manufactured goods.' },
-  { k: 'sanctions', p: 0.1, segs: 'crude product', amp: 0.06, dur: 12, t: 'New oil sanctions', x: 'Sanctioned barrels travel further; compliant tonnage tightens.' },
-  { k: 'congestion', p: 0.09, segs: 'box dry', amp: 0.08, dur: 10, t: 'Port congestion wave', x: 'Queues at major ports absorb effective fleet capacity.' },
-];
-const evMult = (G, seg, m) => { let f = 1; for (const e of G.mk.events) { if (e.segs !== '*' && !e.segs.includes(seg)) continue; const t = m - e.m; if (t < 0 || t > e.dur + 3) continue; const prof = t < 2 ? (t + 1) / 3 : t <= e.dur ? 1 : (e.dur + 3 - t) / 3; f *= 1 + e.amp * prof; } return f; };
+// ---------- world-event scenarios (js/scenarios.js) ----------
+// Base chance of a new scenario each simulated month, scaled by the game's world-event setting.
+M.EV_RATE = 0.06;
+// Saves from before the scenario catalogue hold events as { k, segs, amp, dur, m }: they keep working.
+const LEGACY = { recession: 1, canal: 1, storage: 1, winter: 1, stimulus: 1, tradewar: 1, sanctions: 1, congestion: 1 };
+// product of (1 + effect x size x monthly profile) over active scenarios, for a class-keyed or numeric effect
+const scenF = (G, m, key, c) => {
+  let f = 1;
+  for (const e of G.mk.events) {
+    const sc = e.id && SG.SCEN[e.id]; if (!sc) continue;
+    const v = sc.eff[key]; if (v == null) continue;
+    const x = c ? SG.scenPick(v, c) : v; if (!x) continue;
+    const p = SG.scenProf(e, m); if (p) f *= 1 + x * (e.a || 1) * p;
+  }
+  return Math.max(0.05, f);
+};
+const scenSum = (G, m, key) => { let s = 0; for (const e of G.mk.events) { const sc = e.id && SG.SCEN[e.id]; if (sc && sc.eff[key]) s += sc.eff[key] * (e.a || 1) * SG.scenProf(e, m); } return s; };
+const evMult = (G, c, m) => {
+  let f = 1;
+  for (const e of G.mk.events) {
+    if (e.id || !LEGACY[e.k] || (e.segs !== '*' && !e.segs.includes(c.seg))) continue;
+    const t = m - e.m; if (t < 0 || t > e.dur + 3) continue;
+    f *= 1 + e.amp * (t < 2 ? (t + 1) / 3 : t <= e.dur ? 1 : (e.dur + 3 - t) / 3);
+  }
+  return f * scenF(G, m, 'd', c);
+};
+// a scenario that ends others (a ceasefire, a peace deal) cuts them short: their effects fade out over three months
+const endOthers = (G, sc, m, d) => {
+  if (!sc.ends) return;
+  for (const e of G.mk.events) if (e.id && sc.ends.includes(e.id) && m - e.m <= e.dur + 3) { e.dur = Math.max(0, Math.min(e.dur, m - e.m)); e.end = Math.min(e.end, d); }
+};
+// scenarios that may start in month m: not already running, not blocked by a running one of the same group, not a
+// one-off that already happened, not before their earliest year (future scenarios), and with any prerequisite running
+const eligible = (G, m, forced) => {
+  const live = G.mk.events.filter(e => e.id && m - e.m <= e.dur + 3), on = new Set(live.filter(e => m - e.m <= e.dur).map(e => e.id));
+  const ids = new Set(live.map(e => e.id)), grps = new Set(live.map(e => SG.SCEN[e.id] && SG.SCEN[e.id].grp).filter(Boolean));
+  const seen = G.mk.seen || [], yr = SG.Y0 + Math.floor(m / 12);
+  return s => !ids.has(s.id) && (forced || !(s.grp && grps.has(s.grp))) && !(s.once && seen.includes(s.id)) && (forced || !s.y0 || yr >= s.y0) && (!s.needs || s.needs.some(n => on.has(n)));
+};
+// pick and start a scenario in simulated month m
+const startScenario = (G, m) => {
+  const ok = eligible(G, m), pool = SG.SCENARIOS.filter(ok);
+  if (!pool.length) return null;
+  const sc = SG.wpick(G, pool, s => s.p), seen = G.mk.seen || (G.mk.seen = []);
+  const a = 0.75 + 0.5 * SG.rand(G), dur = Math.max(1, Math.round(sc.dur * (0.75 + 0.5 * SG.rand(G))));
+  const d = SG.dayOf(SG.Y0 + Math.floor(m / 12), m % 12, 1) + Math.floor(25 * SG.rand(G));
+  const e = { id: sc.id, m, a, dur, d, end: d + Math.round(dur * 30.4) };
+  endOthers(G, sc, m, d);
+  G.mk.events.push(e); seen.push(sc.id); G.mk.evLog.push({ d, id: sc.id });
+  return e;
+};
+// sandbox: the player starts a scenario now (scenario library). Operations feel it from today; the market from the
+// next month still to be simulated, which is also when its one-off effects apply.
+// (the sandbox ignores the earliest year and the group rule, but not prerequisites or one-offs)
+M.canForce = (G, id) => G.mk.cur.m >= G.mk.simStart && !!SG.SCEN[id] && eligible(G, G.mk.cur.m, true)(SG.SCEN[id]);
+M.forceScenario = (G, id) => {
+  const sc = SG.SCEN[id]; if (!sc || !M.canForce(G, id)) return null;
+  const m = G.mk.simStart + G.mk.sim.g.hsfo.length;
+  const e = { id, m, a: 1, dur: sc.dur, d: G.day, end: G.day + Math.round(sc.dur * 30.4) + 15, forced: true };
+  endOthers(G, sc, G.mk.cur.m, G.day);
+  G.mk.events.push(e); (G.mk.seen || (G.mk.seen = [])).push(id);
+  const lg = G.mk.evLog, i = lg.findIndex(x => x.d != null && x.d > G.day); lg.splice(i < 0 ? lg.length : i, 0, { d: G.day, id });
+  return e;
+};
 
 function simStep(G) {
   const k = G.mk.sim.g.hsfo.length, m = G.mk.simStart + k;
@@ -137,23 +191,29 @@ function simStep(G) {
   const S = G.mk.sim, rn = () => SG.randn(G);
   const prev = key => M.g(G, key, m - 1);
   // globals
-  const opexIdx = prev('opexIdx') * Math.pow(1.025, 1 / 12);
+  // world-event scenarios: a new one may start this month; one-off effects apply at once
+  if (SG.rand(G) < M.EV_RATE * (G.evRate ?? 1)) startScenario(G, m);
+  const starting = G.mk.events.filter(e => e.id && e.m === m && !e.on && SG.SCEN[e.id]);
+  let opexM = 1, rateA = 0, marginA = 0, euaM = 1;
+  for (const e of starting) {
+    const f = SG.SCEN[e.id].eff, a = e.a || 1; e.on = 1;
+    if (f.mac) G.mk.macro += f.mac * a;
+    if (f.opex) opexM *= 1 + f.opex * a;
+    if (f.rate) rateA += f.rate * a;
+    if (f.margin) marginA += f.margin * a;
+    if (f.eua) euaM *= 1 + f.eua * a;
+  }
+  const opexIdx = prev('opexIdx') * Math.pow(1.025, 1 / 12) * opexM;
   const gx = G.mk.gx;
   gx.b = 0.94 * gx.b + 0.065 * rn(); gx.s = 0.9 * gx.s + 0.06 * rn(); gx.sp = 0.85 * gx.sp + 0.12 * rn();
-  const vls = 520 * opexIdx / 1.2 * Math.exp(gx.b), spread = clamp(110 * Math.exp(gx.sp), 40, 300);
-  S.g.opexIdx.push(opexIdx); S.g.vlsfo.push(vls); S.g.hsfo.push(Math.max(vls - spread, vls * 0.55));
-  S.g.scrap.push(460 * opexIdx / 1.2 * Math.exp(gx.s + 0.15 * G.mk.macro * 10));
-  S.g.libor.push(Math.max(0, prev('libor') + 0.04 * (3.2 - prev('libor')) + 0.1 * rn()));
-  S.g.margin.push(clamp(prev('margin') + 0.02 * (2.4 - prev('margin')) + 0.03 * rn(), 1.6, 3.5));
-  S.g.maxLtv.push(prev('maxLtv'));
-  S.g.eua.push(Math.max(20, prev('eua') * Math.exp(0.004 + 0.05 * rn())));
-  // random world events
-  if (SG.rand(G) < 0.013) {
-    const e = SG.wpick(G, SIM_EVENTS, e => e.p);
-    G.mk.events.push({ k: e.k, segs: e.segs, amp: e.amp * (0.7 + 0.6 * SG.rand(G)), dur: Math.round(e.dur * (0.7 + 0.6 * SG.rand(G))), m });
-    G.mk.evLog.push({ m, t: e.t, x: e.x });
-    if (e.k === 'recession') G.mk.macro -= 0.02;
-  }
+  const vls = 520 * opexIdx / 1.2 * Math.exp(gx.b) * scenF(G, m, 'fuel'), spread = clamp(clamp(110 * Math.exp(gx.sp), 40, 300) * scenF(G, m, 'spread'), 20, 480);
+  S.g.opexIdx.push(opexIdx); S.g.vlsfo.push(vls); S.g.hsfo.push(Math.max(vls - spread, vls * 0.45));
+  S.g.scrap.push(460 * opexIdx / 1.2 * Math.exp(gx.s + 0.15 * G.mk.macro * 10) * scenF(G, m, 'scrap'));
+  S.g.libor.push(Math.max(0, prev('libor') + 0.04 * (3.2 - prev('libor')) + 0.1 * rn() + rateA));
+  S.g.margin.push(clamp(prev('margin') + 0.02 * (2.4 - prev('margin')) + 0.03 * rn() + marginA, 1.2, 4.2));
+  if (G.mk.ltv0 == null) G.mk.ltv0 = prev('maxLtv');
+  S.g.maxLtv.push(clamp(G.mk.ltv0 + scenSum(G, m, 'ltv'), 0.35, 0.8));
+  S.g.eua.push(Math.max(20, prev('eua') * Math.exp(0.004 + 0.05 * rn()) * euaM));
   G.mk.events = G.mk.events.filter(e => m - e.m <= e.dur + 3);
   G.mk.macro = 0.88 * G.mk.macro + 0.005 * rn();
   for (const s of Object.keys(G.mk.segShock)) G.mk.segShock[s] = 0.5 * G.mk.segShock[s] + 0.006 * rn();
@@ -162,18 +222,26 @@ function simStep(G) {
   for (const c of SG.CLASSES) {
     const f = G.mk.fund[c.id], sg = SG.SEGMENTS[c.seg], cs = S.cls[c.id];
     const lr = c.lrBase * opexIdx;
+    for (const e of starting) {
+      // one-off supply effects: ships leave (or rejoin) the trading fleet, orders are cancelled or slip
+      const one = SG.SCEN[e.id].eff, fa = e.a || 1;
+      const fl = SG.scenPick(one.fleet, c), cn = SG.scenPick(one.cancel, c), dl = Math.round(SG.scenPick(one.delay, c) * fa);
+      if (fl) f.S *= 1 + fl * fa;
+      if (cn) f.pipe = f.pipe.map(x => x * (1 - Math.min(0.9, cn * fa)));
+      if (dl > 0) { const tail = sum(f.pipe.slice(60 - dl)); f.pipe = new Array(dl).fill(0).concat(f.pipe.slice(0, 60 - dl)); f.pipe[59] += tail; }
+    }
     f.D *= Math.exp(sg.g / 12 + sg.beta * G.mk.macro * 0.35 + G.mk.segShock[c.seg] + 0.003 * rn());
     const avg6 = mean(f.hist.slice(-6)), avg12 = mean(f.hist);
     const del = f.pipe.shift(); f.pipe.push(0);
     const ob = sum(f.pipe) / f.S;
-    const scr = f.S * (0.028 / 12) * clamp(Math.pow(1 / Math.max(avg6, 0.05), P.scrExp), 0.45, P.scrCap);
+    const scr = f.S * (0.028 / 12) * clamp(Math.pow(1 / Math.max(avg6, 0.05), P.scrExp), 0.45, P.scrCap) * scenF(G, m, 'demo', c);
     f.S = f.S + del - scr;
     const yardBrake = clamp(1.1 - 2.0 * Math.max(0, ob - 0.12), 0.15, 1.1);
-    const orderRate = (sg.g + 0.028) / 12 * clamp(Math.pow(avg12, P.ordExp), 0.15, P.ordCap) * yardBrake;
+    const orderRate = (sg.g + 0.028) / 12 * clamp(Math.pow(avg12, P.ordExp), 0.15, P.ordCap) * yardBrake * scenF(G, m, 'ord', c);
     const lead = Math.round(P.lead0 + P.leadK * clamp(globalOb - 0.1, 0, 0.6));
     for (let j = -3; j <= 3; j++) f.pipe[clamp(lead + j, 1, 59)] += f.S * orderRate / 7;
     const speedUp = 1 + P.speed * Math.tanh(Math.log(Math.max(avg6, 0.05)));
-    const u = f.D * evMult(G, c.seg, m) / (f.S * speedUp);
+    const u = f.D * evMult(G, c, m) / (f.S * speedUp);
     const target = lr * Math.min(P.cap, 0.25 + 0.75 * Math.exp(P.beta * (u - 0.88)));
     f.x = 0.55 * f.x + sg.vol * P.volK * rn();
     let spot = target * Math.exp(f.x);
@@ -183,7 +251,7 @@ function simStep(G) {
     if (c.basis === 'tc') { tc1 = target * Math.exp(0.6 * f.x); spot = tc1; }
     const nbT = c.nbBase * opexIdx * Math.pow(clamp(avg12, 0.3, 4), 0.22) * (1 + 0.6 * (globalOb - 0.2));
     f.nb = f.nb * Math.exp(0.08 * Math.log(nbT / f.nb) + 0.01 * rn());
-    cs.spot.push(spot); cs.tc1.push(tc1); cs.nb.push(f.nb); cs.u.push(u); cs.fleet.push(f.S); cs.ob.push(sum(f.pipe) / f.S);
+    cs.spot.push(spot); cs.tc1.push(tc1); cs.nb.push(f.nb * scenF(G, m, 'nb', c)); cs.u.push(u); cs.fleet.push(f.S); cs.ob.push(sum(f.pipe) / f.S);
   }
 }
 function sum(a) { let s = 0; for (const x of a) s += x; return s; }
@@ -260,6 +328,7 @@ M.value = (G, id, age, cond = 85, extra = {}) => {
   v *= clamp(0.86 + 0.14 * cond / 85, 0.8, 1.03);
   if (extra.eco === false && SG.yearOf(cur.d) >= 2013) v *= 0.95;
   if (extra.scrubber && cur.m >= 228) v *= 1.02;
+  v *= M.valMult(G, c);
   return Math.max(scrapV, v);
 };
 
@@ -269,6 +338,46 @@ M.forward = (G, id, mFrom, mTo) => {
   for (let k = mFrom; k <= mTo; k++) { s += M.expect(G, id, k + 0.5); n++; }
   return s / n * 1.01;
 };
+
+// ---------- scenario effects on operations (charters, ports, insurance, finance) ----------
+// Recomputed when the day or the event list changes. Operational effects run from the event's start day to its end day;
+// value effects follow the monthly market profile.
+let fxC = { G: null, k: '' };
+M.fx = G => {
+  const ev = G.mk.events, d = G.mk.cur.d, m = G.mk.cur.m, last = ev[ev.length - 1];
+  const key = d + ':' + ev.length + ':' + (last ? last.m + (last.id || last.k) : '');
+  if (fxC.G === G && fxC.k === key) return fxC.v;
+  const v = { def: 1, psc: 1, ins: 1, crew: 1, toll: 1, bond: 0, pnav: 0, port: {}, wait: {}, risk: {}, lanes: [], val: [], live: [] };
+  for (const e of ev) {
+    const sc = e.id && SG.SCEN[e.id];
+    if (!sc) { if (e.k === 'canal' && m - e.m >= 0 && m - e.m <= e.dur) v.risk.red = v.risk.hra = 2; continue; }
+    const f = sc.eff, a = e.a || 1, pr = SG.scenProf(e, m);
+    if (f.val && pr) v.val.push([f.val, a * pr]);
+    if (d < e.d || d > e.end) continue;
+    v.live.push(e);
+    for (const k of ['def', 'psc', 'ins', 'crew', 'toll']) if (f[k]) v[k] *= Math.max(0.1, 1 + f[k] * a);
+    if (f.bond) v.bond += f.bond * a;
+    if (f.pnav) v.pnav += f.pnav * a;
+    if (f.port) for (const [r, x] of Object.entries(f.port)) v.port[r] = (v.port[r] || 1) * (1 + x * a);
+    if (f.wait) for (const [r, x] of Object.entries(f.wait)) v.wait[r] = (v.wait[r] || 0) + x * a;
+    if (f.risk) for (const [t, l] of Object.entries(f.risk)) v.risk[t] = Math.max(v.risk[t] || 0, l);
+    if (f.lanes) v.lanes.push(...f.lanes);
+  }
+  fxC = { G, k: key, v };
+  return v;
+};
+M.valMult = (G, c) => { const L = M.fx(G).val; let f = 1; for (const [mp, x] of L) f *= 1 + SG.scenPick(mp, c) * x; return Math.max(0.3, f); };
+M.wait = (G, port) => { const w = M.fx(G).wait, r = SG.PORTS[port] && SG.PORTS[port].region; return (w['*'] || 0) + (w[r] || 0); };
+M.portMult = (G, port) => { const p = M.fx(G).port, r = SG.PORTS[port] && SG.PORTS[port].region; return (p['*'] || 1) * (p[r] || 1); };
+// cargo-lane weight after scenario shifts in where cargoes come from and go to
+M.laneW = (G, l) => {
+  const L = M.fx(G).lanes; if (!L.length) return l[2];
+  const a = SG.PORTS[l[0]].region, b = SG.PORTS[l[1]].region; let w = l[2];
+  for (const [ra, rb, cg, x] of L) if ((ra === '*' || ra === a) && (rb === '*' || rb === b) && (cg === '*' || cg === l[3])) w *= x;
+  return w;
+};
+// scenarios still shaping the market (operational, or fading out of the monthly profile)
+M.liveScenarios = G => G.mk.events.filter(e => e.id && SG.SCEN[e.id] && G.day >= e.d && (G.day <= e.end || SG.scenProf(e, G.mk.cur.m) > 0));
 
 M.histNews = (y0, y1) => SG.EVENTS.filter(e => { const y = +e[0].slice(0, 4); return y >= y0 && y <= y1; });
 })();

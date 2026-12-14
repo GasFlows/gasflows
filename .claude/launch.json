@@ -10,8 +10,8 @@
     {
       "name": "bluewater",
       "runtimeExecutable": "C:\\Users\\lucaa\\AppData\\Local\\Programs\\Python\\Python312\\python.exe",
-      "runtimeArgs": ["-m", "http.server", "8765", "--directory", "shipping-sim"],
-      "port": 8765
+      "runtimeArgs": ["-m", "http.server", "8781", "--directory", "shipping-sim"],
+      "port": 8781, "autoPort": false
     }
   ]
 }
