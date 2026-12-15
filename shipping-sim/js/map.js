@@ -73,7 +73,7 @@ const rivals = (m, G, t) => {
   for (const id in sh.f) {
     if (m.co && m.co !== id) continue;
     for (const s of sh.f[id]) {
-      if (s.hid || (!m.co && s.id !== m.sel && m.off.has(SG.CLASS[s.c].seg))) continue; n++;
+      if (s.hid || (!m.co && s.id !== m.sel && (m.off.has(SG.CLASS[s.c].seg) || (m.flt && !m.flt(s))))) continue; n++;
       T.pos(s, t, P); let dl = P[1] - m.lon0; dl = ((dl + 900) % 360) - 180; const x = m.w / 2 + dl * m.k, y = m.h / 2 - (P[0] - m.lat0) * m.k;
       if (x < -20 || x > m.w + 20 || y < -20 || y > m.h + 20) continue;
       const v = { x, y, n: P[2], e: P[3], mv: P[4], s }; vis.push(v); const g = SG.CLASS[s.c].seg; (by[g] = by[g] || []).push(v);
@@ -133,6 +133,8 @@ MAP.draw = (m, G, t) => {
   // risk zones
   if (G) for (const z of ZONES) { const lvl = E.risk(G, z.tag); if (!lvl) continue; const [x, y] = m.xy(z.lat, z.lon); ctx.fillStyle = C.risk; ctx.globalAlpha = lvl >= 2 ? 0.18 : 0.1; ctx.beginPath(); ctx.arc(x, y, z.r * m.k, 0, 7); ctx.fill(); ctx.globalAlpha = 0.9; ctx.setLineDash([4, 4]); ctx.strokeStyle = C.risk; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]); if (m.k > 2.2) { ctx.fillStyle = C.risk; ctx.font = '600 12px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(z.label, x, y - z.r * m.k - 5); } ctx.globalAlpha = 1; }
   const drawShip = (cls, lat, lon, hdg, L, o) => { const [x, y] = m.xy(lat, lon); if (x < -30 || x > m.w + 30 || y < -30 || y > m.h + 30) return null; ctx.save(); ctx.translate(x, y); SG.SP.top(ctx, cls, hdg, L, o); ctx.restore(); return [x, y]; };
+  // the chosen main route lies under the ships
+  if (G && m.line) { ctx.strokeStyle = C.route; ctx.globalAlpha = 0.55; ctx.lineWidth = 5; ctx.lineJoin = 'round'; stroke(m, m.line); ctx.globalAlpha = 1; }
   if (G) rivals(m, G, t);
   // ports
   const busy = new Set(); if (G) for (const s of G.ships) { if (s.port) busy.add(s.port); if (s.voy) for (const L of s.voy.legs) if (L.at) busy.add(L.at); }
@@ -140,7 +142,7 @@ MAP.draw = (m, G, t) => {
   const vis = [];
   for (const p of Object.values(SG.PORTS)) {
     const [x, y] = m.xy(p.lat, p.lon); if (x < -40 || x > m.w + 40 || y < -20 || y > m.h + 20) continue;
-    const b = busy.has(p.id); vis.push({ p, x, y, b, pri: b ? 0 : p.hub ? 1 : 2 });
+    const b = busy.has(p.id) || (m.mark && m.mark(p.id)); vis.push({ p, x, y, b, pri: b ? 0 : p.hub ? 1 : 2 });
     ctx.fillStyle = b ? C.acc : C.label; ctx.globalAlpha = b ? 1 : 0.65; ctx.beginPath(); ctx.arc(x, y, b ? 3.2 : 2.2, 0, 7); ctx.fill();
   }
   // labels: busy ports first, then hubs; skip any label that would overlap one already placed

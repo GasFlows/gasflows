@@ -167,7 +167,12 @@ const evMult = (G, c, m) => {
 const endOthers = (G, sc, m, d) => {
   if (!sc.ends) return;
   for (const e of G.mk.events) if (e.id && sc.ends.includes(e.id) && m - e.m <= e.dur + 3) { e.dur = Math.max(0, Math.min(e.dur, m - e.m)); e.end = Math.min(e.end, d); }
+  for (const e of M.evHist(G)) if (sc.ends.includes(e.id) && m >= e.m) e.dur = Math.min(e.dur, m - e.m);
 };
+// every scenario of this game with its start month, size and length, also the ones that are over (regional and cargo markets are worked out from it)
+// (games saved before this list existed start it with the events that are still running)
+const past = e => ({ id: e.id, d: e.d, m: e.m, a: +(e.a || 1).toFixed(3), dur: e.dur });
+M.evHist = G => G.mk.past || (G.mk.past = G.mk.events.filter(e => e.id && SG.SCEN[e.id]).map(past));
 // scenarios that may start in month m: not already running, not blocked by a running one of the same group, not a
 // one-off that already happened, not before their earliest year (future scenarios), in their season (weather, harvests), and with any prerequisite running
 const eligible = (G, m, forced) => {
@@ -184,7 +189,7 @@ const startScenario = (G, m) => {
   const a = 0.75 + 0.5 * SG.rand(G), dur = Math.max(1, Math.round(sc.dur * (0.75 + 0.5 * SG.rand(G))));
   const d = SG.dayOf(SG.Y0 + Math.floor(m / 12), m % 12, 1) + Math.floor(25 * SG.rand(G));
   const e = { id: sc.id, m, a, dur, d, end: d + Math.round(dur * 30.4) };
-  endOthers(G, sc, m, d);
+  endOthers(G, sc, m, d); M.evHist(G).push(past(e));
   G.mk.events.push(e); seen.push(sc.id); G.mk.evLog.push({ d, id: sc.id });
   return e;
 };
@@ -196,7 +201,7 @@ M.forceScenario = (G, id) => {
   const sc = SG.SCEN[id]; if (!sc || !M.canForce(G, id)) return null;
   const m = G.mk.simStart + G.mk.sim.g.hsfo.length;
   const e = { id, m, a: 1, dur: sc.dur, d: G.day, end: G.day + Math.round(sc.dur * 30.4) + 15, forced: true };
-  endOthers(G, sc, G.mk.cur.m, G.day);
+  endOthers(G, sc, G.mk.cur.m, G.day); M.evHist(G).push(past(e));
   G.mk.events.push(e); (G.mk.seen || (G.mk.seen = [])).push(id);
   const lg = G.mk.evLog, i = lg.findIndex(x => x.d != null && x.d > G.day); lg.splice(i < 0 ? lg.length : i, 0, { d: G.day, id });
   return e;

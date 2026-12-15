@@ -6,7 +6,7 @@ const U = SG.U = { tab: 'bridge', speed: 0, acc: 0, dirty: true, lastRender: 0, 
 const SPEEDS = [0, 1, 4, 12, 30];
 let G = null;
 U.G = () => G;
-U.setG = g => { G = g; U.selShip = null; if (U.mf) U.mf.co = null; }; // nothing selected or filtered carries over to another game
+U.setG = g => { G = g; U.selShip = null; if (U.mf) { U.mf.co = null; U.mf.reg = ''; U.mf.rt = ''; } if (U.rt) U.rt = { seg: null, reg: '', dir: 'all', cls: '', id: null }; U.chReg = ''; if (U.cg) U.cg.id = null; }; // nothing selected or filtered carries over to another game
 
 // ---------- formatting ----------
 const F = U.F = {
@@ -295,9 +295,10 @@ const voyView = () => {
   let h = `<div class="chips scroll">${ships.map(x => `<button data-a="chship" data-id="${x.id}" aria-pressed="${x.id === s.id}">${segDot(SG.CLASS[x.cls].seg)}${esc(x.name)}<small>${esc(x.st === 'idle' && !x.voy ? 'open ' + F.pn(x.port) : status(x).split(',')[0])}</small></button>`).join('')}</div>`;
   const why = E.canFix(G, s, { cls: s.cls }), pos = E.openPos(G, s);
   h += `<div class="panel"><div class="row wrap between"><div><b>${esc(s.name)}</b> <span class="mute">${esc(c.name)}, ${esc(empText(s) || status(s))}</span></div><div class="mute small">${pos ? `Opens ${esc(F.pn(pos.port))} around ${F.date(pos.day)}` : ''} · market ${F.d(G.mk.cur[s.cls].spot * 1000)}/day TCE · speed ${esc(s.speed)}</div></div>${why ? `<p class="warnline">${esc(why)}</p>` : ''}</div>`;
-  const orders = G.orders.filter(o => o.cls === s.cls && !o.dead).map(o => ({ o, e: why ? null : E.estimate(G, s, o, s.speed) })).sort((a, b) => (b.o.coa ? 1e9 : 0) + (b.e ? b.e.tce : 0) - (a.o.coa ? 1e9 : 0) - (a.e ? a.e.tce : 0));
+  const all = G.orders.filter(o => o.cls === s.cls && !o.dead); h += U.regFilter(all, true);
+  const orders = all.filter(U.inReg).map(o => ({ o, e: why ? null : E.estimate(G, s, o, s.speed) })).sort((a, b) => (b.o.coa ? 1e9 : 0) + (b.e ? b.e.tce : 0) - (a.o.coa ? 1e9 : 0) - (a.e ? a.e.tce : 0));
   h += `<div class="tablewrap"><table class="stack"><thead><tr><th>Cargo and route</th><th>Laycan</th><th>Charterer</th><th>Market rate</th><th>Your TCE</th><th>Duration</th><th></th></tr></thead><tbody>${orders.map(({ o, e }) => `<tr class="${o.coa ? 'coa' : ''} ${e && e.late ? 'late' : ''}"><td><b>${esc(F.n(o.qty))} ${esc(c.unit === 'cbm' ? 'cbm' : 't')} ${esc(o.cargo)}</b><br><span class="mute small">${esc(F.pn(o.load))} → ${esc(F.pn(o.disch))} · ${F.n(o.nm)} nm${o.coa ? ' · COA nomination' : ''}</span></td>
-    <td>${F.date(o.lc0)}–${SG.ymd(o.lc1).day} ${SG.MON[SG.ymd(o.lc1).m]}${e && e.late ? '<br><span class="neg small">cannot make it</span>' : ''}</td><td>${esc(o.ch)} <span class="mute small">${o.rating}</span>${U.rivalNote(o, 'quoting')}</td><td>${o.fixedRate ? F.rate(o.basis, o.fixedRate) + ' (COA)' : F.rate(o.basis, o.mkt)}${o.bb ? `<br><span class="mute small">+ ballast bonus ${F.k(o.bb)}</span>` : ''}</td>
+    <td>${F.date(o.lc0)}–${SG.ymd(o.lc1).day} ${SG.MON[SG.ymd(o.lc1).m]}${e && e.late ? '<br><span class="neg small">cannot make it</span>' : ''}</td><td>${esc(o.ch)} <span class="mute small">${o.rating}</span>${U.rivalNote(o, 'quoting')}</td><td>${o.fixedRate ? F.rate(o.basis, o.fixedRate) + ' (COA)' : F.rate(o.basis, o.mkt)}${U.regNote(G, o)}${o.bb ? `<br><span class="mute small">+ ballast bonus ${F.k(o.bb)}</span>` : ''}</td>
     <td class="${e && e.tce < 0 ? 'neg' : ''}">${e ? F.d(e.tce) + '/day' : '–'}</td><td>${e ? e.days.toFixed(0) + ' days' : '–'}</td><td><button data-a="neg" data-k="voy" data-id="${o.id}" ${why || (e && e.late) ? 'disabled' : ''}>${o.coa ? 'Nominate' : 'Negotiate'}</button></td></tr>`).join('') || `<tr><td colspan="7" class="mute">No cargoes on offer for this ship right now. Brokers circulate new orders every few days.</td></tr>`}</tbody></table></div>
     <p class="mute small">TCE = (freight − commissions + expected demurrage − bunkers − port costs − canal tolls − ETS − war risk) ÷ voyage days including the ballast leg (Ch.3 voyage estimation).</p>`;
   h += U.fixtures(G, ['voy'], [s.cls]);

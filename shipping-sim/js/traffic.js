@@ -120,7 +120,7 @@ const period = (G, sh, s, t, init) => {
 };
 const lanes = (G, sh, c) => { let a = sh.ln[c]; if (!a) a = sh.ln[c] = E.lanes(G, c).map(l => [l, M.laneW(G, l)]); return a; };
 // the next cargo: the busier the lane and the nearer its loading port, the more likely
-const nextLane = (G, sh, s, from) => { const fl = flagsFor(G, SG.CLASS[s.c], false); return SG.wpick(sh, lanes(G, sh, s.c), ([l, w]) => { const rt = from === l[0] ? null : T.route(from, l[0], fl); return w * Math.exp(-(rt ? rt.nm : 0) / 16000); })[0]; };
+const nextLane = (G, sh, s, from) => { const fl = flagsFor(G, SG.CLASS[s.c], false); return SG.wpick(sh, lanes(G, sh, s.c), ([l, w]) => { const dv = SG.Routes ? SG.Routes.dev(G, s.c, l[0], l[1]) : 1; const rt = from === l[0] ? null : T.route(from, l[0], fl); return w * dv * dv * Math.exp(-(rt ? rt.nm : 0) / 16000); })[0]; };
 const DOCKS = new Set(['SHA', 'NGB', 'QDO', 'ULS', 'TYO', 'SIN', 'ALG', 'HAM', 'RTM', 'DAH', 'JUB', 'AUG', 'HOU']);
 const go = (s, st, t, d) => { s.st = st; s.pt = null; s.d0 = t; s.d1 = t + Math.max(0.05, d); };
 // the ship is free at port s.a on day t

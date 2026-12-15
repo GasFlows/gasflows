@@ -65,10 +65,10 @@ E.mkOrder = (G, cls, opts = {}) => {
   const qty = Math.round(c.cap * (c.basis === 'ws' ? 1 : 0.9 + 0.1 * r(G)) / 1000) * 1000;
   const mv = E.marketVoyage(G, cls, ln[0], ln[1]);
   const q = G.mk.cur[cls], ops = E.cargoOps(c, qty), comm = COMM[c.basis];
-  let mkt, bb = 0;
-  if (c.basis === 'trip') { mkt = q.spot * K; bb = Math.round(mv.ballastDays * (mkt + c.cons * 0.82 * G.mk.cur.comp * 0.75) * 0.9 / 1000) * 1000; }
+  let mkt, bb = 0; const tce = q.spot * K * SG.Routes.dev(G, cls, ln[0], ln[1]); // the world rate, with the premium or discount of the loading region
+  if (c.basis === 'trip') { mkt = tce; bb = Math.round(mv.ballastDays * (mkt + c.cons * 0.82 * G.mk.cur.comp * 0.75) * 0.9 / 1000) * 1000; }
   else {
-    const freight = (q.spot * K * mv.days + mv.costs) / (1 - comm);
+    const freight = (tce * mv.days + mv.costs) / (1 - comm);
     mkt = freight / qty;
     if (c.basis === 'ws') mkt = 100 * mkt / E.flatRate(G, mv.L);
   }
@@ -620,7 +620,7 @@ E.addHedge = (G, h) => {
   const cur = G.mk.cur.m; const H = Object.assign({ id: E.uid(G), d: G.day, mtm: 0 }, h);
   H.m0 = cur + h.from; H.m1 = cur + h.to;
   if (h.kind === 'ffa') H.price = E.ffaQuote(G, h.cls, h.from, h.to);
-  if (h.kind === 'bunker') H.price = G.mk.cur.comp * (1 + 0.004 * (h.from + h.to) / 2);
+  if (h.kind === 'bunker') H.price = SG.Cargo.swap(G, h.from, h.to);
   if (h.kind === 'irs') H.price = E.swapRate(G, (h.to - h.from + 1) / 12);
   E.book(G, 'fin', -(h.kind === 'irs' ? h.qty * 0.0005 : h.kind === 'ffa' ? H.price * h.qty * (h.to - h.from + 1) * 0.0025 : 5 * K));
   G.hedges.push(H); E.hedgeMark(G);
@@ -634,7 +634,7 @@ E.hedgeMark = G => {
     if (!remM) { h.mtm = 0; continue; }
     const a = Math.max(0, h.m0 - cur), b = h.m1 - cur;
     if (h.kind === 'ffa') { const f = M.forward(G, h.cls, a, b) * K; h.mtm = (h.side === 'sell' ? h.price - f : f - h.price) * h.qty * remM; }
-    if (h.kind === 'bunker') h.mtm = (G.mk.cur.comp - h.price) * h.qty * remM * (h.side === 'buy' ? 1 : -1);
+    if (h.kind === 'bunker') h.mtm = (SG.Cargo.swap(G, Math.max(1, a), Math.max(1, b)) - h.price) * h.qty * remM * (h.side === 'buy' ? 1 : -1);
     if (h.kind === 'irs') h.mtm = (E.swapRate(G, remM / 12) - h.price) / 100 * h.qty * remM / 12 * 0.92;
   }
 };

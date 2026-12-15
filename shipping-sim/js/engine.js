@@ -9,7 +9,7 @@ E.K = K; E.MIL = MIL;
 // ---------- game creation ----------
 E.newGame = ({ name, year, mode, capital, seed, evRate }) => {
   const startDay = SG.dayOf(year, 0, 1);
-  const G = { v: 3, rng: (seed >>> 0) || 1, name, mode, evRate: evRate ?? 1, startDay, day: startDay, nextId: 1, nameIdx: Math.floor(Math.abs(seed) % 37),
+  const G = { v: 3, rng: (seed >>> 0) || 1, seed: (seed >>> 0) || 1, name, mode, evRate: evRate ?? 1, startDay, day: startDay, nextId: 1, nameIdx: Math.floor(Math.abs(seed) % 37),
     co: { cash: capital, capital, shares: 100, playerShares: 100, playerCash: 0, listed: false, listDay: null, founded: startDay,
       flag: 'MHL', soc: 'iacs', mgmt: 'standard', maint: 'standard',
       crew: { src: 'asia', wage: 0, training: 3, cadets: 1, scheme: 'full' }, seemp: 'basic', tmsa: 1, tmsaUntil: null,

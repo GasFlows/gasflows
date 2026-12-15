@@ -197,3 +197,19 @@ svg.side{width:100%;height:auto;display:block}
 .shipcard .sc-h{display:flex;justify-content:center}.sc-h svg{width:62%;height:auto}.sc-t{display:flex;align-items:center;gap:5px;margin-bottom:4px}.sc-t b{margin-right:auto;line-height:1.15}.sc-t span{white-space:nowrap}.shipcard .sc-t button{min-height:36px;width:34px;padding:0;flex:none}
 .vroute{font:600 16px var(--f1)}.vbar{display:block;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin:3px 0}.vbar i{display:block;height:100%;background:var(--acc)}
 @media(max-width:600px){.mapflt{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.shipcard .sc-h{display:none}.shipcard,.shipcard.right{left:10px;right:auto}}
+/* regions, routes, cargo and bunker markets */
+.chips.wrapc{flex-wrap:wrap;margin-bottom:10px}.chips.wrapc button{padding:4px 12px}.chips.sm{flex-wrap:wrap}.chips.sm button{min-height:40px}
+.fsel{gap:14px;margin-bottom:8px}.fsel:empty{display:none}.fsel label{display:flex;align-items:center;gap:8px;margin:0 0 4px;white-space:nowrap}.fsel select{width:auto}
+.kpis small{display:block;color:var(--mute);font-size:13.5px;line-height:1.3}
+.panel h4{font:600 16px var(--f1);margin:12px 0 4px}.panel h4.gap{margin-top:22px}.grid2.plain{gap:6px 24px}.grid2.plain>div{min-width:0}
+.rtt tbody tr,.rgt tbody tr,.cgt tbody tr{cursor:pointer}.rtt tbody tr:hover td,.rgt tbody tr:hover td,.cgt tbody tr:hover td{background:var(--soft)}
+.rtt tr.on td,.cgt tr.on td,.opt tr.on td{background:color-mix(in srgb,var(--acc) 10%,transparent)}.rtt tr.on td:first-child,.cgt tr.on td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.rtt td,.cgt td,.rgt td{vertical-align:middle}.rtt button.link,.rgt button.link,.cgt button.link{color:var(--ink);font-weight:600;text-align:left}.rtt tr:hover button.link,.rgt tr:hover button.link,.cgt tr:hover button.link{color:var(--acc2)}
+.rtt td small,.cgt td small,.mini td small,.mini th small{display:block;color:var(--mute);font-weight:400}.cgt td small{padding-left:17px}
+table.num td.txt{text-align:left}.rtt th:nth-child(2),.rtt th:nth-child(3),table.cgt th:last-child,table.rgt th:last-child{text-align:left!important}
+.code{font:600 12.5px var(--f1);color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}
+.spanbar{margin:8px 0 2px}.spanbar button{min-height:40px}td.low{font-weight:700;color:var(--good)}
+.facts.trade{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}#mkdet{scroll-margin-top:calc(var(--toph,60px) + 56px)}
+.mfsel{display:flex;gap:5px;flex:none}.mapflt .mfco{flex:none}.mapflt select{width:auto;max-width:190px;min-height:36px;padding:0 8px;font-size:14px;font-family:var(--f1);font-weight:600;border:0;box-shadow:0 2px 8px rgba(0,0,0,.2)}.mfco{min-height:36px;white-space:nowrap}
+@media(max-width:600px){.rtt td,.cgt td,.rgt td{padding-inline-start:0;text-align:start!important}.rtt td::before,.cgt td::before,.rgt td::before{float:none;display:block;width:auto;margin:0}.rtt tbody tr,.cgt tbody tr,.rgt tbody tr{grid-template-columns:1fr 1fr 1fr;column-gap:10px;padding-inline:6px}
+  .rtt td:first-child,.cgt td:first-child,.rgt td:first-child,.rgt td:last-child{grid-column:1/-1}.rtt td:first-child::before,.cgt td:first-child::before,.rgt td:first-child::before{content:none}.chips.wrapc{flex-wrap:nowrap;overflow-x:auto}.mapflt select{max-width:150px}.mfsel{order:-2}.mapflt .mfco,.mapflt [data-a=mapclear],.mapflt [data-a=rtgo]{order:-1}}

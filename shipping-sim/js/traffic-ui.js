@@ -64,14 +64,39 @@ U.pickShip = (id, hit) => {
 A.vstep = d => { const a = (U.selGroup || []).filter(id => T.find(G(), id)); if (!a.length) return; U.selGroup = a; U.selShip = a[(a.indexOf(U.selShip) + +d.k + a.length) % a.length]; if (U.map) U.map.sel = U.selShip; U.shipCard(); const b = document.querySelector(`#shipcard [data-a=vstep][data-k="${d.k}"]`); if (b) b.focus(); };
 
 // ---------- which fleets the map shows ----------
-U.mf = { off: new Set(), co: null };
-const apply = () => { const m = U.map; if (!m) return; m.off = U.mf.off; m.co = U.mf.co; m.frev++; };
+// off: segments hidden, co: one company only, reg: ships trading with a region, rt: ships on one main route
+U.mf = { off: new Set(), co: null, reg: '', rt: '' };
+const X = SG.Routes;
+const apply = () => {
+  const m = U.map, f = U.mf, g = G(); if (!m) return; const r = f.rt && X.get(g, f.rt);
+  m.off = f.off; m.co = f.co; m.flt = f.co || !(r || f.reg) ? null : s => X.match(s, f.reg, r);
+  m.line = r && !f.co ? SG.MAP.lineOf(routeOf(g, r)) : null; m.mark = f.co ? null : r ? p => p === r.load || p === r.disch : f.reg ? p => X.regOf(p) === f.reg : null; m.frev++;
+};
+const routeOf = (g, r) => { const c = SG.CLASS[r.cls]; return SG.route(r.load, r.disch, { suez: c.suez, panama: E.panamaOk(g, c), avoid: new Set(E.defaultAvoid(g)) }) || SG.route(r.load, r.disch, { suez: true, panama: true }); };
+const shown = g => { const f = U.mf, r = f.rt && X.get(g, f.rt); let n = 0; for (const s of T.get(g).all) if (!s.hid && !f.off.has(SG.CLASS[s.c].seg) && X.match(s, f.reg, r)) n++; return n; };
 U.mapFilter = () => {
-  const el = $('#mapflt'), g = G(); if (!el) return; const f = U.mf; if (f.co && !R.co(g, f.co)) f.co = null; apply();
+  const el = $('#mapflt'), g = G(); if (!el) return; const f = U.mf; if (f.co && !R.co(g, f.co)) f.co = null; if (f.rt && !X.get(g, f.rt)) f.rt = ''; apply();
+  const segs = Object.entries(SG.SEGMENTS).filter(([k]) => !f.off.has(k)), r = f.rt && X.get(g, f.rt), q = r && X.quote(g, r);
   el.innerHTML = f.co ? `<span class="mfco">${esc(R.name(g, f.co))}: ${F.n((T.get(g).f[f.co] || []).length)} ships</span><button data-a="mapco" data-id="">Show all competitors</button>`
-    : `<button data-a="mapseg" data-k="all" aria-pressed="${f.off.size === 0}">All competitors</button>${Object.entries(SG.SEGMENTS).map(([k, v]) => `<button data-a="mapseg" data-k="${k}" aria-pressed="${!f.off.has(k)}"><i style="background:${SG.MAP.segCol(k)}"></i>${v.short}</button>`).join('')}`;
+    : `<button data-a="mapseg" data-k="all" aria-pressed="${f.off.size === 0}">All competitors</button>${Object.entries(SG.SEGMENTS).map(([k, v]) => `<button data-a="mapseg" data-k="${k}" aria-pressed="${!f.off.has(k)}"><i style="background:${SG.MAP.segCol(k)}"></i>${v.short}</button>`).join('')}<span class="mfsel"><select id="mapreg" data-c="mapreg" aria-label="Region shown on the map"><option value="">All regions</option>${X.REG.map(x => `<option value="${x.id}" ${f.reg === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    <select id="maprt" data-c="maprt" aria-label="Main route shown on the map"><option value="">All routes</option>${segs.map(([k, v]) => { const a = X.list(g, k).filter(x => X.touches(x, f.reg)); return a.length ? `<optgroup label="${esc(v.name)}">${a.map(x => `<option value="${x.id}" ${f.rt === x.id ? 'selected' : ''}>${esc(F.pn(x.load))} → ${esc(F.pn(x.disch))}, ${esc(x.cargo)} (${esc(F.cls(x.cls))})</option>`).join('')}</optgroup>` : ''; }).join('')}</select></span>${f.reg || r ? `<span class="mfco">${q ? `${esc(X.fmt(q.basis, q.rate))} · ` : ''}${F.n(shown(g))} competitors’ ships</span>${r ? `<button data-a="rtgo" data-id="${r.id}">Route details</button>` : ''}<button data-a="mapclear">Clear</button>` : ''}`;
 };
 // "All" switches everything on, or off when everything is on
-A.mapseg = d => { const f = U.mf, all = Object.keys(SG.SEGMENTS); if (d.k === 'all') f.off = new Set(f.off.size ? [] : all); else f.off.has(d.k) ? f.off.delete(d.k) : f.off.add(d.k); U.mapFilter(); const b = document.querySelector(`#mapflt [data-k="${d.k}"]`); if (b) b.focus(); };
-A.mapco = d => { U.mf.co = d.id || null; U.selShip = null; if (U.modal) U.close(); if (U.tab !== 'bridge') U.go('bridge'); else { if (U.map) U.map.sel = null; U.shipCard(); } if (U.map && d.id) U.map.fit(); U.mapFilter(); };
+A.mapseg = d => { U.mf.back = null; const f = U.mf, all = Object.keys(SG.SEGMENTS); if (d.k === 'all') f.off = new Set(f.off.size ? [] : all); else f.off.has(d.k) ? f.off.delete(d.k) : f.off.add(d.k); if (f.rt) { const r = X.get(G(), f.rt); if (r && f.off.has(r.seg)) f.rt = ''; } U.mapFilter(); const b = document.querySelector(`#mapflt [data-k="${d.k}"]`); if (b) b.focus(); };
+const pickMap = el => { const id = el.id; U.selShip = null; if (U.map) U.map.sel = null; U.shipCard(); U.mapFilter(); const e = document.getElementById(id); if (e) e.focus(); if (e) e.blur(); };
+U.C.mapreg = el => { const f = U.mf, r = f.rt && X.get(G(), f.rt); f.reg = el.value; if (r && !X.touches(r, f.reg)) f.rt = ''; pickMap(el); };
+U.C.maprt = el => { U.mf.rt = el.value; pickMap(el); frameMap(); };
+A.mapclear = () => { const f = U.mf; f.reg = ''; f.rt = ''; if (f.back) { f.off = f.back; f.back = null; } U.mapFilter(); }; // also shows the segments again that "Show on map" had hidden
+// puts the chosen route or region into view
+const frameMap = () => {
+  const m = U.map, g = G(), f = U.mf, r = f.rt && X.get(g, f.rt); if (!m || !(r || f.reg)) return;
+  const pts = r ? SG.MAP.lineOf(routeOf(g, r)) : Object.values(SG.PORTS).filter(p => X.regOf(p.id) === f.reg).map(p => [p.lat, p.lon]), la = pts.map(p => p[0]), lo = pts.map(p => p[1]);
+  let a = Math.min(...lo), b = Math.max(...lo); if (!r && b - a > 180) { const w = lo.map(x => x < 0 ? x + 360 : x); a = Math.min(...w); b = Math.max(...w); }
+  const c = Math.min(...la), e = Math.max(...la); m.k = SG.clamp(Math.min(m.w / ((b - a) * 1.2 + 14), m.h * 0.75 / ((e - c) * 1.15 + 10)), 1.2, r ? 14 : 4.5); m.center((c + e) / 2 + m.h * 0.06 / m.k, (a + b) / 2); m.frev++;
+};
+// from the Markets pages to the map
+U.mapTo = o => {
+  const f = U.mf, r = o.rt && X.get(G(), o.rt), seg = r ? r.seg : o.seg; f.co = null; f.reg = o.reg || ''; f.rt = r ? r.id : ''; if (seg) { f.back = f.back || f.off; f.off = new Set(Object.keys(SG.SEGMENTS).filter(k => k !== seg)); } U.selShip = null; U.go('bridge'); requestAnimationFrame(frameMap);
+};
+A.mapco = d => { U.mf.co = d.id || null; U.mf.reg = ''; U.mf.rt = ''; U.selShip = null; if (U.modal) U.close(); if (U.tab !== 'bridge') U.go('bridge'); else { if (U.map) U.map.sel = null; U.shipCard(); } if (U.map && d.id) U.map.fit(); U.mapFilter(); };
 })();

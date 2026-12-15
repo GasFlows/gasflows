@@ -36,7 +36,7 @@ function draw(el, series, o) {
     const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
     if (s.area) g += `<path d="${d}L${X(pts[pts.length - 1][0])} ${Y(Math.max(y0, 0))}L${X(pts[0][0])} ${Y(Math.max(y0, 0))}Z" fill="${s.color}" opacity=".12"/>`;
     g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" ${s.dash ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>`;
-    const lp = pts[pts.length - 1]; ends.push({ y: Y(lp[1]), x: X(lp[0]), name: s.name, color: s.color });
+    const lp = pts[pts.length - 1]; if (s.label !== false) ends.push({ y: Y(lp[1]), x: X(lp[0]), name: s.name, color: s.color });
   }
   if (o.labels !== false) { ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15; for (const e of ends) g += `<text x="${e.x + 6}" y="${e.y + 4}" class="lab" fill="${e.color}">${esc(e.name)}</text>`; }
   g += `<g class="hov" pointer-events="none"></g><rect x="${padL}" y="${padT}" width="${W - padL - padR}" height="${H - padT - padB}" fill="transparent" class="hz"/>`;
