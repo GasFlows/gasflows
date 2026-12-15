@@ -416,7 +416,7 @@ E.coaRelet = (G, o) => {
 E.charterIn = (G, o, rate) => {
   G.cin = G.cin.filter(x => x !== o);
   const s = E.makeShip(G, { cls: o.cls, built: Math.round(G.day - o.age * YR), eco: o.eco, cond: 80, own: 'tcin', port: o.port, mgmt: 'standard', name: (o.co || !o.owner.startsWith('Private') ? o.owner.split(' ')[0] : 'Ocean') + ' ' + SG.pick(G, SG.SHIP_NAMES) });
-  SG.Rivals.hiredToPlayer(G, o, rate);
+  SG.Rivals.hiredToPlayer(G, o, rate, s);
   s.hire = { rate, start: G.day, end: Math.round(G.day + o.yrs * YR), nextPay: G.day, owner: o.owner };
   G.ships.push(s);
   E.news(G, `${s.name} chartered in`, `${o.yrs >= 1 ? o.yrs + ' year(s)' : Math.round(o.yrs * 12) + ' months'} from ${o.owner} at $${Math.round(rate).toLocaleString('en-US')}/day.`, 'co', s.id);

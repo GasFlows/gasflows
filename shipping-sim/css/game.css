@@ -76,10 +76,10 @@ main{padding:16px max(16px,2vw) 40px;width:100%;max-width:1480px;margin:0 auto;f
 #map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#map:active{cursor:grabbing}
 .mapctl{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 .mapctl button{width:44px;padding:0;background:var(--panel);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:22px}
-.shipcard{position:absolute;left:10px;bottom:10px;width:min(330px,calc(100% - 70px));background:var(--panel);border-radius:12px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:2px;font-size:14.5px}
+.shipcard{position:absolute;left:10px;bottom:10px;width:min(380px,calc(100% - 74px));max-height:calc(100% - 76px);overflow-y:auto;background:var(--panel);border-radius:12px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:2px;font-size:14.5px}
 .shipcard[hidden]{display:none}.shipcard b{font:700 19px var(--f1)}
 .sc-h{background:linear-gradient(var(--sky1),var(--sky2));border-radius:8px;margin-bottom:4px}
-.shipcard .row{margin-top:6px}.shipcard button{min-height:40px;padding:0 12px}.shipcard .ghost[data-a=unsel]{margin-left:auto}
+.shipcard .row{margin-top:8px}.shipcard button:not(.link){min-height:40px;padding:0 12px}
 .bside{display:flex;flex-direction:column;gap:12px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .kpis.five{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px}
@@ -160,7 +160,7 @@ svg.side{width:100%;height:auto;display:block}
 @media(max-width:860px){.setup{grid-template-columns:minmax(0,1fr)}.poster{min-height:420px}.hk .w{display:none}.negg{grid-template-columns:minmax(0,1fr)}.mh{flex-wrap:wrap}.mh>.pic:first-child{flex:0 0 100%}}
 @media(max-width:600px){.top{gap:8px}.hk{gap:10px}.hk dd{font-size:16px}.brand b{font-size:17px}.time button{padding:0 7px}
   table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}
-  .mbox{padding:14px}.mapwrap{height:52vh}.shipcard .sc-h{display:none}.shipcard{padding:8px 10px}}
+  .mbox{padding:14px}.mapwrap{height:52vh}.shipcard .sc-h{display:none}.shipcard{padding:8px 10px;max-height:62%;width:calc(100% - 20px)}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 /* world events */
 .tone{font-style:normal;display:inline-block;width:1.3em;text-align:center;margin-right:4px;font-size:.85em}.tone.up{color:var(--good)}.tone.dn{color:var(--bad)}.tone.mx{color:var(--mute)}
@@ -185,3 +185,15 @@ svg.side{width:100%;height:auto;display:block}
 .rivline{background:var(--soft);border-radius:8px;padding:8px 10px}
 .ni.riv{border-left-color:var(--warn)}
 @media(max-width:600px){.cokpi{grid-template-columns:repeat(2,minmax(0,1fr))}.rank tbody tr{grid-template-columns:2.3em minmax(0,1fr) auto;column-gap:8px;align-items:center}.rank td{padding:0}.rank td::before{display:none}.rank td:first-child{width:auto}.rank td:nth-child(n+3):not(.on){display:none}.rank tbody tr:hover td,.rank tr.me td{background:none}.rank tr.me{background:color-mix(in srgb,var(--acc) 12%,transparent);box-shadow:inset 3px 0 0 var(--acc);padding-inline-start:8px}.rank tr.me td:first-child{box-shadow:none}}
+/* ships on the map */
+.mapflt{position:absolute;left:10px;top:10px;max-width:calc(100% - 74px);display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.mapflt button{flex:none;min-height:36px;padding:0 10px;font-size:14px;background:var(--panel);color:var(--mute);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.mapflt button[aria-pressed=true],.mapflt button:not([aria-pressed]){background:var(--panel);color:var(--ink)}.mapflt button:hover{background:var(--soft)}
+.mapflt button i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.mapflt button[aria-pressed=false]:not([data-k=all]){text-decoration:line-through}.mapflt button[aria-pressed=false] i{opacity:.3}
+.mfco{background:var(--panel);border-radius:8px;padding:8px 12px;font-weight:600;font-size:14.5px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.shipcard.right{left:auto;right:64px}
+.shipcard section{display:flex;flex-direction:column;gap:2px}.shipcard section[hidden]{display:none}.shipcard section+section{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+.shipcard h4{margin:0;font:700 15px var(--f1)}.shipcard p{margin:0}.shipcard .facts{margin:2px 0;grid-template-columns:repeat(3,auto);gap:3px 10px}.shipcard .facts dd{font-size:14.5px;line-height:1.25}.shipcard .facts dt{line-height:1.25}.shipcard .small{font-size:13.5px}
+.shipcard .sc-h{display:flex;justify-content:center}.sc-h svg{width:62%;height:auto}.sc-t{display:flex;align-items:center;gap:5px;margin-bottom:4px}.sc-t b{margin-right:auto;line-height:1.15}.sc-t span{white-space:nowrap}.shipcard .sc-t button{min-height:36px;width:34px;padding:0;flex:none}
+.vroute{font:600 16px var(--f1)}.vbar{display:block;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin:3px 0}.vbar i{display:block;height:100%;background:var(--acc)}
+@media(max-width:600px){.mapflt{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.shipcard .sc-h{display:none}.shipcard,.shipcard.right{left:10px;right:auto}}

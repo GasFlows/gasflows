@@ -55,8 +55,9 @@ const tight = (G, cls, k = 'spot') => G.mk.cur[cls][k] / G.mk.cur[cls].lr;
 
 // ---------- creation ----------
 const sr = (rv, x) => Math.floor(x + SG.rand(rv)); // rounds up or down at random so that the average is right
-const addShip = (co, cls, built, n = 1) => { const f = co.f[cls] || (co.f[cls] = {}); f[built] = (f[built] || 0) + n; };
-const takeShip = (co, cls, built) => { const f = co.f[cls]; if (!f || !f[built]) return false; if (--f[built] === 0) delete f[built]; if (!Object.keys(f).length) delete co.f[cls]; return true; };
+R.rev = 0; // counts every change in any fleet, so that js/traffic.js knows when to look
+const addShip = (co, cls, built, n = 1) => { R.rev++; const f = co.f[cls] || (co.f[cls] = {}); f[built] = (f[built] || 0) + n; };
+const takeShip = (co, cls, built) => { const f = co.f[cls]; if (!f || !f[built]) return false; R.rev++; if (--f[built] === 0) delete f[built]; if (!Object.keys(f).length) delete co.f[cls]; return true; };
 // years in which a class could be built
 const yearsOf = (c, y) => [c.nbFrom ? c.nbFrom + 1 : c.id === 'NPMX' ? 1998 : 0, c.nbTo ? Math.min(y, c.nbTo + 2) : y];
 const mkCo = (G, def, amb) => {
@@ -179,6 +180,7 @@ const deliveries = (G, co, t) => {
   for (const o of co.ob) if (t.m >= o.m) {
     const k = Math.max(1, Math.ceil(o.n / 5)), due = k * o.p * 0.9, loan = Math.min(due, k * G.mk.cur[o.c].nb * 0.65);
     o.n -= k; co.debt = r2(co.debt + loan); co.cash = r2(co.cash - due + loan); addShip(co, o.c, t.y, k);
+    if (SG.Traffic) for (let i = 0; i < k; i++) SG.Traffic.hint(G, { co: co.id, c: o.c, y: t.y, yd: o.y, port: { CN: 'SHA', KR: 'ULS', JP: 'TYO' }[o.y] });
   }
   co.ob = co.ob.filter(o => o.n > 0);
 };
@@ -303,7 +305,7 @@ const restructure = (G, co, t) => {
   news(G, `${R.name(G, co.id)} restructures its debt`, `Lenders swap ${mny(cut)} of loans for shares. The company keeps its ${n} ships.`);
   return true;
 };
-const leave = (G, co, why, by) => { co.dead = true; G.rv.cos = G.rv.cos.filter(c => c !== co); G.rv.gone.unshift({ id: co.id, n: R.name(G, co.id), d: G.day, w: why, by: by ? R.name(G, by.id) : null, s: R.owned(co) }); if (G.rv.gone.length > 60) G.rv.gone.length = 60; };
+const leave = (G, co, why, by) => { co.dead = true; R.rev++; G.rv.cos = G.rv.cos.filter(c => c !== co); G.rv.gone.unshift({ id: co.id, n: R.name(G, co.id), d: G.day, w: why, by: by ? R.name(G, by.id) : null, s: R.owned(co) }); if (G.rv.gone.length > 60) G.rv.gone.length = 60; };
 R.fail = (G, co, why) => {
   const t = tables(G), name = R.name(G, co.id), n = R.owned(co), sgm = R.main(G, co), all = [];
   for (const c in co.f) for (const y in co.f[c]) for (let i = 0; i < co.f[c][y]; i++) all.push([c, +y]);
@@ -429,6 +431,7 @@ const win = (G, o, kind) => {
     deal(G, t, o.cls, y, co, s && s.f[o.cls] && s.f[o.cls][y] ? s : null, b[1] / MIL, G.day); ev(G, co, `Bought ${R.an(o.cls)} built ${y}${s ? ' from ' + R.name(G, s.id) : ''} for ${mny(b[1] / MIL)}`);
   } else {
     if (kind === 'cin') co.ci[o.cls] = (co.ci[o.cls] || 0) + 1;
+    if (SG.Traffic) SG.Traffic.fixed(G, kind, co, o, b[1]);
     log(G, 'fx', { d: G.day, k: kind, co: co.id, c: o.cls, r: b[1], b: o.basis || null, x: kind === 'voy' ? [o.qty, o.cargo, o.load, o.disch] : [o.yrs], w: kind === 'cin' ? o.owner : o.ch });
   }
   return co;
@@ -443,16 +446,17 @@ R.day = G => {
   if (G.mk.cur.m !== rv.m) R.month(G);
   const sweep = (key, kind, a, b) => { const out = []; for (const o of G[key]) { const k = o.rv ? o.rv.length : 0; if (k && !o.coa && SG.rand(rv) < a + b * k && win(G, o, kind)) out.push(o); } if (out.length) G[key] = G[key].filter(o => !out.includes(o)); };
   sweep('orders', 'voy', 0.015, 0.025); sweep('tcEnq', 'tc', 0.01, 0.02); sweep('cin', 'cin', 0.01, 0.02); sweep('snp', 'snp', 0.004, 0.009);
+  if (SG.Traffic) SG.Traffic.day(G);
 };
 
 // ---------- deals with the player ----------
 R.soldToPlayer = (G, o, price) => { const s = o.co && R.co(G, o.co); if (!s) return; deal(G, tables(G), o.cls, SG.yearOf(o.built), null, s, price / MIL, G.day); G.rv.log.sp[0].b = 'me'; ev(G, s, `Sold ${R.an(o.cls)} built ${SG.yearOf(o.built)} to ${G.name} for ${mny(price / MIL)}`); };
-R.hiredToPlayer = (G, o, rate) => { const s = o.co && R.co(G, o.co); if (s) ev(G, s, `Chartered ${R.an(o.cls)} out to ${G.name} at $${Math.round(rate).toLocaleString('en-US')}/day`); };
+R.hiredToPlayer = (G, o, rate, ship) => { const s = o.co && R.co(G, o.co); if (s && SG.Traffic) SG.Traffic.hired(G, o, ship); if (s) ev(G, s, `Chartered ${R.an(o.cls)} out to ${G.name} at $${Math.round(rate).toLocaleString('en-US')}/day`); };
 // who buys a ship from the player
 R.buyerFor = (G, s) => { const rv = R.get(G), v = E.value(G, s) / MIL, a = buyers(G, s.cls, v); return a.length && SG.rand(rv) < 0.75 ? SG.wpick(rv, a, x => x[1])[0].id : null; };
 R.boughtFromPlayer = (G, s) => {
   const co = s.buyer && R.co(G, s.buyer), y = SG.yearOf(s.built), p = s.salePrice / MIL; R.get(G);
-  if (co) { deal(G, tables(G), s.cls, y, co, null, p, G.day); ev(G, co, `Bought ${s.name} (${SG.CLASS[s.cls].name}, built ${y}) from ${G.name} for ${mny(p)}`); } else log(G, 'sp', { d: G.day, c: s.cls, y, b: null, s: null, p: r2(p) });
+  if (co) { if (SG.Traffic) SG.Traffic.hint(G, { co: co.id, c: s.cls, y, yd: s.yard, port: s.port }); deal(G, tables(G), s.cls, y, co, null, p, G.day); ev(G, co, `Bought ${s.name} (${SG.CLASS[s.cls].name}, built ${y}) from ${G.name} for ${mny(p)}`); } else log(G, 'sp', { d: G.day, c: s.cls, y, b: null, s: null, p: r2(p) });
   G.rv.log.sp[0].s = 'me';
 };
 // a yard that rivals have just filled with orders delivers later than one they have left alone

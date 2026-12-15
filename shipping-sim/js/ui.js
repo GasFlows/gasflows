@@ -6,7 +6,7 @@ const U = SG.U = { tab: 'bridge', speed: 0, acc: 0, dirty: true, lastRender: 0, 
 const SPEEDS = [0, 1, 4, 12, 30];
 let G = null;
 U.G = () => G;
-U.setG = g => { G = g; };
+U.setG = g => { G = g; U.selShip = null; if (U.mf) U.mf.co = null; }; // nothing selected or filtered carries over to another game
 
 // ---------- formatting ----------
 const F = U.F = {
@@ -171,19 +171,14 @@ U.close = () => { U.modal = null; U.modalLive = null; U.neg = null; U.shipOpen =
 
 // ---------- Bridge ----------
 U.bridge = () => {
-  $('#main').innerHTML = `<section class="bridge"><div class="mapwrap"><canvas id="map" aria-label="World map with your fleet"></canvas>
+  $('#main').innerHTML = `<section class="bridge"><div class="mapwrap"><canvas id="map" aria-label="World map with your fleet and the competitors' ships"></canvas>
+    <div id="mapflt" class="mapflt" role="group" aria-label="Competitors shown on the map"></div>
     <div class="mapctl"><button data-a="zoom" data-f="1.4" aria-label="Zoom in">+</button><button data-a="zoom" data-f="0.7" aria-label="Zoom out">−</button><button data-a="zoom" data-f="0" aria-label="Reset view">⤢</button></div>
     <div id="shipcard" class="shipcard" hidden></div></div><aside id="bside" class="bside"></aside></section><section id="bnews" class="panel"></section>`;
-  U.map = SG.MAP.create($('#map'), id => { U.selShip = id; U.shipCard(); });
+  U.map = SG.MAP.create($('#map'), U.pickShip);
   if (U.selShip) U.map.sel = U.selShip;
+  U.mapFilter();
   U.bridgeSide(); U.shipCard();
-};
-U.shipCard = () => {
-  const el = $('#shipcard'); if (!el) return; const s = U.selShip && E.ship(G, U.selShip);
-  if (!s) { el.hidden = true; return; }
-  el.hidden = false;
-  el.innerHTML = `<div class="sc-h">${SP.side(s.cls, G.livery, s.st === 'laden' || s.st === 'disch')}</div><b>${esc(s.name)}</b><span class="mute">${esc(F.cls(s.cls))} · ${esc(SG.CLASS[s.cls].size)}${s.own === 'tcin' ? ' · chartered in' : ''}</span>
-    <span>${esc(status(s))}</span><span class="mute">${esc(empText(s))}</span><div class="row"><button data-a="ship" data-id="${s.id}">Manage</button>${SG.CLASS[s.cls].basis !== 'tc' ? `<button data-a="employ" data-id="${s.id}">Cargoes</button>` : `<button data-a="employtc" data-id="${s.id}">Charters</button>`}<button class="ghost" data-a="unsel" aria-label="Close">×</button></div>`;
 };
 U.bridgeSide = () => {
   const el = $('#bside'); if (!el) return;

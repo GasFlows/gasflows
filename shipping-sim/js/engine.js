@@ -589,7 +589,7 @@ E.redeliver = (G, s) => {
   if (e.type === 'bb') s.cond = Math.max(5, s.cond - 3);
   E.open(G, s);
 };
-E.redeliverIn = (G, s) => { G.ships = G.ships.filter(x => x !== s); E.news(G, `${s.name} redelivered to owners`, 'Chartered-in vessel returned at the end of the period.', 'co'); };
+E.redeliverIn = (G, s) => { G.ships = G.ships.filter(x => x !== s); if (SG.Traffic) SG.Traffic.returned(G, s); E.news(G, `${s.name} redelivered to owners`, 'Chartered-in vessel returned at the end of the period.', 'co'); };
 E.charterDefault = (G, chName) => {
   for (const s of G.ships) if (s.emp && s.emp.ch === chName) {
     E.book(G, 'hire', -s.emp.rate * 45); E.news(G, `${chName} collapses`, `${s.name}'s charter is terminated; two months' hire is unrecoverable.`, 'bad', s.id);
