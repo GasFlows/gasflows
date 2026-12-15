@@ -284,6 +284,7 @@ E.step = G => {
   for (const s of G.ships.slice()) E.shipDay(G, s);
   E.contractsDay(G);
   E.nbDay(G);
+  SG.Rivals.day(G);
   if (E.marketsDay) E.marketsDay(G);
   if (E.financeDay) E.financeDay(G);
   E.decisionsDay(G);
@@ -301,7 +302,7 @@ E.histEvents = G => {
     G.histIdx++;
     if (G.mk.cur.m >= G.mk.simStart) continue;
     E.news(G, e[1], e[2], 'world');
-    if (e[3] === 'linerbust') E.charterDefault(G, 'Hanseo Shipping');
+    if (e[3] === 'linerbust' && !SG.Rivals.failNamed(G, 'Hanseo Shipping')) E.charterDefault(G, 'Hanseo Shipping');
     if (e[3] === 'covid') E.alert(G, 'Crew change crisis', 'Port restrictions halt crew rotations. Seafarers stuck aboard past contract end breach MLC 2006 limits.', null, false);
   }
   const lg = G.mk.evLog;
@@ -318,8 +319,9 @@ E.scenarioStart = (G, sc) => {
   if (act.startsWith('default:')) {
     // a charterer of that kind fails: if it is one of yours, the charter ends unpaid
     const kind = act.slice(8), names = [...new Set(G.ships.filter(s => s.emp && s.emp.ch && !s.emp.def && G.day < s.emp.end).map(s => s.emp.ch))]
-      .filter(n => { const c = SG.CHARTERERS.find(x => x.name === n); return c && c.kind === kind; });
-    if (names.length) E.charterDefault(G, names[Math.floor(r(G) * names.length)]);
+      .filter(n => { const c = SG.Rivals.client(G, n); return c && c.kind === kind; });
+    // a company from the ranking goes under; its charters with you end with it
+    if (names.length) { const n = names[Math.floor(r(G) * names.length)]; if (!SG.Rivals.failNamed(G, n)) E.charterDefault(G, n); } else SG.Rivals.failKind(G, kind);
   }
   if (act === 'suezq') for (const s of G.ships) {
     const L = s.voy && s.voy.legs[s.voy.i];
@@ -489,10 +491,13 @@ E.decide = (G, s, type, p) => {
   G.decisions.push({ id: E.uid(G), key, type, ship: s ? s.id : null, p, t: def.t, x: def.x, o: def.o, d: G.day, due: G.day + (type === 'covenant' ? 30 : 5) });
   G.pauseReq = true;
 };
-E.decisionsDay = G => { for (const dec of G.decisions.slice()) if (G.day >= dec.due) E.resolve(G, dec.id, dec.o[dec.o.length - 1][0], true); };
+// a decision about a ship lapses when the ship leaves the fleet (sold, scrapped, redelivered)
+const lapsed = (G, d) => d.ship != null && !E.ship(G, d.ship);
+E.decisionsDay = G => { G.decisions = G.decisions.filter(d => !lapsed(G, d)); for (const dec of G.decisions.slice()) if (G.day >= dec.due) E.resolve(G, dec.id, dec.o[dec.o.length - 1][0], true); };
 E.resolve = (G, id, opt, auto) => {
   const dec = G.decisions.find(x => x.id === id); if (!dec) return;
   G.decisions = G.decisions.filter(x => x.id !== id);
+  if (lapsed(G, dec)) return;
   const s = E.ship(G, dec.ship), p = dec.p, ded = G.co.ins.ded * K, idx = E.idx(G);
   const say = (t, x, kind = 'co') => E.news(G, t, x, kind, s && s.id);
   switch (dec.type) {
@@ -562,8 +567,8 @@ E.contractsDay = G => {
         if (e.def) continue;
         E.book(G, 'hire', gross); E.book(G, 'comm', -comm); s.pnl.rev += gross - comm; e.nextPay = day + 15;
         // counterparty risk (Ch.3 collection of hire)
-        const ch = SG.CHARTERERS.find(c => c.name === e.ch);
-        const stress = (G.mk.cur[s.cls].spot < 0.6 * G.mk.cur[s.cls].lr ? 3.5 : 1) * M.fx(G).def;
+        const ch = SG.Rivals.client(G, e.ch);
+        const stress = (G.mk.cur[s.cls].spot < 0.6 * G.mk.cur[s.cls].lr ? 3.5 : 1) * M.fx(G).def * SG.Rivals.credit(G, e.ch);
         if (ch && r(G) < SG.RATING_PD[ch.rating] * stress * 15 / 365) { e.def = true; E.book(G, 'hire', -gross * 0.5); E.decide(G, s, 'unpaid', { ch: e.ch, mkt: M.tc(G, s.cls, 1) * K }); }
       }
       if (day >= e.end && (!s.voy || s.voy.kind === 'trade')) E.redeliver(G, s);

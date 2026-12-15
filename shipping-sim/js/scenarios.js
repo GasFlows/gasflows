@@ -2,6 +2,7 @@
 // (fut: true) is hypothetical: plausible future shocks, each explained by the real trend or risk it builds on.
 // They fire at random once the market is simulated (after 2025 in history mode, from the start year in simulated mode).
 //  y0     earliest year a scenario can fire (future scenarios: 2026 or later)
+//  mo     [months 1-12] it can start in: weather and harvest events (its weight is raised to keep it as frequent)
 //  needs  [ids]  only while one of these is running       ends [ids]  cuts those short when it starts
 //  grp    family of scenarios that cannot run together    once  happens at most once per game
 //
@@ -131,11 +132,11 @@ S('bridge', 'chk', -1, 0.25, 3, 'Ship strike collapses a port bridge',
 S('lowrhine', 'chk', 0, 0.4, 3, 'Low river levels strand barges',
   'A hot, dry summer leaves Europe’s main river too shallow for loaded barges. Fuel and coal pile up at seaport hubs and coastal product tankers get extra work.',
   'Rhine low water in October 2018 (Kaub gauge at 25 cm) and summer 2022.',
-  { wait: { 'Northwest Europe': 1 }, d: { product: 0.015, MR: 0.02, dry: -0.005 } });
+  { wait: { 'Northwest Europe': 1 }, d: { product: 0.015, MR: 0.02, dry: -0.005 } }, { mo: [7, 8, 9, 10] });
 S('lowriver', 'chk', -1, 0.4, 3, 'Drought slows a grain artery',
   'Record low water on the Mississippi cuts barge loads and grain exports from the US Gulf. Buyers bring forward South American cargoes.',
   'Mississippi low water in autumn 2022 and 2023: barge freight hit records and US Gulf grain exports fell.',
-  { lanes: [['US Gulf', '*', 'grain', 0.4], ['Brazil', '*', 'soybeans', 1.5], ['Brazil', '*', 'corn', 1.5]], d: { KMAX: -0.01 } });
+  { lanes: [['US Gulf', '*', 'grain', 0.4], ['Brazil', '*', 'soybeans', 1.5], ['Brazil', '*', 'corn', 1.5]], d: { KMAX: -0.01 } }, { mo: [9, 10, 11] });
 S('straits', 'chk', 1, 0.3, 2, 'Strait checks queue tankers',
   'A coastal state demands extra insurance letters from every tanker in its straits. Tankers queue for weeks, tying up tonnage.',
   'Turkish Straits, December 2022: about 20 tankers queued after new P&I confirmations were required for the price cap.',
@@ -195,7 +196,7 @@ S('foodbans', 'cmd', -1, 0.45, 5, 'Food export bans',
 S('bumpercrop', 'cmd', 1, 0.55, 6, 'Record harvest in South America',
   'A bumper soybean and corn crop floods the export corridors. Panamax and Supramax tonnage is pulled into the long haul to Asia.',
   'Brazil’s record 2023 soybean crop of about 155 million tonnes; Brazil also overtook the US as the largest corn exporter.',
-  { d: { KMAX: 0.045, UMAX: 0.02 }, lanes: [['Brazil', '*', 'soybeans', 1.8], ['Brazil', '*', 'corn', 1.8]], wait: { Brazil: 1 } });
+  { d: { KMAX: 0.045, UMAX: 0.02 }, lanes: [['Brazil', '*', 'soybeans', 1.8], ['Brazil', '*', 'corn', 1.8]], wait: { Brazil: 1 } }, { mo: [2, 3, 4, 5] });
 S('swinefever', 'cmd', -1, 0.3, 12, 'Swine fever slashes feed demand',
   'An epidemic kills a large share of the world’s biggest pig herd. Soybean meal demand falls and the soybean trade shrinks.',
   'African swine fever in China, 2018–2019: the pig herd fell by about 40%.',
@@ -505,15 +506,15 @@ S('tsunami', 'env', 0, 0.2, 14, 'Earthquake and tsunami hit a big importer',
 S('hurricane', 'env', 0, 0.45, 3, 'Hurricane hits the refining coast',
   'A major hurricane shuts ports, refineries and offshore platforms. Crude imports stop while product imports from Europe surge to fill shortages.',
   'Katrina and Rita (2005) and Harvey (2017), which shut about a quarter of US refining capacity.',
-  { wait: { 'US Gulf': 3 }, lanes: [['US Gulf', '*', '*', 0.4], ['*', 'US Gulf', 'crude', 0.4]], d: { MR: 0.07, product: 0.03, crude: -0.015 } });
+  { wait: { 'US Gulf': 3 }, lanes: [['US Gulf', '*', '*', 0.4], ['*', 'US Gulf', 'crude', 0.4]], d: { MR: 0.07, product: 0.03, crude: -0.015 } }, { mo: [8, 9, 10] });
 S('coldwinter', 'env', 1, 0.45, 3, 'Bitter northern winter',
   'A cold snap across Asia and Europe sends gas prices to records. Traders pay almost anything for prompt LNG shipping.',
   'January 2021: Asian spot LNG passed $30/MMBtu and spot LNG carrier rates passed $300,000/day.',
-  { d: { lng: 0.13, lpg: 0.02 }, fuel: 0.05 }, { grp: 'lngwx' });
+  { d: { lng: 0.13, lpg: 0.02 }, fuel: 0.05 }, { grp: 'lngwx', mo: [12, 1, 2] });
 S('mildwinter', 'env', -1, 0.45, 4, 'Mild winter leaves gas storage full',
   'Warm weather across the northern hemisphere leaves gas storage brimming. LNG cargoes are cancelled or kept at sea for weeks.',
   'Winter 2019–20: Asian spot LNG fell below $2/MMBtu by spring and dozens of US cargoes were cancelled.',
-  { d: { lng: -0.08 } }, { grp: 'lngwx' });
+  { d: { lng: -0.08 } }, { grp: 'lngwx', mo: [12, 1, 2] });
 S('elnino', 'env', -1, 0.4, 9, 'El Niño droughts hit crops',
   'An El Niño brings drought to Australia, Southeast Asia and southern Africa. Wheat and palm oil exports drop.',
   'The El Niño years of 2015–16 and 2023–24.',
@@ -521,7 +522,7 @@ S('elnino', 'env', -1, 0.4, 9, 'El Niño droughts hit crops',
 S('cyclones', 'env', -1, 0.4, 2, 'Cyclones shut iron ore ports',
   'Tropical cyclones force iron ore ports to evacuate. Shipments drop by millions of tonnes and Capesizes wait at sea.',
   'Cyclone Veronica (March 2019) cost Pilbara exporters 15–20 million tonnes; Cyclone Ilsa followed in 2023.',
-  { wait: { 'West Australia': 3 }, lanes: [['West Australia', '*', 'iron ore', 0.4]], d: { CAPE: -0.04 } });
+  { wait: { 'West Australia': 3 }, lanes: [['West Australia', '*', 'iron ore', 0.4]], d: { CAPE: -0.04 } }, { mo: [12, 1, 2, 3, 4] });
 S('oilspill', 'env', -1, 0.35, 12, 'Major tanker spill',
   'A loaded tanker breaks up and pollutes a coastline. Port states target older tankers, charterers tighten vetting and insurers raise premiums.',
   'Erika (1999), Prestige (2002) and the Sanchi collision (2018).',
@@ -537,7 +538,7 @@ S('graindrought', 'env', -1, 0.35, 10, 'Drought and a grain export ban',
 S('floods', 'env', -1, 0.35, 3, 'Floods shut coal mines and railways',
   'Torrential rain floods mines and cuts rail lines to coal ports. Exports drop for months.',
   'The Queensland floods of December 2010–January 2011 and Cyclone Debbie in 2017.',
-  { lanes: [['East Australia', '*', 'coal', 0.3]], d: { KMAX: -0.02, CAPE: -0.015 } });
+  { lanes: [['East Australia', '*', 'coal', 0.3]], d: { KMAX: -0.02, CAPE: -0.015 } }, { mo: [12, 1, 2, 3] });
 
 // ---------------- technology and energy transition ----------------
 S('altfuels', 'tec', 0, 0.35, 18, 'Alternative-fuel ships go mainstream',
@@ -617,7 +618,7 @@ F('blocs', 'geo', 0, 0.3, 30, 'Trade splits into rival blocs',
 F('arcticroute', 'chk', -1, 0.3, 6, 'Arctic route opens for summer trade',
   'Record ice melt lets ordinary ice-class ships use the Northern Sea Route for months. Some Asia–Europe cargoes take the short northern passage.',
   'Arctic September sea ice has shrunk by roughly 12% per decade since satellite records began in 1979.',
-  { d: { box: -0.01, lng: -0.02, dry: -0.01 } }, { y0: 2032 });
+  { d: { box: -0.01, lng: -0.02, dry: -0.01 } }, { y0: 2032, mo: [7, 8, 9] });
 F('canalreservoir', 'chk', -1, 0.3, 24, 'New reservoir secures canal water',
   'A new reservoir ends the canal’s drought restrictions. Transits return to normal, but tolls rise to pay for it.',
   'Panama’s canal authority plans a Río Indio reservoir to secure the canal’s water supply, targeted for the early 2030s.',
@@ -795,7 +796,7 @@ F('automationstrike', 'soc', 0, 0.3, 1, 'Global dockworker strike against automa
 F('heatstress', 'soc', -1, 0.35, 3, 'Extreme heat limits port work',
   'Record heatwaves force ports to stop outdoor work in the hottest hours. Loading and discharging slows across the Gulf and South Asia.',
   'Gulf states ban outdoor work at midday in summer, and heatwaves are becoming more frequent and intense.',
-  { wait: { 'Arabian Gulf': 1, 'West India': 1, 'East India': 1, 'Red Sea': 1 }, crew: 0.02 }, { y0: 2027 });
+  { wait: { 'Arabian Gulf': 1, 'West India': 1, 'East India': 1, 'Red Sea': 1 }, crew: 0.02 }, { y0: 2027, mo: [6, 7, 8] });
 F('warzonecrews', 'soc', -1, 0.25, 9, 'Seafarers refuse war-zone voyages',
   'Unions declare more sea areas warlike operations areas. Crews may refuse to sail there and must be paid double while transiting.',
   'Under IBF agreements seafarers could refuse to sail through the Red Sea and Gulf of Aden after these were designated warlike areas in 2024.',
@@ -829,7 +830,7 @@ F('emissionsaudit', 'gov', -1, 0.3, 12, 'Emissions data under scrutiny',
 F('stormsurge', 'env', -1, 0.35, 3, 'Storm surge floods a megaport',
   'A powerful typhoon and storm surge flood terminals at the world’s busiest port complex. Cranes stop for days and backlogs build.',
   'Typhoon In-Fa (2021) and Typhoon Bebinca (2024) halted operations at Shanghai and Ningbo-Zhoushan; sea-level rise worsens storm surges.',
-  { wait: { China: 1.5 }, port: { China: 0.1 }, ins: 0.03 });
+  { wait: { China: 1.5 }, port: { China: 0.1 }, ins: 0.03 }, { mo: [7, 8, 9, 10] });
 F('megadrought', 'env', -1, 0.2, 6, 'Megadrought hits rivers and a canal',
   'A continent-wide drought lowers rivers and the canal’s lakes at the same time. Barges stop, canal transits are cut and grain and energy flows reroute.',
   'Between 2022 and 2023 droughts hit the Rhine, the Mississippi, the Yangtze and the Panama Canal.',

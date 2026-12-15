@@ -54,7 +54,7 @@ E.marketVoyage = (G, cls, load, disch) => {
 // ---------- market lists ----------
 E.myClasses = G => { const set = new Set(); for (const s of G.ships) set.add(s.cls); for (const n of G.nbs) if (n.deliv - G.day < 75) set.add(n.cls); return [...set]; };
 E.chartererFor = (G, c, period) => {
-  const pool = SG.CHARTERERS.filter(x => x.segs.includes(c.seg));
+  const pool = SG.Rivals.clients(G, c.seg);
   return SG.wpick(G, pool, x => (x.kind === 'major' ? 1.2 : x.kind === 'trader' ? 1.4 : 1) * (period && x.kind === 'trader' ? 0.6 : 1));
 };
 E.mkOrder = (G, cls, opts = {}) => {
@@ -96,9 +96,9 @@ E.mkCin = (G, cls) => {
     owner: SG.pick(G, ['Hellenic Star Maritime', 'Nordfjord Shipowning', 'Kobe Kisen', 'Lion City Tankers', 'Aegis Bulk', 'Han River Shipping', 'Tagus Ship Investors', 'Baltic Hansa Reederei']),
     exp: G.day + Math.round(6 + 12 * r(G)), rounds: 0, counter: null };
 };
-E.mkSnp = (G, cls) => {
+E.mkSnp = (G, cls, atAge) => {
   const c = SG.CLASS[cls];
-  let age = Math.round((0.5 + 20 * Math.pow(r(G), 1.2)) * 10) / 10; age = Math.min(age, c.life - 2);
+  let age = atAge ?? Math.round((0.5 + 20 * Math.pow(r(G), 1.2)) * 10) / 10; age = Math.min(age, c.life - 2);
   if (c.id === 'LNG174') age = Math.min(age, Math.max(0.5, E.year(G) - 2014));
   if (c.id === 'LNG145') age = Math.max(age, E.year(G) - 2008);
   if (c.id === 'LNG160') age = clamp(age, E.year(G) - 2016, E.year(G) - 2003);
@@ -143,6 +143,7 @@ E.refreshMarkets = (G, init) => {
   }
   while (G.cin.length < 14 && (init || r(G) < 0.3)) G.cin.push(E.mkCin(G, SG.pick(G, SG.CLASSES).id));
   let tries = 0; while (G.snp.length < 28 && (init || r(G) < 0.35) && tries++ < 60) { const x = E.mkSnp(G, SG.pick(G, SG.CLASSES).id); if (x) G.snp.push(x); }
+  SG.Rivals.tag(G); // name the owners and sellers, and the competitors who quote for the same business
   G.cin.sort((a, b) => a.cls.localeCompare(b.cls)); G.snp.sort((a, b) => a.cls.localeCompare(b.cls) || a.age - b.age);
 };
 E.marketsDay = G => {
@@ -257,7 +258,11 @@ E.negotiate = (G, o, x, side, s) => {
   o.rounds++;
   if (better(x, lim)) { o.counter = x; return { res: 'accept', rate: x, msg: 'Accepted.' }; }
   const gap = side === 'owner' ? x / lim - 1 : lim / x - 1;
-  if (o.rounds >= 4 || gap > 0.25 || r(G) < 0.08 * o.rounds) { o.dead = true; return { res: 'reject', msg: side === 'owner' ? `${o.ch || 'They'} fixed elsewhere.` : 'Seller withdrew from negotiations.' }; }
+  const nRiv = o.rv ? o.rv.length : 1; // the longer the talks, the likelier a competitor closes the deal first
+  if (o.rounds >= 4 || gap > 0.25 || r(G) < (nRiv ? 0.05 + 0.025 * nRiv : 0.04) * o.rounds) {
+    o.dead = true; const won = SG.Rivals.lost(G, o);
+    return { res: 'reject', won, msg: side === 'owner' ? `${o.ch || 'They'} fixed ${won ? 'with ' + won : 'elsewhere'}.` : won ? `${o.seller ? 'Sold' : 'Fixed'} to ${won}.` : o.seller ? 'Seller withdrew from negotiations.' : 'Owners fixed the ship elsewhere.' };
+  }
   const prev = o.counter ?? o.ask;
   const step = clamp(0.35 + 0.15 * o.rounds, 0.35, 0.9);
   let ctr = prev + (lim - prev) * step;
@@ -282,7 +287,7 @@ E.fixVoyage = (G, s, o, rate, speedKey, avoid) => {
   const est = E.estimate(G, s, o, speedKey, { rate, avoid });
   if (!est) return { err: 'Ship not available' };
   G.orders = G.orders.filter(x => x !== o);
-  const ch = SG.CHARTERERS.find(c => c.name === o.ch) || { kind: 'trader', rating: 'BBB' };
+  const ch = SG.Rivals.client(G, o.ch) || { kind: 'trader', rating: 'BBB' };
   const vr = E.vettingRisk(G, s, ch.kind, E.cls(s).seg);
   s.pendingFix = { o, rate, speedKey: speedKey || s.speed, avoid, est: { tce: est.tce, days: est.days }, subsDay: G.day + 1, vr, kind: 'voy' };
   s.speed = speedKey || s.speed;
@@ -331,7 +336,7 @@ E.startTC = (G, s, o, rate, bb) => {
   if (!s.voy) E.tradeLoop(G, s);
 };
 E.fixTC = (G, s, o, rate) => {
-  const ch = SG.CHARTERERS.find(c => c.name === o.ch) || { kind: 'trader' };
+  const ch = SG.Rivals.client(G, o.ch) || { kind: 'trader' };
   const vr = E.vettingRisk(G, s, ch.kind, E.cls(s).seg) * 0.8;
   s.pendingFix = { o, rate, subsDay: G.day + 2, vr, kind: 'tc' };
   E.news(G, `${s.name} fixed on subjects`, `${o.yrs >= 1 ? o.yrs + '-year' : Math.round(o.yrs * 12) + '-month'} time charter to ${o.ch} at $${Math.round(rate).toLocaleString('en-US')}/day, subject to inspection${vr > 0.05 ? ' and vetting' : ''}.`, 'co', s.id);
@@ -410,7 +415,8 @@ E.coaRelet = (G, o) => {
 // Charter-in (operator model)
 E.charterIn = (G, o, rate) => {
   G.cin = G.cin.filter(x => x !== o);
-  const s = E.makeShip(G, { cls: o.cls, built: Math.round(G.day - o.age * YR), eco: o.eco, cond: 80, own: 'tcin', port: o.port, mgmt: 'standard', name: o.owner.split(' ')[0] + ' ' + SG.pick(G, SG.SHIP_NAMES) });
+  const s = E.makeShip(G, { cls: o.cls, built: Math.round(G.day - o.age * YR), eco: o.eco, cond: 80, own: 'tcin', port: o.port, mgmt: 'standard', name: (o.co || !o.owner.startsWith('Private') ? o.owner.split(' ')[0] : 'Ocean') + ' ' + SG.pick(G, SG.SHIP_NAMES) });
+  SG.Rivals.hiredToPlayer(G, o, rate);
   s.hire = { rate, start: G.day, end: Math.round(G.day + o.yrs * YR), nextPay: G.day, owner: o.owner };
   G.ships.push(s);
   E.news(G, `${s.name} chartered in`, `${o.yrs >= 1 ? o.yrs + ' year(s)' : Math.round(o.yrs * 12) + ' months'} from ${o.owner} at $${Math.round(rate).toLocaleString('en-US')}/day.`, 'co', s.id);
@@ -424,7 +430,7 @@ E.buyShip = (G, o, price) => {
   G.snp = G.snp.filter(x => x !== o);
   const dep = price * 0.1; E.cash(G, 'capex', -dep);
   const deal = { id: E.uid(G), o, price, dep, deliv: G.day + Math.round(20 + 25 * r(G)) };
-  (G.snpDeals = G.snpDeals || []).push(deal);
+  (G.snpDeals = G.snpDeals || []).push(deal); SG.Rivals.soldToPlayer(G, o, price);
   E.news(G, 'Memorandum of Agreement signed', `${SG.CLASS[o.cls].name}, built ${SG.yearOf(o.built)} (${o.yard}), bought from ${o.seller} for $${(price / MIL).toFixed(1)}m. 10% deposit paid; delivery around ${SG.fmtDate(deal.deliv)}.`, 'co');
   return deal;
 };
@@ -442,16 +448,17 @@ E.saleTerms = (G, s) => {
   const v = E.value(G, s);
   return { prompt: v * 0.95, list: v * 1.02, scrap: E.cls(s).ldt * G.mk.cur.scrap, v };
 };
+const toBuyer = (G, s) => s.buyer ? ' to ' + SG.Rivals.name(G, s.buyer) : '';
 E.sellShip = (G, s, mode) => {
   const t = E.saleTerms(G, s);
-  if (mode === 'prompt') { s.salePrice = t.prompt; s.st = 'sold'; s.saleDay = G.day + 10; if (s.voy && s.voy.kind === 'trade' && (!s.emp || s.emp.type === 'pool')) { s.voy = null; } if (s.emp && s.emp.type === 'pool') s.emp = null; E.news(G, `${s.name} sold`, `Sold for $${(t.prompt / MIL).toFixed(1)}m for prompt delivery.`, 'co', s.id); }
+  if (mode === 'prompt') { s.salePrice = t.prompt; s.st = 'sold'; s.saleDay = G.day + 10; if (s.voy && s.voy.kind === 'trade' && (!s.emp || s.emp.type === 'pool')) { s.voy = null; } if (s.emp && s.emp.type === 'pool') s.emp = null; s.buyer = SG.Rivals.buyerFor(G, s); E.news(G, `${s.name} sold`, `Sold${toBuyer(G, s)} for $${(t.prompt / MIL).toFixed(1)}m for prompt delivery.`, 'co', s.id); }
   else { s.forSale = { ask: t.list, since: G.day }; E.news(G, `${s.name} listed for sale`, `Asking $${(t.list / MIL).toFixed(1)}m through S&P brokers.`, 'co', s.id); }
 };
 E.saleDay = (G, s) => {
   const v = E.value(G, s), ask = s.forSale.ask;
   const p = 0.035 * clamp(Math.pow(v / ask, 8), 0.05, 2);
-  if (r(G) < p) { s.salePrice = ask * (0.985 + 0.015 * r(G)); s.forSale = null; s.st = 'sold'; s.saleDay = G.day + 12; if (s.emp && s.emp.type === 'pool') s.emp = null;
-    E.alert(G, `${s.name}: buyer found`, `Sold for $${(s.salePrice / MIL).toFixed(1)}m; delivery in about 12 days.`, s.id, false); }
+  if (r(G) < p) { s.salePrice = ask * (0.985 + 0.015 * r(G)); s.forSale = null; s.st = 'sold'; s.saleDay = G.day + 12; if (s.emp && s.emp.type === 'pool') s.emp = null; s.buyer = SG.Rivals.buyerFor(G, s);
+    E.alert(G, `${s.name}: buyer found`, `Sold${toBuyer(G, s)} for $${(s.salePrice / MIL).toFixed(1)}m; delivery in about 12 days.`, s.id, false); }
 };
 E.completeSale = (G, s) => {
   if (s.voy && s.voy.kind !== 'trade') { s.saleDay = G.day + 3; return; }
@@ -460,7 +467,8 @@ E.completeSale = (G, s) => {
   E.pl(G, 'gain', price - comm - s.bv);
   E.releaseCollateral(G, s);
   G.ships = G.ships.filter(x => x !== s);
-  E.news(G, `${s.name} delivered to buyers`, `Proceeds $${(price / MIL).toFixed(1)}m; book ${price - comm - s.bv >= 0 ? 'gain' : 'loss'} $${(Math.abs(price - comm - s.bv) / MIL).toFixed(1)}m.`, 'co');
+  SG.Rivals.boughtFromPlayer(G, s);
+  E.news(G, `${s.name} delivered to ${s.buyer ? SG.Rivals.name(G, s.buyer) : 'buyers'}`, `Proceeds $${(price / MIL).toFixed(1)}m; book ${price - comm - s.bv >= 0 ? 'gain' : 'loss'} $${(Math.abs(price - comm - s.bv) / MIL).toFixed(1)}m.`, 'co');
 };
 E.scrapShip = (G, s, green) => {
   if (!green && SG.FLAG[s.flag].eu && E.year(G) >= 2019) return 'EU Ship Recycling Regulation: EU-flagged ships must use an approved (green) yard';
@@ -492,7 +500,7 @@ E.globalOb = G => { const segs = Object.keys(SG.SEGMENTS); return segs.reduce((a
 E.nbAvail = (G, cls) => { const c = SG.CLASS[cls], y = E.year(G); if (c.nbFrom && y < c.nbFrom) return `Design available from ${c.nbFrom}`; if (c.nbTo && y > c.nbTo) return 'No longer built'; return null; };
 E.nbQuote = (G, cls, yard, o = {}) => {
   const c = SG.CLASS[cls], Y = SG.YARDS[yard], q = G.mk.cur[cls];
-  const leadM = Math.round(M.P.lead0 + M.P.leadK * clamp(E.globalOb(G) - 0.1, 0, 0.6) + Y.lead + (c.seg === 'lng' ? 8 : 0));
+  const leadM = Math.round(M.P.lead0 + M.P.leadK * clamp(E.globalOb(G) - 0.1, 0, 0.6) + Y.lead + (c.seg === 'lng' ? 8 : 0)) + SG.Rivals.yardLag(G, yard);
   let price = q.nb * MIL * Y.price;
   const y = E.year(G);
   const scrubber = o.scrubber ? E.RETRO.scrubber.cost(c) * 0.8 : 0;

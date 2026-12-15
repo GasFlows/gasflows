@@ -103,16 +103,20 @@ U.header = () => {
   $('#hwealth').textContent = F.m(E.wealth(G));
   const n = G.decisions.length; const b = $('#tab-bridge .badge'); b.textContent = n || ''; b.hidden = !n;
 };
-const TABS = ['bridge', 'fleet', 'charter', 'snp', 'nb', 'markets', 'finance', 'company', 'news'];
+const TABS = ['bridge', 'fleet', 'charter', 'snp', 'nb', 'markets', 'rank', 'finance', 'company', 'news'];
 U.views = {};
 U.render = (force) => {
   if (!G) return;
   U.header();
   for (const t of TABS) $('#tab-' + t).setAttribute('aria-selected', t === U.tab ? 'true' : 'false');
   const main = $('#main');
-  if (U.tab === 'bridge') { if (force || !$('#map')) U.bridge(); else U.bridgeSide(); return; }
+  if (U.tab === 'bridge') { U.shown = null; if (force || !$('#map')) U.bridge(); else U.bridgeSide(); return; }
   U.map = null;
   const v = U.views[U.tab]; if (!v) return;
+  // views that name a key are only redrawn when it changes
+  const key = U.keep && U.keep[U.tab] ? U.tab + U.keep[U.tab]() : null;
+  if (!force && key && key === U.shown) return;
+  U.shown = key;
   const y = window.scrollY;
   main.innerHTML = v();
   if (U.after[U.tab]) U.after[U.tab]();
@@ -298,23 +302,24 @@ const voyView = () => {
   h += `<div class="panel"><div class="row wrap between"><div><b>${esc(s.name)}</b> <span class="mute">${esc(c.name)}, ${esc(empText(s) || status(s))}</span></div><div class="mute small">${pos ? `Opens ${esc(F.pn(pos.port))} around ${F.date(pos.day)}` : ''} · market ${F.d(G.mk.cur[s.cls].spot * 1000)}/day TCE · speed ${esc(s.speed)}</div></div>${why ? `<p class="warnline">${esc(why)}</p>` : ''}</div>`;
   const orders = G.orders.filter(o => o.cls === s.cls && !o.dead).map(o => ({ o, e: why ? null : E.estimate(G, s, o, s.speed) })).sort((a, b) => (b.o.coa ? 1e9 : 0) + (b.e ? b.e.tce : 0) - (a.o.coa ? 1e9 : 0) - (a.e ? a.e.tce : 0));
   h += `<div class="tablewrap"><table class="stack"><thead><tr><th>Cargo and route</th><th>Laycan</th><th>Charterer</th><th>Market rate</th><th>Your TCE</th><th>Duration</th><th></th></tr></thead><tbody>${orders.map(({ o, e }) => `<tr class="${o.coa ? 'coa' : ''} ${e && e.late ? 'late' : ''}"><td><b>${esc(F.n(o.qty))} ${esc(c.unit === 'cbm' ? 'cbm' : 't')} ${esc(o.cargo)}</b><br><span class="mute small">${esc(F.pn(o.load))} → ${esc(F.pn(o.disch))} · ${F.n(o.nm)} nm${o.coa ? ' · COA nomination' : ''}</span></td>
-    <td>${F.date(o.lc0)}–${SG.ymd(o.lc1).day} ${SG.MON[SG.ymd(o.lc1).m]}${e && e.late ? '<br><span class="neg small">cannot make it</span>' : ''}</td><td>${esc(o.ch)} <span class="mute small">${o.rating}</span></td><td>${o.fixedRate ? F.rate(o.basis, o.fixedRate) + ' (COA)' : F.rate(o.basis, o.mkt)}${o.bb ? `<br><span class="mute small">+ ballast bonus ${F.k(o.bb)}</span>` : ''}</td>
+    <td>${F.date(o.lc0)}–${SG.ymd(o.lc1).day} ${SG.MON[SG.ymd(o.lc1).m]}${e && e.late ? '<br><span class="neg small">cannot make it</span>' : ''}</td><td>${esc(o.ch)} <span class="mute small">${o.rating}</span>${U.rivalNote(o, 'quoting')}</td><td>${o.fixedRate ? F.rate(o.basis, o.fixedRate) + ' (COA)' : F.rate(o.basis, o.mkt)}${o.bb ? `<br><span class="mute small">+ ballast bonus ${F.k(o.bb)}</span>` : ''}</td>
     <td class="${e && e.tce < 0 ? 'neg' : ''}">${e ? F.d(e.tce) + '/day' : '–'}</td><td>${e ? e.days.toFixed(0) + ' days' : '–'}</td><td><button data-a="neg" data-k="voy" data-id="${o.id}" ${why || (e && e.late) ? 'disabled' : ''}>${o.coa ? 'Nominate' : 'Negotiate'}</button></td></tr>`).join('') || `<tr><td colspan="7" class="mute">No cargoes on offer for this ship right now. Brokers circulate new orders every few days.</td></tr>`}</tbody></table></div>
     <p class="mute small">TCE = (freight − commissions + expected demurrage − bunkers − port costs − canal tolls − ETS − war risk) ÷ voyage days including the ballast leg (Ch.3 voyage estimation).</p>`;
+  h += U.fixtures(G, ['voy'], [s.cls]);
   return h;
 };
 const tcView = () => {
   const mine = E.myClasses(G);
   const enq = G.tcEnq.filter(o => mine.includes(o.cls) && !o.dead).sort((a, b) => a.cls.localeCompare(b.cls) || b.yrs - a.yrs);
-  return `<div class="tablewrap"><table class="stack"><thead><tr><th>Ship type</th><th>Charterer</th><th>Period</th><th>Indicated rate</th><th>Delivery by</th><th></th></tr></thead><tbody>${enq.map(o => `<tr><td>${segDot(SG.CLASS[o.cls].seg)}${esc(F.cls(o.cls))}</td><td>${esc(o.ch)} <span class="mute small">${o.rating}</span></td><td>${yrs(o.yrs)}</td><td>${F.d(o.counter || o.mkt)}/day</td><td>${F.date(o.deliv)}</td><td><button data-a="neg" data-k="tc" data-id="${o.id}">Offer a ship</button></td></tr>`).join('') || `<tr><td colspan="6" class="mute">No period enquiries for your ship types at the moment.</td></tr>`}</tbody></table></div>
-  <p class="mute small">A time charter fixes the daily hire; the charterer pays bunkers, port costs and canal tolls and directs the ship. Off-hire stops hire (Ch.3). Hire is paid 15 days in advance; weak charterers can default.</p>`;
+  return `<div class="tablewrap"><table class="stack"><thead><tr><th>Ship type</th><th>Charterer</th><th>Period</th><th>Indicated rate</th><th>Delivery by</th><th></th></tr></thead><tbody>${enq.map(o => `<tr><td>${segDot(SG.CLASS[o.cls].seg)}${esc(F.cls(o.cls))}</td><td>${esc(o.ch)} <span class="mute small">${o.rating}</span>${U.rivalNote(o, 'quoting')}</td><td>${yrs(o.yrs)}</td><td>${F.d(o.counter || o.mkt)}/day</td><td>${F.date(o.deliv)}</td><td><button data-a="neg" data-k="tc" data-id="${o.id}">Offer a ship</button></td></tr>`).join('') || `<tr><td colspan="6" class="mute">No period enquiries for your ship types at the moment.</td></tr>`}</tbody></table></div>
+  <p class="mute small">A time charter fixes the daily hire; the charterer pays bunkers, port costs and canal tolls and directs the ship. Off-hire stops hire (Ch.3). Hire is paid 15 days in advance; weak charterers can default.</p>${U.fixtures(G, ['tc'], mine)}`;
 };
 const cinView = () => {
   const seg = U.cinSeg || 'all';
   const list = G.cin.filter(o => seg === 'all' || SG.CLASS[o.cls].seg === seg);
   return `<div class="chips scroll">${[['all', 'All']].concat(Object.entries(SG.SEGMENTS).map(([k, v]) => [k, v.short])).map(([k, l]) => `<button data-a="cinseg" data-k="${k}" aria-pressed="${seg === k}">${l}</button>`).join('')}</div>
-  <div class="tablewrap"><table class="stack"><thead><tr><th>Ship</th><th>Owner</th><th>Period</th><th>Asking</th><th>Market</th><th>Delivery</th><th></th></tr></thead><tbody>${list.map(o => `<tr><td>${segDot(SG.CLASS[o.cls].seg)}<b>${esc(F.cls(o.cls))}</b><br><span class="mute small">${o.age} yrs old${o.eco ? ', eco' : ''}</span></td><td>${esc(o.owner)}</td><td>${yrs(o.yrs)}</td><td>${F.d(o.counter || o.ask)}/day</td><td>${F.d(o.mkt)}/day</td><td>${esc(F.pn(o.port))}</td><td><button data-a="neg" data-k="cin" data-id="${o.id}">Negotiate</button></td></tr>`).join('') || '<tr><td colspan="7" class="mute">No ships offered.</td></tr>'}</tbody></table></div>
-  <p class="mute small">Chartering in lets you operate tonnage without owning it: you pay the hire and voyage costs and keep the freight (the operator model).</p>`;
+  <div class="tablewrap"><table class="stack"><thead><tr><th>Ship</th><th>Owner</th><th>Period</th><th>Asking</th><th>Market</th><th>Delivery</th><th></th></tr></thead><tbody>${list.map(o => `<tr><td>${segDot(SG.CLASS[o.cls].seg)}<b>${esc(F.cls(o.cls))}</b><br><span class="mute small">${o.age} yrs old${o.eco ? ', eco' : ''}</span></td><td>${o.co ? U.coLink(G, o.co, o.owner) : esc(o.owner)}${U.rivalNote(o, 'bidding')}</td><td>${yrs(o.yrs)}</td><td>${F.d(o.counter || o.ask)}/day</td><td>${F.d(o.mkt)}/day</td><td>${esc(F.pn(o.port))}</td><td><button data-a="neg" data-k="cin" data-id="${o.id}">Negotiate</button></td></tr>`).join('') || '<tr><td colspan="7" class="mute">No ships offered.</td></tr>'}</tbody></table></div>
+  <p class="mute small">Chartering in lets you operate tonnage without owning it: you pay the hire and voyage costs and keep the freight (the operator model).</p>${U.fixtures(G, ['cin'], seg === 'all' ? null : SG.CLASSES.filter(c => c.seg === seg).map(c => c.id))}`;
 };
 const coaView = () => {
   const cl = SG.CLASSES.filter(c => c.basis === 'pt' || c.basis === 'ws');
@@ -350,7 +355,7 @@ const negHtml = () => {
     h += `<p class="mute">${esc(s.name)} · ${F.n(o.qty)} ${c.unit === 'cbm' ? 'cbm' : 't'} ${esc(o.cargo)}, ${esc(F.pn(o.load))} → ${esc(F.pn(o.disch))} for ${esc(o.ch)} (${o.rating}, ${esc(o.kind)})</p></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>
       <div class="negg"><div><h3>Terms</h3><dl class="facts wide"><div><dt>Laycan</dt><dd>${F.date(o.lc0)} – ${F.date(o.lc1)}</dd></div>${o.basis !== 'trip' ? `<div><dt>Laytime</dt><dd>${Math.round(o.lay)} hrs ${o.terms}, ${o.wibon ? 'WIBON' : ''}</dd></div><div><dt>Demurrage</dt><dd>${F.d(o.dem)}/day${o.despatch ? ', despatch half' : ''}</dd></div>` : `<div><dt>Basis</dt><dd>Trip time charter, delivery at load port</dd></div><div><dt>Ballast bonus</dt><dd>${F.k(o.bb)}</dd></div>`}<div><dt>Commission</dt><dd>${(o.comm * 100).toFixed(2)}%</dd></div><div><dt>Market level</dt><dd>${F.rate(o.basis, o.mkt)}${o.basis === 'ws' ? ` (flat ${F.d(o.flat)}/t)` : ''}</dd></div></dl>
       <h3>Voyage estimate</h3><div id="est"></div></div>
-      <div><h3>Your offer</h3>${o.coa ? `<p>COA rate: <b>${F.rate(o.basis, o.fixedRate)}</b>. Nominating your ship fixes the cargo at the contract rate.</p>` : `<label>Freight ${o.basis === 'ws' ? '(Worldscale points)' : o.basis === 'pt' ? '($ per tonne)' : '($ per day)'} <input type="number" id="negrate" data-i="neg" step="${o.basis === 'ws' ? 0.5 : o.basis === 'pt' ? 0.05 : 250}" value="${n.rate}" inputmode="decimal"></label>`}
+      <div><h3>Your offer</h3>${U.rivalLine(G, o, n.k)}${o.coa ? `<p>COA rate: <b>${F.rate(o.basis, o.fixedRate)}</b>. Nominating your ship fixes the cargo at the contract rate.</p>` : `<label>Freight ${o.basis === 'ws' ? '(Worldscale points)' : o.basis === 'pt' ? '($ per tonne)' : '($ per day)'} <input type="number" id="negrate" data-i="neg" step="${o.basis === 'ws' ? 0.5 : o.basis === 'pt' ? 0.05 : 250}" value="${n.rate}" inputmode="decimal"></label>`}
       <label>Speed ${sel('negspd', [['eco', 'Slow steaming'], ['service', 'Service speed'], ['full', 'Full speed']], n.speed, 'data-i="neg"')}</label>
       ${E.defaultAvoid(G).length || ['red', 'hra', 'bsea'].some(t => E.risk(G, t)) ? `<label class="chk"><input type="checkbox" id="negavoid" data-i="neg" ${n.avoid ? 'checked' : ''}> Avoid war-risk areas (route via the Cape)</label>` : ''}
       <div class="row"><button data-a="negsend" ${n.done ? 'disabled' : ''}>${o.coa ? 'Nominate ship' : 'Send firm offer'}</button>${o.counter && !o.coa && !n.done ? `<button class="ghost" data-a="negacc">Accept their ${F.rate(o.basis, o.counter)}</button>` : ''}</div><div class="log">${n.log.map(l => `<p class="${l[0]}">${esc(l[1])}</p>`).join('')}</div></div></div>`;
@@ -358,18 +363,18 @@ const negHtml = () => {
     const cand = activeShips().filter(s => s.cls === o.cls);
     h += `<p class="mute">${esc(o.ch)} (${o.rating}) seeks a ${esc(c.name)} for ${yrs(o.yrs)}, delivery by ${F.date(o.deliv)}</p></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>
       <div class="negg"><div><h3>Your ship</h3>${cand.length ? cand.map(s => { const w = E.canFixTC(G, s); return `<label class="radio"><input type="radio" name="tcship" data-i="neg" value="${s.id}" ${n.ship === s.id ? 'checked' : ''} ${w ? 'disabled' : ''}> ${esc(s.name)} <span class="mute small">${esc(w || status(s))}</span></label>`; }).join('') : '<p class="mute">You have no ship of this type.</p>'}
-      <div id="est"></div></div><div><h3>Your offer</h3><label>Hire ($/day) <input type="number" id="negrate" data-i="neg" step="250" value="${n.rate}" inputmode="decimal"></label><p class="mute small">Market for ${yrs(o.yrs)}: about ${F.d(o.mkt)}/day. Commission ${(o.comm * 100).toFixed(2)}%.</p>
+      <div id="est"></div></div><div><h3>Your offer</h3>${U.rivalLine(G, o, n.k)}<label>Hire ($/day) <input type="number" id="negrate" data-i="neg" step="250" value="${n.rate}" inputmode="decimal"></label><p class="mute small">Market for ${yrs(o.yrs)}: about ${F.d(o.mkt)}/day. Commission ${(o.comm * 100).toFixed(2)}%.</p>
       <div class="row"><button data-a="negsend" ${n.done || !n.ship ? 'disabled' : ''}>Send firm offer</button>${o.counter && !n.done ? `<button class="ghost" data-a="negacc" ${!n.ship ? 'disabled' : ''}>Accept their ${F.d(o.counter)}</button>` : ''}</div><div class="log">${n.log.map(l => `<p class="${l[0]}">${esc(l[1])}</p>`).join('')}</div></div></div>`;
   } else if (n.k === 'cin') {
     h += `<p class="mute">${esc(o.owner)} offers a ${o.age}-year-old ${esc(c.name)} for ${yrs(o.yrs)}, delivery ${esc(F.pn(o.port))}</p></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>
       <div class="negg"><div><dl class="facts wide"><div><dt>Owner's ask</dt><dd>${F.d(o.ask)}/day</dd></div><div><dt>Market for the period</dt><dd>${F.d(o.mkt)}/day</dd></div><div><dt>Spot TCE today</dt><dd>${F.d(G.mk.cur[o.cls].spot * 1000)}/day</dd></div><div><dt>Total commitment</dt><dd id="est">${F.m(n.rate * o.yrs * 365)}</dd></div></dl></div>
-      <div><h3>Your bid</h3><label>Hire ($/day) <input type="number" id="negrate" data-i="neg" step="250" value="${n.rate}" inputmode="decimal"></label><div class="row"><button data-a="negsend" ${n.done ? 'disabled' : ''}>Send firm bid</button>${o.counter && !n.done ? `<button class="ghost" data-a="negacc">Accept their ${F.d(o.counter)}</button>` : ''}</div><div class="log">${n.log.map(l => `<p class="${l[0]}">${esc(l[1])}</p>`).join('')}</div></div></div>`;
+      <div><h3>Your bid</h3>${U.rivalLine(G, o, n.k)}<label>Hire ($/day) <input type="number" id="negrate" data-i="neg" step="250" value="${n.rate}" inputmode="decimal"></label><div class="row"><button data-a="negsend" ${n.done ? 'disabled' : ''}>Send firm bid</button>${o.counter && !n.done ? `<button class="ghost" data-a="negacc">Accept their ${F.d(o.counter)}</button>` : ''}</div><div class="log">${n.log.map(l => `<p class="${l[0]}">${esc(l[1])}</p>`).join('')}</div></div></div>`;
   } else {
     const v = M.value(G, o.cls, o.age, o.condShown, o.ext) * 1e6;
     h += `<p class="mute">${esc(c.name)} (${esc(c.size)}), built ${SG.yearOf(o.built)} in ${esc(SG.YARDS[o.yard].name)}, offered by ${esc(o.seller)}, lying ${esc(F.pn(o.port))}</p></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>
       <div class="negg"><div>${SP.side(o.cls, '#8a9aa1', false)}<dl class="facts wide"><div><dt>Asking</dt><dd>${F.m(o.ask)}</dd></div><div><dt>Your valuation</dt><dd>${F.m(v)}</dd></div><div><dt>Condition</dt><dd>${condBar(o.condShown)} ${Math.round(o.condShown)}% ${o.inspected ? '(inspected)' : '(broker estimate)'}</dd></div><div><dt>Fittings</dt><dd>${[o.ext.eco && 'eco', o.ext.scrubber && 'scrubber', o.ext.bwts && 'BWTS'].filter(Boolean).join(', ') || 'none'}</dd></div></dl>
       ${o.inspected ? '' : `<button class="ghost" data-a="inspect" data-id="${o.id}">Inspect her (${F.k(15000 * E.idx(G))}): superintendent and class records</button>`}<p class="mute small">Norwegian Saleform terms: 10% deposit on signing, balance on delivery in about a month.</p></div>
-      <div><h3>Your offer</h3><label>Price ($) <input type="number" id="negrate" data-i="neg" step="100000" value="${n.rate}" inputmode="decimal"></label><p id="est" class="mute small"></p><div class="row"><button data-a="negsend" ${n.done ? 'disabled' : ''}>Send firm offer</button>${o.counter && !n.done ? `<button class="ghost" data-a="negacc">Accept their ${F.m(o.counter)}</button>` : ''}</div><div class="log">${n.log.map(l => `<p class="${l[0]}">${esc(l[1])}</p>`).join('')}</div></div></div>`;
+      <div><h3>Your offer</h3>${U.rivalLine(G, o, n.k)}<label>Price ($) <input type="number" id="negrate" data-i="neg" step="100000" value="${n.rate}" inputmode="decimal"></label><p id="est" class="mute small"></p><div class="row"><button data-a="negsend" ${n.done ? 'disabled' : ''}>Send firm offer</button>${o.counter && !n.done ? `<button class="ghost" data-a="negacc">Accept their ${F.m(o.counter)}</button>` : ''}</div><div class="log">${n.log.map(l => `<p class="${l[0]}">${esc(l[1])}</p>`).join('')}</div></div></div>`;
   }
   return h;
 };
@@ -414,7 +419,7 @@ U.negSend = acceptCounter => {
     const res = acceptCounter ? { res: 'accept' } : E.negotiate(G, o, x, 'buyer');
     if (res.res === 'accept') { const s = E.charterIn(G, o, x); n.done = true; n.log.push(['pos', `Fixed: ${s.name} delivers at ${F.pn(o.port)}.`]); }
     else if (res.res === 'counter') n.log.push(['', `Owners counter at ${F.d(res.rate)}/day.`]);
-    else { n.done = true; n.log.push(['neg', 'Owners fixed the ship elsewhere.']); G.cin = G.cin.filter(q => q !== o); }
+    else { n.done = true; n.log.push(['neg', res.msg]); G.cin = G.cin.filter(q => q !== o); }
   } else {
     if (G.co.cash < x * 0.1) { n.log.push(['neg', 'Not enough cash for the 10% deposit.']); return refreshNeg(); }
     const res = acceptCounter ? { res: 'accept' } : E.negotiate(G, o, x, 'buyer');

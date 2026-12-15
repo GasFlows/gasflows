@@ -70,6 +70,7 @@
     <button id="tab-snp" data-a="tab" data-t="snp">Sale &amp; purchase</button>
     <button id="tab-nb" data-a="tab" data-t="nb">Newbuilding</button>
     <button id="tab-markets" data-a="tab" data-t="markets">Markets</button>
+    <button id="tab-rank" data-a="tab" data-t="rank">Ranking</button>
     <button id="tab-finance" data-a="tab" data-t="finance">Finance</button>
     <button id="tab-company" data-a="tab" data-t="company">Company</button>
     <button id="tab-news" data-a="tab" data-t="news">News</button>
@@ -85,11 +86,14 @@
 <script src="js/geo.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/ops.js"></script>
+<script src="js/rivals-data.js"></script>
+<script src="js/rivals.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/map.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/ui2.js"></script>
+<script src="js/rivals-ui.js"></script>
 <script>{
   const go = d => SG.U.start(d || {});
   window.claude?.hot?.ready ? window.claude.hot.ready(go) : go(window.claude?.hot?.data ?? {});

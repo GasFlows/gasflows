@@ -97,18 +97,35 @@ M.c = (G, id, k, m) => m < G.mk.simStart ? MH.cls[id][k][clamp(m, 0, NM - 1)] : 
 M.obRatio = (G, seg, m) => m < G.mk.simStart ? MH.ob[seg][clamp(m, 0, NM - 1)] : mean(SG.CLASSES.filter(c => c.seg === seg).map(c => G.mk.sim.cls[c.id].ob[m - G.mk.simStart]));
 M.lr = (G, id, m) => SG.CLASS[id].lrBase * M.g(G, 'opexIdx', m);
 
+// ---------- seasonality of the simulated market ----------
+// The same monthly patterns as the replayed history (SG.SEASON, normalised to mean 1). They act on the steep part of the
+// rate curve: the full pattern at the long-run rate, stronger in a tight market, fading out near the lay-up floor.
+// The yearly average and the cycle behind it are unchanged: scrapping, ordering and 1-year rates look through the season.
+const SEA = {}; for (const [seg, a] of Object.entries(SG.SEASON)) SEA[seg] = a.map(x => 1 + (x / mean(a) - 1) / 0.75);
+// seasonal multiplier on the spot rate in month m, when the rate without season is r times the long-run rate
+const seaOf = (c, m, r) => { const a = SEA[c.seg]; return !a || r <= 0.25 ? 1 : Math.min(M.P.cap, 0.25 + a[m % 12] * (r - 0.25)) / Math.min(M.P.cap, r); };
+// the rate without season, from an observed one (hand-over from history)
+const unSea = (c, m, r) => { const a = SEA[c.seg]; return !a || r <= 0.25 ? r : 0.25 + (r - 0.25) / a[m % 12]; };
+// first month simulated with seasons (saves from before seasonality pick them up from their next simulated month)
+const seaFrom = G => G.mk.seaFrom ?? G.mk.simStart + G.mk.sim.g.hsfo.length;
+const rateOf = u => 0.25 + 0.75 * Math.exp(M.P.beta * (u - 0.88));
+// multiplier contained in an already simulated month (1 in replayed history)
+const seaIn = (G, c, m) => m < seaFrom(G) ? 1 : seaOf(c, m, rateOf(G.mk.sim.cls[c.id].u[m - G.mk.simStart]));
+// what the calendar does to a class, for display: [month index, change vs the yearly average] at the long-run rate
+M.season = c => { const a = SG.SEASON[c.seg]; if (!a) return null; const mu = mean(a), hi = Math.max(...a), lo = Math.min(...a), at = v => a.map((x, i) => x === v ? i : -1).filter(i => i >= 0); return { hi: hi / mu - 1, lo: lo / mu - 1, hiM: at(hi), loM: at(lo) }; };
+
 M.ensure = (G, m) => { while (G.mk.simStart + G.mk.sim.g.hsfo.length <= m) simStep(G); };
 
 function initFund(G) {
   const m0 = G.mk.simStart, y = SG.Y0 + Math.floor(m0 / 12);
   for (const c of SG.CLASSES) {
     const prevSpot = M.c(G, c.id, 'spot', m0 - 1), lr = SG.CLASS[c.id].lrBase * histG('opexIdx', m0 - 1);
-    const r = Math.min(prevSpot / lr, M.P.cap - 0.05), u = 0.88 + Math.log(Math.max(r - 0.25, 0.03) / 0.75) / M.P.beta;
+    const r = Math.min(unSea(c, m0 - 1, prevSpot / lr), M.P.cap - 0.05), u = 0.88 + Math.log(Math.max(r - 0.25, 0.03) / 0.75) / M.P.beta;
     const ob = MH.ob[c.seg][clamp(m0 - 1, 0, NM - 1)];
     // the existing orderbook delivers over ~4.5 years: ramping up through the first year, then tapering
     const wt = k => k < 54 ? Math.min(1, (k + 4) / 16) * (1 - 0.5 * k / 54) : 0;
     const pipe = new Array(60).fill(0); let w = 0; for (let k = 0; k < 60; k++) w += wt(k); for (let k = 0; k < 60; k++) pipe[k] = ob * wt(k) / w;
-    const hist = []; for (let k = 12; k >= 1; k--) hist.push(M.c(G, c.id, 'spot', m0 - k) / (SG.CLASS[c.id].lrBase * histG('opexIdx', m0 - k)));
+    const hist = []; for (let k = 12; k >= 1; k--) hist.push(unSea(c, m0 - k, M.c(G, c.id, 'spot', m0 - k) / (SG.CLASS[c.id].lrBase * histG('opexIdx', m0 - k))));
     // demand is set so the first simulated month reproduces the implied utilisation after that month's
     // deliveries, scrapping and speed response: otherwise the hand-over from history jumps
     const P = M.P, avg6 = mean(hist.slice(-6)), speedUp = 1 + P.speed * Math.tanh(Math.log(Math.max(avg6, 0.05)));
@@ -152,18 +169,18 @@ const endOthers = (G, sc, m, d) => {
   for (const e of G.mk.events) if (e.id && sc.ends.includes(e.id) && m - e.m <= e.dur + 3) { e.dur = Math.max(0, Math.min(e.dur, m - e.m)); e.end = Math.min(e.end, d); }
 };
 // scenarios that may start in month m: not already running, not blocked by a running one of the same group, not a
-// one-off that already happened, not before their earliest year (future scenarios), and with any prerequisite running
+// one-off that already happened, not before their earliest year (future scenarios), in their season (weather, harvests), and with any prerequisite running
 const eligible = (G, m, forced) => {
   const live = G.mk.events.filter(e => e.id && m - e.m <= e.dur + 3), on = new Set(live.filter(e => m - e.m <= e.dur).map(e => e.id));
   const ids = new Set(live.map(e => e.id)), grps = new Set(live.map(e => SG.SCEN[e.id] && SG.SCEN[e.id].grp).filter(Boolean));
   const seen = G.mk.seen || [], yr = SG.Y0 + Math.floor(m / 12);
-  return s => !ids.has(s.id) && (forced || !(s.grp && grps.has(s.grp))) && !(s.once && seen.includes(s.id)) && (forced || !s.y0 || yr >= s.y0) && (!s.needs || s.needs.some(n => on.has(n)));
+  return s => !ids.has(s.id) && (forced || !(s.grp && grps.has(s.grp))) && !(s.once && seen.includes(s.id)) && (forced || !s.y0 || yr >= s.y0) && (forced || !s.mo || s.mo.includes(m % 12 + 1)) && (!s.needs || s.needs.some(n => on.has(n)));
 };
 // pick and start a scenario in simulated month m
 const startScenario = (G, m) => {
   const ok = eligible(G, m), pool = SG.SCENARIOS.filter(ok);
   if (!pool.length) return null;
-  const sc = SG.wpick(G, pool, s => s.p), seen = G.mk.seen || (G.mk.seen = []);
+  const sc = SG.wpick(G, pool, s => s.mo ? s.p * 12 / s.mo.length : s.p), seen = G.mk.seen || (G.mk.seen = []);
   const a = 0.75 + 0.5 * SG.rand(G), dur = Math.max(1, Math.round(sc.dur * (0.75 + 0.5 * SG.rand(G))));
   const d = SG.dayOf(SG.Y0 + Math.floor(m / 12), m % 12, 1) + Math.floor(25 * SG.rand(G));
   const e = { id: sc.id, m, a, dur, d, end: d + Math.round(dur * 30.4) };
@@ -173,7 +190,7 @@ const startScenario = (G, m) => {
 };
 // sandbox: the player starts a scenario now (scenario library). Operations feel it from today; the market from the
 // next month still to be simulated, which is also when its one-off effects apply.
-// (the sandbox ignores the earliest year and the group rule, but not prerequisites or one-offs)
+// (the sandbox ignores the earliest year, the season and the group rule, but not prerequisites or one-offs)
 M.canForce = (G, id) => G.mk.cur.m >= G.mk.simStart && !!SG.SCEN[id] && eligible(G, G.mk.cur.m, true)(SG.SCEN[id]);
 M.forceScenario = (G, id) => {
   const sc = SG.SCEN[id]; if (!sc || !M.canForce(G, id)) return null;
@@ -188,6 +205,7 @@ M.forceScenario = (G, id) => {
 function simStep(G) {
   const k = G.mk.sim.g.hsfo.length, m = G.mk.simStart + k;
   if (k === 0) initFund(G);
+  if (G.mk.seaFrom == null) G.mk.seaFrom = m;
   const S = G.mk.sim, rn = () => SG.randn(G);
   const prev = key => M.g(G, key, m - 1);
   // globals
@@ -242,13 +260,14 @@ function simStep(G) {
     for (let j = -3; j <= 3; j++) f.pipe[clamp(lead + j, 1, 59)] += f.S * orderRate / 7;
     const speedUp = 1 + P.speed * Math.tanh(Math.log(Math.max(avg6, 0.05)));
     const u = f.D * evMult(G, c, m) / (f.S * speedUp);
-    const target = lr * Math.min(P.cap, 0.25 + 0.75 * Math.exp(P.beta * (u - 0.88)));
+    const ratio = rateOf(u), target = lr * Math.min(P.cap, ratio);
     f.x = 0.55 * f.x + sg.vol * P.volK * rn();
     let spot = target * Math.exp(f.x);
     f.hist.push(spot / lr); if (f.hist.length > 12) f.hist.shift();
     const a3 = mean(f.hist.slice(-3)) * lr;
     let tc1 = Math.exp(0.5 * Math.log(a3) + 0.5 * Math.log(lr)) * 0.97;
     if (c.basis === 'tc') { tc1 = target * Math.exp(0.6 * f.x); spot = tc1; }
+    else spot *= seaOf(c, m, ratio);
     const nbT = c.nbBase * opexIdx * Math.pow(clamp(avg12, 0.3, 4), 0.22) * (1 + 0.6 * (globalOb - 0.2));
     f.nb = f.nb * Math.exp(0.08 * Math.log(nbT / f.nb) + 0.01 * rn());
     cs.spot.push(spot); cs.tc1.push(tc1); cs.nb.push(f.nb * scenF(G, m, 'nb', c)); cs.u.push(u); cs.fleet.push(f.S); cs.ob.push(sum(f.pipe) / f.S);
@@ -277,19 +296,19 @@ M.daily = (G, d) => {
     const nb = interpM(mm => M.c(G, c.id, 'nb', mm), d);
     const lr = c.lrBase * cur.opexIdx;
     const be = (nb * 0.0897 * 1000) / 365 + c.opex * cur.opexIdx / 1000;
-    cur[c.id] = { spot: c.basis === 'tc' ? tc1 : spot, tc1, nb, lr, be };
+    cur[c.id] = { spot: c.basis === 'tc' ? tc1 : spot, tc1, nb, lr, be, sea: c.basis === 'tc' ? 1 : interpM(mm => seaIn(G, c, mm), d) };
   }
 };
 
 // Expected monthly earnings path ($000/day, k months ahead). Spot pulls the first few months; beyond that
 // earnings revert towards a long-term anchor (blend of long-run rate and newbuild breakeven) over ~2 years.
 // The starting level is solved so the 12-month average equals the quoted 1-year time-charter rate, which keeps
-// period rates and FFA prices consistent with each other.
+// period rates and FFA prices consistent with each other. The path is free of seasons; M.tc and M.forward add them.
 const TAU = 24, SPOTK = 2.5;
 const pathOf = (G, id) => {
   const q = G.mk.cur[id]; if (q._p) return q._p;
   const c = SG.CLASS[id], longW = (c.seg === 'lng' || c.seg === 'box') ? 0.55 : 0.4;
-  const la = (1 - longW) * Math.log(q.lr) + longW * Math.log(q.be), ls = q.spot, lt = Math.log(q.tc1);
+  const la = (1 - longW) * Math.log(q.lr) + longW * Math.log(q.be), ls = q.spot / (q.sea || 1), lt = Math.log(q.tc1);
   const avg12 = lx => { let s = 0; for (let k = 0; k < 12; k++) { const t = k + 0.5, v = Math.exp(la + (lx - la) * Math.exp(-t / TAU)); s += v + (ls - v) * Math.exp(-t / SPOTK); } return s / 12; };
   let lo = lt - 2.5, hi = lt + 2.5;
   for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2; if (avg12(mid) < q.tc1) lo = mid; else hi = mid; }
@@ -297,12 +316,22 @@ const pathOf = (G, id) => {
 };
 M.expect = (G, id, t) => { const p = pathOf(G, id), v = Math.exp(p.la + (p.lx - p.la) * Math.exp(-t / TAU)); return v + (p.ls - v) * Math.exp(-t / SPOTK); };
 
-// Time-charter rate for a period in years ($000/day): average expected earnings less a small term discount
+// expected seasonal multiplier in calendar month m, given the expected rate without season
+const seaExp = (G, id, m, v) => m < seaFrom(G) ? 1 : seaOf(SG.CLASS[id], m, v / G.mk.cur[id].lr);
+
+// Time-charter rate for a period in years ($000/day): average expected earnings less a small term discount.
+// Over whole years the seasons cancel out; a short charter is dearer when it covers the busy months.
 M.tc = (G, id, years) => {
-  const q = G.mk.cur[id];
-  if (years <= 0.5) return Math.exp(0.5 * Math.log(q.spot) + 0.5 * Math.log(q.tc1));
+  const q = G.mk.cur[id], cur = G.mk.cur, sea = cur.m >= seaFrom(G) && !!SEA[SG.CLASS[id].seg];
+  const day = SG.ymd(cur.d).day / 30.4; // share of the current month gone: month k of the charter straddles two calendar months
+  const at = (k, v) => sea ? (1 - day) * seaExp(G, id, cur.m + k, v) + day * seaExp(G, id, cur.m + k + 1, v) : 1;
   const n = Math.max(1, Math.round(years * 12)); let s = 0;
-  for (let k = 0; k < n; k++) s += M.expect(G, id, k + 0.5);
+  if (years <= 0.5) {
+    const v = Math.exp(0.5 * Math.log(q.spot / (q.sea || 1)) + 0.5 * Math.log(q.tc1));
+    for (let k = 0; k < n; k++) s += at(k, v);
+    return v * s / n;
+  }
+  for (let k = 0; k < n; k++) { const v = M.expect(G, id, k + 0.5); s += v * at(k, v); }
   return s / n * (1 - 0.012 * Math.max(0, years - 1));
 };
 
@@ -335,7 +364,7 @@ M.value = (G, id, age, cond = 85, extra = {}) => {
 // Forward (FFA) price for the average spot over months [m1, m2] ahead
 M.forward = (G, id, mFrom, mTo) => {
   let s = 0, n = 0;
-  for (let k = mFrom; k <= mTo; k++) { s += M.expect(G, id, k + 0.5); n++; }
+  for (let k = mFrom; k <= mTo; k++) { const v = M.expect(G, id, k + 0.5); s += v * seaExp(G, id, G.mk.cur.m + k, v); n++; }
   return s / n * 1.01;
 };
 
