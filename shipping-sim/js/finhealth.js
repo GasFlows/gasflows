@@ -5,7 +5,7 @@
 const SG = window.SG, E = SG.E, YR = 365;
 const FH = SG.FH = {};
 const KE = 0.10;                                           // return equity investors in shipping expect
-const BELOW = ['dep', 'interest', 'fin', 'hedge', 'gain']; // P&L lines below EBITDA
+const BELOW = ['dep', 'interest', 'fin', 'hedge', 'gain', 'invinc', 'invgain']; // P&L lines below EBITDA
 const REV = ['freight', 'dem', 'hire', 'pool'];
 const MIN_M = 3;                                           // months of trading before P&L measures are rated
 const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
@@ -27,8 +27,9 @@ FH.WORD = { g: 'green', a: 'amber', r: 'red', n: 'not rated' };
 E.bookBal = G => {
   const ships = sum(G.ships.filter(s => s.own !== 'tcin'), s => s.bv || 0);
   const nb = sum(G.nbs, n => n.paid || 0), dep = sum((G.snpDeals || []).filter(d => !d.done), d => d.dep || 0);
-  const debt = E.debt(G), prefs = sum(G.prefs, p => p.amt), fixed = ships + nb + dep, assets = G.co.cash + fixed;
-  return { ships, nb, dep, fixed, debt, prefs, assets, eq: assets - debt - prefs };
+  const inv = SG.Inv ? SG.Inv.total(G) : 0; // investments at market value
+  const debt = E.debt(G), prefs = sum(G.prefs, p => p.amt), fixed = ships + nb + dep, assets = G.co.cash + inv + fixed;
+  return { ships, nb, dep, fixed, inv, debt, prefs, assets, eq: assets - debt - prefs };
 };
 
 // Profit and loss and cash flow over the last twelve complete months.
@@ -38,8 +39,8 @@ FH.period = G => {
   const v = k => L[k] || 0;
   let net = 0; for (const k in L) if (!k.startsWith('cf_')) net += L[k];
   const rev = sum(REV, v), ebitda = net - sum(BELOW, v), ebit = ebitda + v('dep') + v('gain');
-  const ocf = net - v('dep') - v('gain');
-  return { n, m0: n ? rows[0].m : null, m1: n ? rows[n - 1].m : null, ann: n ? 12 / n : 0, rev, ebitda, ebit, ebt: net, dep: v('dep'), gain: v('gain'), fin: v('interest') + v('fin') + v('hedge'), ocf, capex: v('cf_capex'), sales: v('cf_sales'), fcf: ocf + v('cf_capex') + v('cf_sales') };
+  const ocf = net - v('dep') - v('gain') - v('invgain'); // gains on ships and investments are not operating cash
+  return { n, m0: n ? rows[0].m : null, m1: n ? rows[n - 1].m : null, ann: n ? 12 / n : 0, rev, ebitda, ebit, ebt: net, dep: v('dep'), gain: v('gain'), fin: v('interest') + v('fin') + v('hedge') + v('invinc') + v('invgain'), inv: v('invinc') + v('invgain'), invg: v('invgain'), ocf, capex: v('cf_capex'), sales: v('cf_sales'), fcf: ocf + v('cf_capex') + v('cf_sales') };
 };
 
 // Payments due in the next twelve months on loans, bonds and preferred equity.
@@ -87,11 +88,12 @@ FH.wc = G => {
 // ---------- the scorecard ----------
 FH.calc = G => {
   const co = G.co, cash = co.cash, b = E.bookBal(G), P = FH.period(G), D = FH.due(G), W = FH.wc(G);
+  const mmv = SG.Inv ? SG.Inv.val(G, 'mm') : 0, liqv = SG.Inv ? SG.Inv.liquid(G) : 0, invv = b.inv || 0; // money market; with bonds; all investments
   const fv = E.fleetValue(G), debt = b.debt, prefs = b.prefs, A = P.ann;
   const early = P.n < MIN_M, wait = `Rated after ${MIN_M} complete months of trading (${P.n} so far).`;
   const per = P.n ? (P.n < 12 ? `annualised from ${P.n} month${P.n > 1 ? 's' : ''}` : '12 months') : '';
   const hist = G.navHist.filter(r => r.d > G.day - YR && r.be != null);
-  const avgEq = (sum(hist, r => r.be) + b.eq) / (hist.length + 1), avgCE = (sum(hist, r => r.ba - r.cash) + b.fixed) / (hist.length + 1); // capital tied up in ships, not idle cash
+  const avgEq = (sum(hist, r => r.be) + b.eq) / (hist.length + 1), avgCE = (sum(hist, r => r.ba - r.cash - (r.inv || 0)) + b.fixed) / (hist.length + 1); // capital tied up in ships, not idle cash
   // cost of capital: equity at 10%, debt at what it costs today, weighted by the book balance sheet
   const kd = debt > 0 ? sum(G.loans, l => l.bal * E.loanRate(G, l)) / debt / 100 : (G.mk.cur.libor + G.mk.cur.margin) / 100;
   const we = clamp(b.assets > 0 ? b.eq / b.assets : 1, 0.2, 1), wacc = we * KE + (1 - we) * kd;
@@ -104,12 +106,12 @@ FH.calc = G => {
   const ocfM = P.rev > 0 ? P.ocf / P.rev : null;
   kpi('ocf', 'Operating cash flow', 'Profit plus depreciation, against revenue', notYet({
     light: ocfM == null ? (P.ocf < 0 ? 'r' : 'n') : up(ocfM, 0.20, 0.05), txt: `${$m(ocfA)}${ocfM == null ? '' : ' · ' + pc(ocfM) + ' of revenue'}`,
-    rows: [['Net profit', $m(P.ebt * A)], ['+ Depreciation', $m(-P.dep * A)], ['− Gain on ship sales', $m(-P.gain * A)], ['= Operating cash flow', $m(ocfA)], ['Revenue', $m(P.rev * A)]],
+    rows: [['Net profit', $m(P.ebt * A)], ['+ Depreciation', $m(-P.dep * A)], ['− Gain on ship sales', $m(-P.gain * A)], ...(P.invg ? [['− Gains on investments', $m(-P.invg * A)]] : []), ['= Operating cash flow', $m(ocfA)], ['Revenue', $m(P.rev * A)]],
     band: bandUp(0.20, 0.05, pc0) + ' of revenue', note: 'Cash the business earns after voyage costs, running costs and interest, before buying or selling ships.' }));
-  const burn = ocfA < 0 ? -ocfA + D.am : 0, runway = burn > 0 ? Math.max(0, cash) / burn * 12 : null;
+  const burn = ocfA < 0 ? -ocfA + D.am : 0, runway = burn > 0 ? Math.max(0, cash + invv) / burn * 12 : null;
   kpi('fcf', 'Free cash flow', 'Operating cash flow less net investment', notYet({
     light: fcfA >= 0 ? 'g' : runway != null && runway < 12 ? 'r' : 'a', txt: $m(fcfA),
-    rows: [['Operating cash flow', $m(ocfA)], ['− Ships, newbuildings, retrofits', $m(P.capex * A)], ['+ Ship sales', $m(P.sales * A)], ['= Free cash flow', $m(fcfA)], ['Cash today', $m(cash)], ...(runway != null ? [['Cash lasts at this loss, with repayments', runway >= 120 ? 'over 10 years' : `${Math.floor(runway)} months`]] : [])],
+    rows: [['Operating cash flow', $m(ocfA)], ['− Ships, newbuildings, retrofits', $m(P.capex * A)], ['+ Ship sales', $m(P.sales * A)], ['= Free cash flow', $m(fcfA)], ['Cash today', $m(cash)], ...(invv ? [['Investments today', $m(invv)]] : []), ...(runway != null ? [['Cash lasts at this loss, with repayments', runway >= 120 ? 'over 10 years' : `${Math.floor(runway)} months`]] : [])],
     band: 'Green when positive · amber when negative · red when operations lose cash and the reserves would not last a year',
     note: 'Buying ships turns free cash flow negative for a while; that is fine while the business earns cash and the purchase is funded. Losing cash in operations is not.' }));
   const ds = D.int + D.am + D.prefDiv, dscr = ds > 0 ? ebitdaA / ds : null;
@@ -124,10 +126,10 @@ FH.calc = G => {
     light: fv > 0 ? dn(debt / fv, 0.50, 0.65) : 'r', txt: fv > 0 ? pc(debt / fv) : 'No fleet',
     rows: [['Debt', $m(debt)], ['Fleet at market value', $m(fv)], ...(vmc ? [[`Covenant limit (security cover ${pc0(vmc)})`, pc0(1 / vmc)]] : [])], band: bandDn(0.50, 0.65, pc0),
     note: vmc ? `Your loans require ships worth at least ${pc0(vmc)} of the loan: above a loan-to-value of about ${pc0(1 / vmc)} on the mortgaged ships the bank can demand more security or force a sale.` : 'Bank loans usually require ships worth 125–135% of the loan, a loan-to-value of about 75–80%.' });
-  const nd = debt - cash;
-  kpi('nde', 'Net debt ÷ EBITDA', 'Years of earnings to repay debt net of cash', notYet(nd <= 0 ? { light: 'g', txt: `Net cash ${$m(-nd)}`, rows: [['Debt', $m(debt)], ['Cash', $m(cash)]], note: 'Cash exceeds debt.' } : {
+  const nd = debt - cash - liqv; // money market and bond funds count as cash
+  kpi('nde', 'Net debt ÷ EBITDA', 'Years of earnings to repay debt net of cash', notYet(nd <= 0 ? { light: 'g', txt: `Net cash ${$m(-nd)}`, rows: [['Debt', $m(debt)], ['Cash', $m(cash)], ...(liqv ? [['Money market and bond funds', $m(liqv)]] : [])], note: 'Cash exceeds debt.' } : {
     light: ebitdaA > 0 ? dn(nd / ebitdaA, 4, 6) : 'r', txt: ebitdaA > 0 ? x1(nd / ebitdaA) : 'EBITDA negative',
-    rows: [['Debt', $m(debt)], ['− Cash', $m(-cash)], ['= Net debt', $m(nd)], ['EBITDA', $m(ebitdaA)]], band: bandDn(4, 6, x1),
+    rows: [['Debt', $m(debt)], ['− Cash', $m(-cash)], ...(liqv ? [['− Money market and bond funds', $m(-liqv)]] : []), ['= Net debt', $m(nd)], ['EBITDA', $m(ebitdaA)]], band: bandDn(4, 6, x1),
     note: 'Shipping lenders get nervous above about 5–6×; in a slump EBITDA falls and the ratio jumps.' }));
   const lev = debt + prefs;
   kpi('de', 'Debt to equity', 'Debt and preferred equity ÷ book equity', b.eq <= 0 ? { light: 'r', txt: 'Negative equity', rows: [['Debt and preferred', $m(lev)], ['Book equity', $m(b.eq)]], note: 'Liabilities exceed the book value of the assets.' } : lev <= 0 ? { light: 'g', txt: 'No debt', rows: [['Book equity', $m(b.eq)]] } : {
@@ -160,13 +162,13 @@ FH.calc = G => {
   // liquidity
   const recv = W.pool + W.freight + W.hire + W.dem;
   const CL = D.am + D.balloon + D.prefDue + D.peDue + D.accr + W.unearned + W.dLiab;
-  const quick = cash + recv + W.dAss, cur = quick + W.prepaid + W.bunk;
+  const quick = cash + invv + recv + W.dAss, cur = quick + W.prepaid + W.bunk;
   const clRows = [['Debt due within 12 months', $m(D.am + D.balloon)], ...(D.prefDue ? [['Preferred equity due', $m(D.prefDue)]] : []), ...(D.peDue ? [['Private equity put due', $m(D.peDue)]] : []), ['Accrued interest', $m(D.accr)], ...(W.unearned ? [['Hire received in advance', $m(W.unearned)]] : []), ...(W.dLiab ? [['Hedges in loss', $m(W.dLiab)]] : []), ['= Short-term liabilities', $m(CL)]];
   const recvRows = [['Freight, hire, demurrage and pool earnings due', $m(recv)], ...(W.dAss ? [['Hedges in profit', $m(W.dAss)]] : [])];
   const liq = (k, name, sub, num, rows, g, a, note) => kpi(k, name, sub, CL <= 0 ? { light: 'g', txt: 'No short-term liabilities', rows, note: 'Nothing falls due within a year.' } : {
     light: up(num / CL, g, a), txt: pc0(num / CL), rows: [...rows, ...clRows], band: bandUp(g, a, pc0), note });
-  liq('cash', 'Cash ratio', 'Cash ÷ short-term liabilities', cash, [['Cash', $m(cash)]], 0.5, 0.2, 'First-degree liquidity: what you could pay today from the bank account alone.');
-  liq('quick', 'Quick ratio', 'Cash and receivables ÷ short-term liabilities', quick, [['Cash', $m(cash)], ...recvRows, ['= Quick assets', $m(quick)]], 1.0, 0.7, 'Second-degree liquidity: cash plus money owed to you that comes in within weeks.');
+  liq('cash', 'Cash ratio', 'Cash ÷ short-term liabilities', cash + mmv, [['Cash', $m(cash)], ...(mmv ? [['Money market fund', $m(mmv)]] : [])], 0.5, 0.2, 'First-degree liquidity: what you could pay today from the bank account and the money market fund.');
+  liq('quick', 'Quick ratio', 'Cash, investments and receivables ÷ short-term liabilities', quick, [['Cash', $m(cash)], ...(invv ? [['Investments at market value', $m(invv)]] : []), ...recvRows, ['= Quick assets', $m(quick)]], 1.0, 0.7, 'Second-degree liquidity: cash, investments that sell within days and money owed to you that comes in within weeks.');
   liq('current', 'Current ratio', 'All current assets ÷ short-term liabilities', cur, [['Quick assets', $m(quick)], ...(W.prepaid ? [['Charter-in hire paid in advance', $m(W.prepaid)]] : []), ['Bunkers on board (estimate)', $m(W.bunk)], ['= Current assets', $m(cur)]], 1.5, 1.0, 'Third-degree liquidity: also counts fuel on board and hire paid in advance.');
 
   // profitability

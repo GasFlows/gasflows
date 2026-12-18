@@ -263,3 +263,6 @@ label.chk.off{color:var(--mute)}
 .lxt td small{display:block;color:var(--mute);font-size:12px}.lxt tr.tot td{border-top:1px solid var(--line)}
 /* private equity terms in Capital markets */
 .li.pe .peterms{margin:6px 0 2px;gap:6px 14px}.li.pe .peterms label{font-size:14px}
+/* stock market and investments */
+table.num tr.me td{background:color-mix(in srgb,var(--acc) 12%,transparent)}table.inv td .row{flex-wrap:nowrap;gap:6px}@media(max-width:600px){table.inv td .row{flex-wrap:wrap}}table.inv td{vertical-align:top}
+table.inv input.sm{width:5em}table.inv button{white-space:nowrap}

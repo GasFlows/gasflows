@@ -8,7 +8,7 @@ const td = (x, dp) => `<td class="${tone(x)}">${pc(x, dp)}</td>`;
 const kpi = (l, v, s) => `<div><span>${l}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
 const low = s => /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
 const chips = (act, list, cur, cls = '') => `<div class="chips ${cls}" role="group">${list.map(([k, l, s]) => `<button data-a="${act}" data-k="${k}" aria-pressed="${cur === k}">${l}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
-const TABS = [['freight', 'Freight rates'], ['values', 'Ship values'], ['all', 'All markets'], ['routes', 'Regions and routes'], ['cargo', 'Cargo prices'], ['bunker', 'Bunker fuel'], ['miles', 'Tonne-miles'], ['events', 'World events']];
+const TABS = [['freight', 'Freight rates'], ['values', 'Ship values'], ['all', 'All markets'], ['routes', 'Regions and routes'], ['cargo', 'Cargo prices'], ['bunker', 'Bunker fuel'], ['miles', 'Tonne-miles'], ['stocks', 'Stock market'], ['events', 'World events']];
 const nav = () => `<nav class="sub scroll" aria-label="Markets">${TABS.map(([k, l]) => `<button data-a="mktab" data-k="${k}" aria-pressed="${U.mkTab === k}">${l}</button>`).join('')}</nav>`;
 const head = t => `<section class="head"><h1>Markets</h1><p class="mute">${t}</p></section>${nav()}`;
 const seg0 = () => { const s = G().ships.find(x => x.st !== 'sold'); return s ? SG.CLASS[s.cls].seg : 'dry'; };
@@ -16,6 +16,7 @@ const seg0 = () => { const s = G().ships.find(x => x.st !== 'sold'); return s ? 
 const span = (g, f, step = 1) => { const m1 = g.mk.cur.m, r = U.mkSpan || '3', m0 = r === 'all' ? 0 : Math.max(0, m1 - +r * 12), o = []; for (let m = m0; m <= m1; m += step) o.push([m, f(m)]); return o; };
 const spans = () => `<div class="row wrap spanbar">${[['3', '3 years'], ['10', '10 years'], ['all', 'Since 2000']].map(([k, l]) => `<button class="ghost" data-a="mkspan" data-k="${k}" aria-pressed="${(U.mkSpan || '3') === k}">${l}</button>`).join('')}</div>`;
 const simBand = g => g.mk.simStart <= g.mk.cur.m ? [g.mk.simStart, g.mk.cur.m + 12] : null;
+U.mk = { head: t => head(t), spans: () => spans(), span: (g, f, st) => span(g, f, st), simBand }; // for the stock market (js/stocks-ui.js)
 
 // ---------- regions and routes ----------
 U.mkTab = 'freight'; U.rt = { seg: null, reg: '', dir: 'all', cls: '', id: null };
@@ -212,7 +213,7 @@ const tmAfter = () => {
 // ---------- the tab ----------
 const freight = U.views.markets, freightAfter = U.after.markets;
 const FR = [() => freight().replace('</section>', '</section>' + nav()), freightAfter]; // freight rates, ship values, all markets and world events
-const V = { freight: FR, values: FR, all: FR, events: FR, routes: [routesView, routesAfter], cargo: [cargoView, cargoAfter], bunker: [bunkerView, bunkerAfter], miles: [tmView, tmAfter] };
+const V = { freight: FR, values: FR, all: FR, events: FR, routes: [routesView, routesAfter], cargo: [cargoView, cargoAfter], bunker: [bunkerView, bunkerAfter], miles: [tmView, tmAfter], stocks: [() => U.smView(), () => U.smAfter()] };
 U.views.markets = () => V[U.mkTab][0](); U.after.markets = () => V[U.mkTab][1]();
 // Redrawn once a week while time runs and once a day when it stands still, so that buttons stay put under the cursor.
 let n = 0;

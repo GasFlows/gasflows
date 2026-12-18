@@ -63,7 +63,7 @@ PE.buyout = (G, who, early) => {
     if (G.co.playerCash < price) return `You have ${$m(G.co.playerCash)} of your own money from dividends; the stake costs ${$m(price)}`;
     G.co.playerCash -= price; G.co.playerShares += d.sh;
   } else {
-    if (G.co.cash < price) return `The company has ${$m(G.co.cash)} of cash; the stake costs ${$m(price)}`;
+    if (!E.ensureCash(G, price)) return `The company has ${$m(E.liquidity(G))} of cash and investments; the stake costs ${$m(price)}`;
     E.cash(G, 'equity', -price); G.co.shares -= d.sh;
   }
   E.news(G, `${d.fund} sells out`, `${who === 'me' ? 'You buy' : 'The company buys back'} its stake for ${$m(price)}: the fund makes ${ret(G, price)}. Your stake rises to ${pc(G.co.playerShares / G.co.shares)}.`, 'co');
@@ -93,9 +93,10 @@ PE.lapse = G => {
   const d = G.co.peDeal; if (!d) return;
   if (d.minRet) {
     const price = PE.price(G);
-    if (G.co.cash >= price) { E.cash(G, 'equity', -price); G.co.shares -= d.sh; E.news(G, `${d.fund} exercises its put`, `The company must buy back the stake for ${$m(price)}: ${ret(G, price)}. Your stake rises to ${pc(G.co.playerShares / G.co.shares)}.`, 'bad'); close(G, 'put to the company', price); return; }
+    if (E.ensureCash(G, price)) { E.cash(G, 'equity', -price); G.co.shares -= d.sh; E.news(G, `${d.fund} exercises its put`, `The company must buy back the stake for ${$m(price)}: ${ret(G, price)}. Your stake rises to ${pc(G.co.playerShares / G.co.shares)}.`, 'bad'); close(G, 'put to the company', price); return; }
     if (d.drag) { PE.dragSale(G); return; }
     // the part the company cannot pay becomes a note to the fund
+    if (SG.Inv) SG.Inv.raise(G, Infinity); // everything the company holds goes towards the put
     const paid = Math.max(0, G.co.cash), note = price - paid;
     E.cash(G, 'equity', -price); E.cash(G, 'debt', note); G.co.shares -= d.sh;
     G.loans.push({ id: E.uid(G), kind: 'note', lender: d.fund, amt: note, bal: note, margin: 0, coupon: PE.NOTE, start: G.day, end: Math.round(G.day + 2 * YR), amortQ: note / 8, nextQ: G.day + 91, ships: [], vmc: null });
@@ -140,7 +141,7 @@ PE.day = G => {
 PE.decision = G => {
   const d = G.co.peDeal, price = PE.price(G), ipo = PE.ipoBlock(G), viaCo = pc(G.co.playerShares / (G.co.shares - d.sh)), viaMe = pc((G.co.playerShares + d.sh) / G.co.shares);
   const o = [
-    ['co', `Company buys back the stake, about ${$m(price)}`, `Company cash ${$m(G.co.cash)}; your stake rises to ${viaCo}`],
+    ['co', `Company buys back the stake, about ${$m(price)}`, `Company cash ${$m(G.co.cash)}${SG.Inv && SG.Inv.total(G) ? ` and investments ${$m(SG.Inv.total(G))}` : ''}; your stake rises to ${viaCo}`],
     ['me', `Buy the stake yourself, about ${$m(price)}`, `Your own money from dividends: ${$m(G.co.playerCash)}; your stake rises to ${viaMe}`],
   ];
   if (!ipo) o.push(['ipo', 'List the company; the fund sells in the listing', `About $2m to list, then $1.5m a year${d.minRet ? '; the company tops the fund up to its minimum return' : ''}`]);

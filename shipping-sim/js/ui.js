@@ -216,7 +216,7 @@ U.bridgeSide = () => {
 U.newsItem = n => `<article class="ni ${n.kind}"><time>${F.date(n.d)}</time><b>${esc(n.t)}</b><p>${esc(n.x)}</p>${n.ref ? `<p class="prec"><b>${n.fut ? 'Hypothetical, based on' : 'Precedent'}</b> ${esc(n.ref)}${n.sid ? ` <button class="link" data-a="scen" data-k="${n.sid}">Effects</button>` : ''}</p>` : ''}</article>`;
 
 // ---------- ledger helpers ----------
-U.ledgerSum = (months) => { const rows = G.ledHist.slice(-months).concat([G.led.cur]); const a = {}; for (const r of rows) for (const [k, v] of Object.entries(r)) if (k !== 'm') a[k] = (a[k] || 0) + v; return a; };
+U.ledgerSum = (months) => { const rows = (months > 0 ? G.ledHist.slice(-months) : []).concat([G.led.cur]); const a = {}; for (const r of rows) for (const [k, v] of Object.entries(r)) if (k !== 'm') a[k] = (a[k] || 0) + v; return a; };
 U.netOf = L => Object.entries(L).filter(([k]) => !k.startsWith('cf_')).reduce((a, [, v]) => a + v, 0);
 
 // ---------- Fleet ----------
@@ -527,7 +527,7 @@ U.negSend = acceptCounter => {
     else if (res.res === 'counter') { o.cterms = CP.solve(G, o, t, res.rate, CP.scoreIn); n.t = JSON.parse(JSON.stringify(o.cterms)); n.log.push(['', `Owners counter: ${CP.describe(o.cterms)}.`]); }
     else { n.done = true; n.log.push(['neg', res.msg]); G.cin = G.cin.filter(q => q !== o); }
   } else {
-    if (G.co.cash < x * 0.1) { n.log.push(['neg', 'Not enough cash for the 10% deposit.']); return refreshNeg(); }
+    if (E.liquidity(G) < x * 0.1) { n.log.push(['neg', 'Not enough cash or investments for the 10% deposit.']); return refreshNeg(); }
     const res = acceptCounter ? { res: 'accept' } : E.negotiate(G, o, x, 'buyer');
     if (res.res === 'accept') { E.buyShip(G, o, x); n.done = true; n.log.push(['pos', `Sellers accept ${F.m(x)}. Memorandum of Agreement signed.`]); }
     else if (res.res === 'counter') n.log.push(['', `Sellers counter at ${F.m(res.rate)}.`]);

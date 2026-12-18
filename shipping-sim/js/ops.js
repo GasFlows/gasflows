@@ -403,7 +403,7 @@ E.charterIn = (G, o, rate, t) => {
 E.inspect = (G, o) => { const c = 15 * K * E.idx(G); E.book(G, 'ga', -c); o.inspected = true; o.condShown = o.cond; return c; };
 E.buyShip = (G, o, price) => {
   G.snp = G.snp.filter(x => x !== o);
-  const dep = price * 0.1; E.cash(G, 'capex', -dep);
+  const dep = price * 0.1; E.ensureCash(G, dep); E.cash(G, 'capex', -dep);
   const deal = { id: E.uid(G), o, price, dep, deliv: G.day + Math.round(20 + 25 * r(G)) };
   (G.snpDeals = G.snpDeals || []).push(deal); SG.Rivals.soldToPlayer(G, o, price);
   E.news(G, 'Memorandum of Agreement signed', `${SG.CLASS[o.cls].name}, built ${SG.yearOf(o.built)} (${o.yard}), bought from ${o.seller} for $${(price / MIL).toFixed(1)}m. 10% deposit paid; delivery around ${SG.fmtDate(deal.deliv)}.`, 'co');
@@ -411,7 +411,7 @@ E.buyShip = (G, o, price) => {
 };
 E.snpDeliver = (G, d) => {
   d.done = true; const o = d.o;
-  E.cash(G, 'capex', -(d.price - d.dep));
+  E.ensureCash(G, d.price - d.dep); E.cash(G, 'capex', -(d.price - d.dep)); if (SG.Inv) SG.Inv.cover(G);
   const s = E.makeShip(G, { cls: o.cls, built: o.built, yard: o.yard, eco: o.ext.eco, scrubber: o.ext.scrubber, bwts: o.ext.bwts, cond: o.cond, flag: G.co.flag, port: o.port, cost: d.price, bv: d.price, lastDock: o.built + Math.floor(o.age / 5) * 5 * YR });
   if (E.age(G, s) >= 15) s.lastDock = G.day - YR * (r(G) * 2);
   G.ships.push(s);
@@ -559,18 +559,19 @@ E.prepay = (G, l, amt) => { const a = Math.min(amt, l.bal, Math.max(0, G.co.cash
 E.loanRate = (G, l) => l.coupon != null ? l.coupon : G.mk.cur.libor + l.margin;
 
 // ---------- equity (Ch.7 equity finance: private equity, IPO, preferred equity) ----------
-E.sharePrice = G => { const nav = E.nav(G) / G.co.shares; return nav * E.pnav(G); };
-E.pnav = G => clamp(0.55 + 0.4 * E.sentiment(G) + (G.co.rep - 60) / 200 + (G.co.listed ? 0.05 : -0.1) + (G.pnavNoise || 0) + M.fx(G).pnav, 0.35, 1.6);
+// share price and market capitalisation: js/stocks.js
+E.pnav = G => clamp(0.55 + 0.4 * E.sentiment(G) + (G.co.rep - 60) / 200 + (G.co.listed ? 0.05 : -0.1) + (G.pnavNoise || 0) + M.fx(G).pnav + (SG.SM ? SG.SM.mood(G) : 0), 0.35, 1.6);
 E.equityOffer = (G, kind, t) => {
   const nav = E.nav(G);
   if (kind === 'ipo') {
     if (G.co.listed) return { err: 'Already listed' };
     if (G.ships.filter(s => s.own !== 'tcin').length < 5) return { err: 'An IPO needs at least five owned ships' };
     if (nav < 150 * MIL) return { err: 'An IPO needs equity (NAV) of at least $150m' };
-    return { kind, pnav: E.pnav(G) + 0.05, cost: 0.065, max: nav * 0.5, note: 'Listing on a stock exchange; ongoing compliance cost $1.5m/yr' };
+    if (SG.SM && SG.SM.dd(G) > SG.SM.IPO_SHUT) return { err: `The IPO window is shut: the stock market is ${Math.round(SG.SM.dd(G) * 100)}% below its high of the past year and investors are not buying new issues` };
+    return { kind, pnav: E.pnav(G) + 0.05, cost: 0.065, max: nav * 0.5, note: `Listing on a stock exchange; ongoing compliance cost $1.5m/yr${SG.SM ? `. The price reflects the stock market, ${Math.round(SG.SM.ret(G, 'mkt', 12) * 100)}% over the past year` : ''}` };
   }
   if (kind === 'pe') return SG.PE.offer(G, t); // terms and exit in pe.js
-  if (kind === 'follow') { if (!G.co.listed) return { err: 'Only for listed companies' }; return { kind, pnav: E.pnav(G) * 0.95, cost: 0.04, max: nav * 0.4 }; }
+  if (kind === 'follow') { if (!G.co.listed) return { err: 'Only for listed companies' }; return { kind, pnav: (SG.SM ? SG.SM.pnav(G) : E.pnav(G)) * 0.95, cost: 0.04, max: (E.marketCap ? E.marketCap(G) : nav) * 0.4, note: 'New shares at 5% below the market price' }; }
   if (kind === 'pref') return { kind, rate: 10 + Math.max(0, G.mk.cur.libor - 2) * 0.5, cost: 0.015, max: Math.max(20 * MIL, nav * 0.3), note: 'Preferred equity / mezzanine: fixed dividend, redeemable after 5 years' };
 };
 E.raiseEquity = (G, o, amt) => {
@@ -580,16 +581,17 @@ E.raiseEquity = (G, o, amt) => {
   const navPS = Math.max(0.01, E.nav(G) / G.co.shares), price = navPS * o.pnav;
   const newSh = amt / price;
   G.co.shares += newSh; E.cash(G, 'equity', amt * (1 - o.cost));
-  if (o.kind === 'ipo') { G.co.listed = true; G.co.listDay = G.day; }
+  let pop = 0;
+  if (o.kind === 'ipo') { G.co.listed = true; G.co.listDay = G.day; pop = SG.SM ? SG.SM.pop(G) : 0; G.co.q = Math.log(o.pnav) + pop; }
   if (o.kind === 'pe') { SG.PE.start(G, o, amt, newSh); return; }
-  E.news(G, o.kind === 'ipo' ? `${G.name} lists its shares` : o.kind === 'pe' ? 'Private equity investment' : 'Follow-on share offering', `$${(amt / MIL).toFixed(0)}m raised at ${(o.pnav * 100).toFixed(0)}% of NAV. Your stake falls to ${(100 * G.co.playerShares / G.co.shares).toFixed(1)}%.`, 'co');
+  E.news(G, o.kind === 'ipo' ? `${G.name} lists its shares` : o.kind === 'pe' ? 'Private equity investment' : 'Follow-on share offering', `$${(amt / MIL).toFixed(0)}m raised at ${(o.pnav * 100).toFixed(0)}% of NAV. Your stake falls to ${(100 * G.co.playerShares / G.co.shares).toFixed(1)}%.${o.kind === 'ipo' ? ` On the first day of trading the shares close ${Math.abs(Math.round(pop * 100))}% ${pop >= 0 ? 'above' : 'below'} the offer price.` : ''}`, 'co');
 };
 E.dividend = (G, amt) => {
   amt = Math.min(amt, G.co.cash); if (amt <= 0) return;
   E.cash(G, 'div', -amt); const mine = amt * G.co.playerShares / G.co.shares; G.co.playerCash += mine;
   E.news(G, 'Dividend paid', `$${(amt / MIL).toFixed(1)}m distributed; $${(mine / MIL).toFixed(1)}m to you.`, 'co');
 };
-E.buyback = (G, amt) => { amt = Math.min(amt, G.co.cash); if (amt <= 0 || !G.co.listed) return; const price = E.sharePrice(G); const sh = Math.min(amt / price, G.co.shares - G.co.playerShares - 1); if (sh <= 0) return; E.cash(G, 'equity', -sh * price); G.co.shares -= sh; E.news(G, 'Share buyback', `$${(sh * price / MIL).toFixed(1)}m of shares bought back at ${(E.pnav(G) * 100).toFixed(0)}% of NAV.`, 'co'); };
+E.buyback = (G, amt) => { amt = Math.min(amt, G.co.cash); if (amt <= 0 || !G.co.listed) return; const price = E.sharePrice(G) * 1.02; /* buying pushes the price up */ const sh = Math.min(amt / price, G.co.shares - G.co.playerShares - 1); if (sh <= 0) return; E.cash(G, 'equity', -sh * price); G.co.shares -= sh; E.news(G, 'Share buyback', `$${(sh * price / MIL).toFixed(1)}m of shares bought back at ${((SG.SM ? SG.SM.pnav(G) : E.pnav(G)) * 102).toFixed(0)}% of NAV.`, 'co'); };
 
 // ---------- hedging (Ch.7 freight derivatives and risk management) ----------
 E.ffaQuote = (G, cls, m1, m2) => M.forward(G, cls, m1, m2) * K;
@@ -638,7 +640,7 @@ E.financeDay = G => {
     }
     if (G.day >= l.end) {
       if (l.bal > 0) {
-        if (G.co.cash >= l.bal) { E.cash(G, 'debt', -l.bal); E.news(G, `${l.lender}: ${l.kind === 'bond' ? 'bond redeemed' : 'balloon repaid'}`, `$${(l.bal / MIL).toFixed(1)}m repaid at maturity.`, 'co'); l.bal = 0; }
+        if (E.ensureCash(G, l.bal)) { E.cash(G, 'debt', -l.bal); E.news(G, `${l.lender}: ${l.kind === 'bond' ? 'bond redeemed' : 'balloon repaid'}`, `$${(l.bal / MIL).toFixed(1)}m repaid at maturity.`, 'co'); l.bal = 0; }
         else if (!l.warned) { l.warned = true; l.end = G.day + 60; E.alert(G, `${l.lender}: maturity`, `$${(l.bal / MIL).toFixed(1)}m falls due and cash is short. Refinance (Finance tab, Debt and financing) or sell assets within 60 days.`, null, true); continue; }
         else { G.over = { reason: `Payment default: the ${l.kind} from ${l.lender} could not be repaid at maturity.` }; return; }
       }
@@ -647,7 +649,7 @@ E.financeDay = G => {
   }
   for (const p of G.prefs.slice()) {
     if (G.day >= p.nextQ) { E.book(G, 'interest', -p.amt * p.rate / 100 / 4); p.nextQ += 91; }
-    if (G.day >= p.end) { if (G.co.cash >= p.amt) { E.cash(G, 'equity', -p.amt); G.prefs = G.prefs.filter(x => x !== p); E.news(G, 'Preferred equity redeemed', `$${(p.amt / MIL).toFixed(0)}m repaid.`, 'co'); } else { p.rate += 4; p.end += 180; E.alert(G, 'Preferred equity not redeemed', 'The dividend rate steps up by 4% until redemption.', null, false); } }
+    if (G.day >= p.end) { if (E.ensureCash(G, p.amt)) { E.cash(G, 'equity', -p.amt); G.prefs = G.prefs.filter(x => x !== p); E.news(G, 'Preferred equity redeemed', `$${(p.amt / MIL).toFixed(0)}m repaid.`, 'co'); } else { p.rate += 4; p.end += 180; E.alert(G, 'Preferred equity not redeemed', 'The dividend rate steps up by 4% until redemption.', null, false); } }
   }
   if (SG.PE) SG.PE.day(G);
   if (G.day % 7 === 0) { G.pnavNoise = clamp((G.pnavNoise || 0) * 0.9 + 0.03 * rn(G), -0.25, 0.25); E.hedgeMark(G); }
@@ -668,7 +670,7 @@ E.financeMonth = G => {
   // Bond covenants
   const bonds = G.loans.filter(l => l.kind === 'bond');
   if (bonds.length) {
-    const eqR = E.nav(G) / Math.max(1, E.fleetValue(G) + G.co.cash), liq = G.co.cash >= Math.max(20 * MIL, 0.05 * E.debt(G));
+    const eqR = E.nav(G) / Math.max(1, E.fleetValue(G) + G.co.cash), liq = G.co.cash + (SG.Inv ? SG.Inv.liquid(G) : 0) >= Math.max(20 * MIL, 0.05 * E.debt(G));
     if (eqR < 0.3 || !liq) { G.bondBreach = (G.bondBreach || 0) + 1; if (G.bondBreach === 1) E.alert(G, 'Bond covenant breach', `${eqR < 0.3 ? 'Equity ratio ' + Math.round(eqR * 100) + '% < 30%' : 'Minimum liquidity not met'}. Cure by next month or bondholders can accelerate.`, null, true);
       if (G.bondBreach >= 3) { for (const b of bonds) b.end = G.day; E.alert(G, 'Bonds accelerated', 'Bondholders demand immediate repayment.', null, true); } }
     else G.bondBreach = 0;

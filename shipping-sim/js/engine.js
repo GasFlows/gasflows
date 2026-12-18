@@ -130,9 +130,10 @@ E.fleetValue = G => G.ships.reduce((a, s) => a + E.value(G, s), 0);
 E.debt = G => G.loans.reduce((a, l) => a + l.bal, 0);
 E.nbValue = G => G.nbs.reduce((a, n) => a + Math.max(-n.paid, (M.value(G, n.cls, 0, 92) * MIL - n.price) * 0.9) + n.paid, 0);
 E.hedgeMtm = G => G.hedges.reduce((a, h) => a + (h.mtm || 0), 0);
-E.nav = G => G.co.cash + E.fleetValue(G) + E.nbValue(G) + E.hedgeMtm(G) - E.debt(G) - G.prefs.reduce((a, p) => a + p.amt, 0);
-E.wealth = G => E.nav(G) * G.co.playerShares / G.co.shares + G.co.playerCash;
-E.recordNav = G => { const b = E.bookBal ? E.bookBal(G) : null; G.navHist.push({ d: G.day, nav: E.nav(G), w: E.wealth(G), fv: E.fleetValue(G), debt: E.debt(G), cash: G.co.cash, be: b ? b.eq : null, ba: b ? b.assets : null }); if (G.navHist.length > 600) G.navHist.splice(0, G.navHist.length - 600); };
+E.nav = G => G.co.cash + (SG.Inv ? SG.Inv.total(G) : 0) + E.fleetValue(G) + E.nbValue(G) + E.hedgeMtm(G) - E.debt(G) - G.prefs.reduce((a, p) => a + p.amt, 0);
+// a listed company's stake counts at the share price, a private one at its share of net asset value
+E.wealth = G => (G.co.listed && E.sharePrice ? E.sharePrice(G) * G.co.playerShares : E.nav(G) * G.co.playerShares / G.co.shares) + G.co.playerCash;
+E.recordNav = G => { const b = E.bookBal ? E.bookBal(G) : null; G.navHist.push({ d: G.day, nav: E.nav(G), w: E.wealth(G), fv: E.fleetValue(G), debt: E.debt(G), cash: G.co.cash, inv: SG.Inv ? SG.Inv.total(G) : 0, px: G.co.listed && E.sharePrice ? E.sharePrice(G) : null, sh: G.co.listed ? G.co.shares : null, be: b ? b.eq : null, ba: b ? b.assets : null }); if (G.navHist.length > 600) G.navHist.splice(0, G.navHist.length - 600); };
 
 // ---------- ship creation ----------
 E.makeShip = (G, o) => {
@@ -282,6 +283,7 @@ E.step = G => {
   G.day++;
   const d = G.day, t = SG.ymd(d);
   M.daily(G, d);
+  if (SG.SM) SG.SM.day(G);
   E.histEvents(G);
   for (const s of G.ships.slice()) E.shipDay(G, s);
   E.contractsDay(G);
@@ -294,6 +296,7 @@ E.step = G => {
   if (t.day === 1) E.monthEnd(G);
   if (t.day === 1 && t.m === 0) E.yearEnd(G);
   if (d % 7 === 0) E.recordNav(G);
+  if (SG.Inv) SG.Inv.day(G);
   E.solvency(G);
 };
 
