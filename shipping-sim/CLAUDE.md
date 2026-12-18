@@ -1,0 +1,77 @@
+# Bluewater
+
+A sandbox browser game: the player runs a merchant shipping company across dry bulk, crude and product tankers,
+chemical, LPG and LNG carriers and containerships. Markets replay real history from 2000 to 2025, then run as a
+simulation. It follows the operations in a shipping operations management textbook: chartering, technical, crewing,
+financing and safety decisions.
+
+Plain HTML, CSS and classic JavaScript: no build step, no packages, no server needed. Open `index.html` directly
+(the shortcut "Bluewater shipping game" in the project folder does this; recreate it on a new computer with
+`powershell -ExecutionPolicy Bypass -File shipping-sim\make-shortcut.ps1`), or start the preview `bluewater` from
+`.claude/launch.json` (port 8781).
+
+Work happens on the branch `add-bluewater-shipping-sim`. The user works on two computers: pull at the start of a
+session, and push at the end when asked.
+
+## Code
+
+- `index.html` loads the scripts in a fixed order. Engine: data, land, scenarios, market, geo, engine, ops, charter,
+  finhealth, pe, stocks, routes, miles, cargo, rivals-data, rivals, traffic. Interface: sprites, map, charts, ui, ui2,
+  rivals-ui, traffic-ui, markets-ui, stocks-ui, shiptypes. A new engine file also goes into `tools/load.js`.
+- Everything hangs off the global `SG`: `SG.E` engine, `SG.Market` markets, `SG.CP` charter terms, `SG.FH` financial
+  health, `SG.PE` private equity, `SG.SM` stock market, `SG.Inv` investments, `SG.Traffic` competitors' ships,
+  `SG.U` interface.
+- The whole game is one plain object `G`, saved as JSON in the browser's localStorage. Saves move between computers
+  through the menu: "Transfer a save" > Copy current game / Load pasted game.
+- Interface: buttons use `data-a` (handlers in `U.A`), change handlers `data-c` (`U.C`), inputs `data-i` (`U.I`).
+  Tabs open with the `go` action (`data-t`, `data-s`); sub-tabs use `U.subOf` and `U.subNav`. Format money with
+  `F.m`, shares with `F.p`; `U.render(true)` redraws, `U.toast` shows a message.
+- Text files are stored with LF line endings (`.gitattributes`). Avoid stray carriage returns.
+
+## Money
+
+Every change to company cash goes through one of these; never change `G.co.cash` directly.
+
+- `E.book(G, key, v)`: cash and a profit and loss line (freight, hire, opex, interest, fees ...).
+- `E.cash(G, key, v)`: cash only, a balance-sheet flow kept as `cf_<key>`: `ships` (second-hand purchases and
+  deposits), `nb` (newbuilding instalments and refunds), `upgr` (retrofits, life extensions), `sales`, `inv`, `debt`,
+  `equity`, `pref`, `div`. Debt, equity, pref and inv are kept as `_in` and `_out`.
+- `E.pl(G, key, v)`: profit and loss without cash: `dep`, `gain`, `invgain`.
+- `E.noncash(G, key, v)`: a balance-sheet change paid without cash, such as a note issued instead of money.
+
+The ledger closes each month into `G.ledHist` (360 months, older months summed in `G.ledOld`). The P&L rows are `PL`
+in `ui2.js`; lines below EBITDA are `BELOW` in `finhealth.js`. The cash flow statement (`cfTable` in `ui2.js`) adds up
+to the change in cash only if every flow is booked this way: run `tools/cash-audit.js` after touching money.
+
+## Rules for content
+
+- All companies, ships, charterers, funds, banks, yards and stock indices are fictional. No IMO numbers, no real
+  company names, nothing that imitates a real organisation. Call freight indices "spot index". Historical event texts
+  may mention public facts.
+- To rename something saves contain, add `[old, new]` to `SG.RENAMED` in `data.js`; `SG.reviveSave` applies it on all
+  three load paths.
+- Old saves must keep loading: create new state when first needed (as `SM.init` creates `G.sm`), never assume it.
+- Realistic, and not exploitable: no risk-free profits from hindsight, timing or borrowing. The stock market has
+  realistic volatility, no predictable day-to-day moves, a 25% of NAV cap on share funds and buybacks 2% above market.
+- New screens must work at phone width (375 px).
+
+## Testing
+
+- Node scripts in `tools/` (see `tools/README.md`). After most changes: `speed`, `finance-scorecard`, `cash-audit`,
+  `load-saves`.
+- In the browser, use a tab of your own, not one the user is playing in, and turn off saving first so the user's saved
+  game is not overwritten: `SG.U.autosave = () => {}; SG.U.store.set = () => true;`. The browser pane cannot run the
+  game from a `file://` address; use the `bluewater` preview.
+- Port 8765 belongs to another of the user's apps: leave it alone.
+
+## Artifact
+
+The game is also an artifact on claude.ai: slug `5c57d2a9-a035-4629-9e49-f117e4e6c828`, title "Bluewater shipping
+sim". After a change to the game, update it with `publish_files` in patch mode, listing the changed files at their
+served paths (`index.html`, `css/game.css`, `js/...`). Call `list_files` first in a new session.
+
+## Working with the user
+
+- Reply in the language of the user's latest message (English or German).
+- Commit only when asked. Subject in plain English ("Add ... to Bluewater", "Fix ... in Bluewater"), a body that
+  explains what changed and why.

@@ -1,0 +1,5 @@
+# Text files are stored with LF line endings. Git for Windows may check them out with CRLF
+# (core.autocrlf); the game runs with either.
+* text=auto
+*.ico binary
+*.png binary
