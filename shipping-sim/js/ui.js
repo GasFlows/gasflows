@@ -103,7 +103,7 @@ U.header = () => {
   $('#hwealth').textContent = F.m(E.wealth(G));
   const n = G.decisions.length; const b = $('#tab-bridge .badge'); b.textContent = n || ''; b.hidden = !n;
 };
-const TABS = ['bridge', 'fleet', 'charter', 'snp', 'nb', 'markets', 'rank', 'finance', 'company', 'news'];
+const TABS = ['bridge', 'fleet', 'charter', 'snp', 'nb', 'markets', 'types', 'rank', 'finance', 'company', 'news'];
 U.views = {};
 U.render = (force) => {
   if (!G) return;
@@ -247,7 +247,7 @@ const shipHtml = s => {
   const retro = Object.entries(E.RETRO).filter(([k, r]) => y >= r.from && !s[k]);
   const emp = s.emp && ['tc', 'bb', 'pool'].includes(s.emp.type);
   const busy = s.st === 'sold' || s.st === 'scrapping';
-  let h = `<div class="mh"><div class="pic">${SP.side(s.cls, G.livery, s.st === 'laden')}</div><div><h2>${esc(s.name)}</h2><p class="mute">${esc(c.name)} · ${esc(c.size)} · built ${SG.yearOf(s.built)} · ${esc(SG.FLAG[s.flag].name)} flag · ${esc(SG.CLASS_SOC[s.soc].name)}</p><div id="shipstat">${shipStat(s)}</div></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>`;
+  let h = `<div class="mh"><div class="pic">${SP.side(s.cls, G.livery, s.st === 'laden')}</div><div><h2>${esc(s.name)}</h2><p class="mute">${esc(c.name)} · ${esc(c.size)} · built ${SG.yearOf(s.built)} · ${esc(SG.FLAG[s.flag].name)} flag · ${esc(SG.CLASS_SOC[s.soc].name)}${U.typeLink ? ' · ' + U.typeLink(s.cls, 'About this ship type') : ''}</p><div id="shipstat">${shipStat(s)}</div></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>`;
   h += `<dl class="facts wide">${own ? `<div><dt>Age</dt><dd>${E.age(G, s).toFixed(1)} yrs</dd></div><div><dt>Condition</dt><dd>${condBar(s.cond)} ${Math.round(s.cond)}%</dd></div><div><dt>Market value</dt><dd>${F.m(val)}</dd></div><div><dt>Book value</dt><dd>${F.m(s.bv)}</dd></div><div><dt>Special survey</dt><dd>${F.date(E.nextDock(G, s))}</dd></div><div><dt>CII rating</dt><dd>${s.cii.hist.length ? s.cii.rating + ' (' + s.cii.hist.slice(-3).map(h => h.y + ': ' + h.rating).join(', ') + ')' : E.year(G) < 2023 ? 'Rated from 2023' : 'First rating at year end'}</dd></div>` : `<div><dt>Hire</dt><dd>${F.d(s.hire.rate)}/day</dd></div><div><dt>From</dt><dd>${esc(s.hire.owner)}</dd></div><div><dt>Redelivery</dt><dd>${F.date(s.hire.end)}</dd></div>`}
     <div><dt>Result since delivery</dt><dd class="${s.pnl.rev - s.pnl.cost < 0 ? 'neg' : 'pos'}">${F.m(s.pnl.rev - s.pnl.cost)}</dd></div><div><dt>Fittings</dt><dd>${[s.eco && 'eco design', s.scrubber && 'scrubber', s.bwts && 'BWTS', s.esd && 'ESDs', s.df && 'LNG dual-fuel', s.epl && 'EPL'].filter(Boolean).join(', ') || 'none'}</dd></div></dl>`;
   // employment

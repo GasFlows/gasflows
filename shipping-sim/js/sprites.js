@@ -33,7 +33,7 @@ SP.side = (cls, funnel = '#ff5b14', laden = true) => {
   if (seg === 'dry') {
     const n = c.dwt > 150000 ? 9 : c.dwt > 70000 ? 7 : 5, w = span / n;
     for (let i = 0; i < n; i++) g += `<rect x="${x0 + i * w + 2}" y="${deck - 6}" width="${w - 4}" height="6" rx="1" fill="#7a4a2a"/><rect x="${x0 + i * w + 2}" y="${deck - 6}" width="${w - 4}" height="1.4" fill="#a8693f"/>`;
-    if (!big) for (let i = 1; i < 5; i++) { const cx = x0 + i * span / 5; g += `<line x1="${cx}" y1="${deck - 6}" x2="${cx}" y2="${deck - 26}" stroke="#e0a526" stroke-width="2.2"/><line x1="${cx}" y1="${deck - 24}" x2="${cx + 18}" y2="${deck - 10}" stroke="#e0a526" stroke-width="1.4"/>`; }
+    if (c.dwt < 70000) for (let i = 1; i < 5; i++) { const cx = x0 + i * span / 5; /* geared sizes only: Capesize and Kamsarmax are gearless */ g += `<line x1="${cx}" y1="${deck - 6}" x2="${cx}" y2="${deck - 26}" stroke="#e0a526" stroke-width="2.2"/><line x1="${cx}" y1="${deck - 24}" x2="${cx + 18}" y2="${deck - 10}" stroke="#e0a526" stroke-width="1.4"/>`; }
   } else if (seg === 'crude' || seg === 'product') {
     g += `<line x1="${x0}" y1="${deck - 3}" x2="${x1}" y2="${deck - 3}" stroke="#7f8f95" stroke-width="1.6"/>`;
     const mx = x0 + span * 0.48; g += `<rect x="${mx - 8}" y="${deck - 9}" width="16" height="9" fill="#5d6e75"/><line x1="${mx}" y1="${deck - 9}" x2="${mx}" y2="${deck - 22}" stroke="#e0a526" stroke-width="1.6"/><line x1="${mx}" y1="${deck - 21}" x2="${mx + 14}" y2="${deck - 12}" stroke="#e0a526" stroke-width="1.1"/>`;

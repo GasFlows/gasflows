@@ -13,7 +13,7 @@ const vessel = (c, o) => rows([['Built', `${o.built}, ${esc(SG.YARDS[o.yard] ? S
 const head = (id, name, c, colour, laden, sub, group) => {
   const i = group && group.length > 1 ? group.indexOf(id) : -1;
   const nav = i >= 0 ? `<span class="mute small" title="Ships at this spot">${i + 1} of ${group.length}</span><button class="ghost" data-a="vstep" data-k="-1" aria-label="Previous ship here">‹</button><button class="ghost" data-a="vstep" data-k="1" aria-label="Next ship here">›</button>` : '';
-  return `<div class="sc-t"><b>${esc(name)}</b>${nav}<button class="ghost" data-a="unsel" aria-label="Close">×</button></div><div class="sc-h">${SP.side(c.id, colour, laden)}</div><span class="mute">${esc(c.name)} · ${esc(c.size)}</span>${sub}`;
+  return `<div class="sc-t"><b>${esc(name)}</b>${nav}<button class="ghost" data-a="unsel" aria-label="Close">×</button></div><div class="sc-h">${SP.side(c.id, colour, laden)}</div><span class="mute">${esc(c.name)} · ${esc(c.size)}${U.typeLink ? ' · ' + U.typeLink(c.id, 'About the type') : ''}</span>${sub}`;
 };
 
 // ---------- a competitor's ship ----------
