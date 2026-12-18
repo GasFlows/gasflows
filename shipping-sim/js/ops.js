@@ -403,7 +403,7 @@ E.charterIn = (G, o, rate, t) => {
 E.inspect = (G, o) => { const c = 15 * K * E.idx(G); E.book(G, 'ga', -c); o.inspected = true; o.condShown = o.cond; return c; };
 E.buyShip = (G, o, price) => {
   G.snp = G.snp.filter(x => x !== o);
-  const dep = price * 0.1; E.ensureCash(G, dep); E.cash(G, 'capex', -dep);
+  const dep = price * 0.1; E.ensureCash(G, dep); E.cash(G, 'ships', -dep);
   const deal = { id: E.uid(G), o, price, dep, deliv: G.day + Math.round(20 + 25 * r(G)) };
   (G.snpDeals = G.snpDeals || []).push(deal); SG.Rivals.soldToPlayer(G, o, price);
   E.news(G, 'Memorandum of Agreement signed', `${SG.CLASS[o.cls].name}, built ${SG.yearOf(o.built)} (${o.yard}), bought from ${o.seller} for $${(price / MIL).toFixed(1)}m. 10% deposit paid; delivery around ${SG.fmtDate(deal.deliv)}.`, 'co');
@@ -411,7 +411,7 @@ E.buyShip = (G, o, price) => {
 };
 E.snpDeliver = (G, d) => {
   d.done = true; const o = d.o;
-  E.ensureCash(G, d.price - d.dep); E.cash(G, 'capex', -(d.price - d.dep)); if (SG.Inv) SG.Inv.cover(G);
+  E.ensureCash(G, d.price - d.dep); E.cash(G, 'ships', -(d.price - d.dep)); if (SG.Inv) SG.Inv.cover(G);
   const s = E.makeShip(G, { cls: o.cls, built: o.built, yard: o.yard, eco: o.ext.eco, scrubber: o.ext.scrubber, bwts: o.ext.bwts, cond: o.cond, flag: G.co.flag, port: o.port, cost: d.price, bv: d.price, lastDock: o.built + Math.floor(o.age / 5) * 5 * YR });
   if (E.age(G, s) >= 15) s.lastDock = G.day - YR * (r(G) * 2);
   G.ships.push(s);
@@ -463,7 +463,7 @@ E.releaseCollateral = (G, s) => {
   for (const l of G.loans.filter(l => l.ships && l.ships.includes(s.id))) {
     const share = l.ships.length === 1 ? 1 : (E.value(G, s) / Math.max(1, l.ships.reduce((a, id) => { const x = E.ship(G, id); return a + (x ? E.value(G, x) : 0); }, 0)));
     const pay = Math.min(l.bal, l.bal * share * 1.0);
-    if (l.kind === 'lease') { E.cash(G, 'debt', -pay * 1.01); } else E.cash(G, 'debt', -pay);
+    E.cash(G, 'debt', -pay); if (l.kind === 'lease') E.book(G, 'fin', -pay * 0.01); // lessors charge 1% to end a lease early
     l.bal -= pay; l.amortQ *= (1 - share); l.ships = l.ships.filter(id => id !== s.id);
     if (l.bal < 1000) G.loans = G.loans.filter(x => x !== l);
     E.news(G, `${l.lender}: loan prepaid`, `$${(pay / MIL).toFixed(1)}m mandatory prepayment on sale of ${s.name}.`, 'co');
@@ -575,7 +575,7 @@ E.equityOffer = (G, kind, t) => {
   if (kind === 'pref') return { kind, rate: 10 + Math.max(0, G.mk.cur.libor - 2) * 0.5, cost: 0.015, max: Math.max(20 * MIL, nav * 0.3), note: 'Preferred equity / mezzanine: fixed dividend, redeemable after 5 years' };
 };
 E.raiseEquity = (G, o, amt) => {
-  if (o.kind === 'pref') { G.prefs.push({ id: E.uid(G), amt, rate: o.rate, start: G.day, end: Math.round(G.day + 5 * YR), nextQ: G.day + 91 }); E.cash(G, 'equity', amt * (1 - o.cost)); E.news(G, 'Preferred equity placed', `$${(amt / MIL).toFixed(0)}m at a ${o.rate.toFixed(1)}% dividend.`, 'co'); return; }
+  if (o.kind === 'pref') { G.prefs.push({ id: E.uid(G), amt, rate: o.rate, start: G.day, end: Math.round(G.day + 5 * YR), nextQ: G.day + 91 }); E.cash(G, 'pref', amt); E.book(G, 'fin', -amt * o.cost); E.news(G, 'Preferred equity placed', `$${(amt / MIL).toFixed(0)}m at a ${o.rate.toFixed(1)}% dividend.`, 'co'); return; }
   // a fund already invested sells its stake in the listing before new shares are issued
   if (o.kind === 'ipo' && G.co.peDeal && SG.PE) SG.PE.ipoExit(G, o.pnav);
   const navPS = Math.max(0.01, E.nav(G) / G.co.shares), price = navPS * o.pnav;
@@ -648,8 +648,8 @@ E.financeDay = G => {
     }
   }
   for (const p of G.prefs.slice()) {
-    if (G.day >= p.nextQ) { E.book(G, 'interest', -p.amt * p.rate / 100 / 4); p.nextQ += 91; }
-    if (G.day >= p.end) { if (E.ensureCash(G, p.amt)) { E.cash(G, 'equity', -p.amt); G.prefs = G.prefs.filter(x => x !== p); E.news(G, 'Preferred equity redeemed', `$${(p.amt / MIL).toFixed(0)}m repaid.`, 'co'); } else { p.rate += 4; p.end += 180; E.alert(G, 'Preferred equity not redeemed', 'The dividend rate steps up by 4% until redemption.', null, false); } }
+    if (G.day >= p.nextQ) { E.book(G, 'prefdiv', -p.amt * p.rate / 100 / 4); p.nextQ += 91; }
+    if (G.day >= p.end) { if (E.ensureCash(G, p.amt)) { E.cash(G, 'pref', -p.amt); G.prefs = G.prefs.filter(x => x !== p); E.news(G, 'Preferred equity redeemed', `$${(p.amt / MIL).toFixed(0)}m repaid.`, 'co'); } else { p.rate += 4; p.end += 180; E.alert(G, 'Preferred equity not redeemed', 'The dividend rate steps up by 4% until redemption.', null, false); } }
   }
   if (SG.PE) SG.PE.day(G);
   if (G.day % 7 === 0) { G.pnavNoise = clamp((G.pnavNoise || 0) * 0.9 + 0.03 * rn(G), -0.25, 0.25); E.hedgeMark(G); }
@@ -726,7 +726,7 @@ E.starter = (G, seg) => {
     const v = M.value(G, cls, age, 82, { eco: E.year(G) - age >= 2013 }) * MIL;
     const built = Math.round(G.day - age * YR);
     const s = E.makeShip(G, { cls, built, cond: 84 - age * 0.6, eco: E.year(G) - age >= 2013, bwts: E.year(G) - age >= 2017, port: SG.pick(G, ports), cost: v, bv: v, lastDock: built + Math.floor(age / 5) * 5 * YR, yard: age > 8 ? 'JP' : 'KR' });
-    E.cash(G, 'capex', -v); G.ships.push(s); ids.push(s.id);
+    E.cash(G, 'ships', -v); G.ships.push(s); ids.push(s.id);
   }
   void c;
   const off = E.loanOffer(G, 'bank', ids);

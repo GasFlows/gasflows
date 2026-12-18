@@ -5,7 +5,9 @@
 const SG = window.SG, E = SG.E, YR = 365;
 const FH = SG.FH = {};
 const KE = 0.10;                                           // return equity investors in shipping expect
-const BELOW = ['dep', 'interest', 'fin', 'hedge', 'gain', 'invinc', 'invgain']; // P&L lines below EBITDA
+const BELOW = ['dep', 'interest', 'prefdiv', 'fin', 'hedge', 'gain', 'invinc', 'invgain']; // P&L lines below EBITDA
+const FINC = ['fin', 'prefdiv'];       // paid to lenders and preferred holders as costs of finance: financing cash flows
+const CAPEX = ['cf_capex', 'cf_ships', 'cf_nb', 'cf_upgr']; // ships, newbuildings and upgrades (cf_capex in older saves)
 const REV = ['freight', 'dem', 'hire', 'pool'];
 const MIN_M = 3;                                           // months of trading before P&L measures are rated
 const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
@@ -39,8 +41,9 @@ FH.period = G => {
   const v = k => L[k] || 0;
   let net = 0; for (const k in L) if (!k.startsWith('cf_')) net += L[k];
   const rev = sum(REV, v), ebitda = net - sum(BELOW, v), ebit = ebitda + v('dep') + v('gain');
-  const ocf = net - v('dep') - v('gain') - v('invgain'); // gains on ships and investments are not operating cash
-  return { n, m0: n ? rows[0].m : null, m1: n ? rows[n - 1].m : null, ann: n ? 12 / n : 0, rev, ebitda, ebit, ebt: net, dep: v('dep'), gain: v('gain'), fin: v('interest') + v('fin') + v('hedge') + v('invinc') + v('invgain'), inv: v('invinc') + v('invgain'), invg: v('invgain'), ocf, capex: v('cf_capex'), sales: v('cf_sales'), fcf: ocf + v('cf_capex') + v('cf_sales') };
+  const finc = FINC.reduce((a, k) => a + v(k), 0), capex = CAPEX.reduce((a, k) => a + v(k), 0);
+  const ocf = net - v('dep') - v('gain') - v('invgain') - finc; // as in the cash flow statement: gains are not operating cash, costs of finance are financing
+  return { n, m0: n ? rows[0].m : null, m1: n ? rows[n - 1].m : null, ann: n ? 12 / n : 0, rev, ebitda, ebit, ebt: net, dep: v('dep'), gain: v('gain'), fin: v('interest') + v('prefdiv') + v('fin') + v('hedge') + v('invinc') + v('invgain'), finc, inv: v('invinc') + v('invgain'), invg: v('invgain'), ocf, capex, sales: v('cf_sales'), fcf: ocf + capex + v('cf_sales') };
 };
 
 // Payments due in the next twelve months on loans, bonds and preferred equity.
@@ -104,9 +107,9 @@ FH.calc = G => {
   // cash flow
   const ocfA = P.ocf * A, fcfA = P.fcf * A, ebitdaA = P.ebitda * A, ebitA = P.ebit * A, ebtA = P.ebt * A;
   const ocfM = P.rev > 0 ? P.ocf / P.rev : null;
-  kpi('ocf', 'Operating cash flow', 'Profit plus depreciation, against revenue', notYet({
+  kpi('ocf', 'Operating cash flow', 'Cash from operations, against revenue', notYet({
     light: ocfM == null ? (P.ocf < 0 ? 'r' : 'n') : up(ocfM, 0.20, 0.05), txt: `${$m(ocfA)}${ocfM == null ? '' : ' · ' + pc(ocfM) + ' of revenue'}`,
-    rows: [['Net profit', $m(P.ebt * A)], ['+ Depreciation', $m(-P.dep * A)], ['− Gain on ship sales', $m(-P.gain * A)], ...(P.invg ? [['− Gains on investments', $m(-P.invg * A)]] : []), ['= Operating cash flow', $m(ocfA)], ['Revenue', $m(P.rev * A)]],
+    rows: [['Net profit', $m(P.ebt * A)], ['+ Depreciation', $m(-P.dep * A)], ['− Gain on ship sales', $m(-P.gain * A)], ...(P.invg ? [['− Gains on investments', $m(-P.invg * A)]] : []), ...(P.finc ? [['+ Loan fees and preferred dividends (financing)', $m(-P.finc * A)]] : []), ['= Operating cash flow', $m(ocfA)], ['Revenue', $m(P.rev * A)]],
     band: bandUp(0.20, 0.05, pc0) + ' of revenue', note: 'Cash the business earns after voyage costs, running costs and interest, before buying or selling ships.' }));
   const burn = ocfA < 0 ? -ocfA + D.am : 0, runway = burn > 0 ? Math.max(0, cash + invv) / burn * 12 : null;
   kpi('fcf', 'Free cash flow', 'Operating cash flow less net investment', notYet({

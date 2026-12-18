@@ -43,7 +43,12 @@ E.news = (G, t, x, kind = 'mkt', shipId) => { G.news.unshift({ d: G.day, t, x, k
 E.alert = (G, t, x, shipId, pause, k) => { if (k) G.alerts = G.alerts.filter(a => !(a.k === k && a.ship === shipId)); G.alerts.unshift({ d: G.day, t, x, ship: shipId, id: E.uid(G), k }); if (G.alerts.length > 60) G.alerts.pop(); if (pause) G.pauseReq = true; };
 // money: pl = P&L only (non-cash), cash = cash only (cash-flow bucket), book = both
 E.pl = (G, k, v) => { G.led.cur[k] = (G.led.cur[k] || 0) + v; };
-E.cash = (G, k, v) => { G.co.cash += v; G.led.cur['cf_' + k] = (G.led.cur['cf_' + k] || 0) + v; };
+// Cash that moves on the balance sheet, not through profit and loss. Loans, shares, preferred equity and investments
+// are kept apart by direction, so the cash flow statement can show money raised and money repaid gross.
+const SPLIT = { debt: 1, equity: 1, pref: 1, inv: 1 };
+E.cash = (G, k, v) => { G.co.cash += v; const key = 'cf_' + k + (SPLIT[k] ? (v >= 0 ? '_in' : '_out') : ''); G.led.cur[key] = (G.led.cur[key] || 0) + v; };
+// a balance-sheet change paid without cash (a note instead of money), disclosed below the cash flow statement
+E.noncash = (G, k, v) => { const key = 'cf_nc_' + k; G.led.cur[key] = (G.led.cur[key] || 0) + v; };
 E.book = (G, k, v) => { G.co.cash += v; G.led.cur[k] = (G.led.cur[k] || 0) + v; };
 E.year = G => SG.yearOf(G.day);
 E.vc = (G, s, k, v) => { E.book(G, k, -v); s.pnl.cost += v; if (s.voy && s.voy.fix) s.voy.fix.vc = (s.voy.fix.vc || 0) + v; };
@@ -619,7 +624,7 @@ E.charterDefault = (G, chName) => {
 E.nbDay = G => {
   for (const n of G.nbs.slice()) {
     for (const ins of n.sched) if (!ins.paid && G.day >= ins.d) {
-      ins.paid = true; const v = n.price * ins.pct; E.cash(G, 'capex', -v); n.paid += v;
+      ins.paid = true; const v = n.price * ins.pct; E.cash(G, 'nb', -v); n.paid += v;
       if (ins.label !== 'Delivery') E.news(G, `${n.cls} newbuilding: ${ins.label}`, `Installment of $${(v / MIL).toFixed(1)}m paid to the ${SG.YARDS[n.yard].name} yard.`, 'co');
     }
     if (!n.delayChecked && G.day > n.sched[1].d) {
@@ -632,7 +637,7 @@ E.nbDay = G => {
 };
 E.yardResolve = (G, p, opt) => {
   const n = G.nbs.find(x => x.id === p.nb); if (!n) return;
-  if (opt === 'cancel') { E.cash(G, 'capex', n.paid * 1.05); G.nbs = G.nbs.filter(x => x !== n); E.news(G, 'Newbuilding contract cancelled', `Refund guarantee called: $${(n.paid * 1.05 / MIL).toFixed(1)}m returned.`, 'co'); return; }
+  if (opt === 'cancel') { E.cash(G, 'nb', n.paid); E.book(G, 'invinc', n.paid * 0.05); /* the refund guarantee repays the instalments with interest */ G.nbs = G.nbs.filter(x => x !== n); E.news(G, 'Newbuilding contract cancelled', `Refund guarantee called: $${(n.paid * 1.05 / MIL).toFixed(1)}m returned.`, 'co'); return; }
   const add = p.months * 30; n.deliv += add; n.sched.forEach(x => { if (!x.paid) x.d += add; }); n.ld = (n.ld || 0) + p.months * 30 * 8 * K;
 };
 E.deliverNb = (G, n) => {
@@ -725,7 +730,7 @@ E.finishDock = (G, s) => {
   // a life-extension refit is capitalised and adds years of useful life
   const L = s.lifex && E.LIFEX[s.lifex] && !E.lifexBlock(G, s) ? E.LIFEX[s.lifex] : null, lx = L ? E.lifexCost(G, s, s.lifex, dock) : null;
   if (L) { rc += lx.total; s.ext = (s.ext || 0) + L.yrs; s.rejuv = (s.rejuv || 0) + L.rejuv; s.lifexDay = G.day; s.cap = L.cap || s.cap; (s.lifexHist = s.lifexHist || []).push({ d: G.day, k: s.lifex, cost: lx.total }); }
-  E.book(G, 'dd', -cost); s.pnl.cost += cost; if (rc) { E.cash(G, 'capex', -rc); s.bv += rc; }
+  E.book(G, 'dd', -cost); s.pnl.cost += cost; if (rc) { E.cash(G, 'upgr', -rc); s.bv += rc; }
   s.cond = E.dockCond(G, s, L);
   s.lifex = null;
   s.lastDock = G.day; s.classSusp = false; s.retro = []; s.lohDays = 0;
@@ -769,7 +774,8 @@ E.monthEnd = G => {
   if (co.tmsaUntil && G.day >= co.tmsaUntil) { co.tmsa++; co.tmsaUntil = null; E.news(G, `TMSA stage ${co.tmsa} achieved`, 'Oil major vetting departments recognise the improved safety management system.', 'co'); }
   // close ledger
   const row = Object.assign({ m: G.led.m }, G.led.cur);
-  G.ledHist.push(row); if (G.ledHist.length > 360) G.ledHist.shift();
+  G.ledHist.push(row);
+  if (G.ledHist.length > 360) { const old = G.ledHist.shift(), t = G.ledOld = G.ledOld || {}; for (const k in old) if (k !== 'm') t[k] = (t[k] || 0) + old[k]; }
   G.led = { m: E.mi(G), cur: {} };
   if (E.financeMonth) E.financeMonth(G);
   E.recordNav(G);

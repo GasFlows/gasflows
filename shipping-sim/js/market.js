@@ -104,9 +104,10 @@ M.lr = (G, id, m) => SG.CLASS[id].lrBase * M.g(G, 'opexIdx', m);
 // The yearly average and the cycle behind it are unchanged: scrapping, ordering and 1-year rates look through the season.
 const SEA = {}; for (const [seg, a] of Object.entries(SG.SEASON)) SEA[seg] = a.map(x => 1 + (x / mean(a) - 1) / 0.75);
 // seasonal multiplier on the spot rate in month m, when the rate without season is r times the long-run rate
-const seaOf = (c, m, r) => { const a = SEA[c.seg]; return !a || r <= 0.25 ? 1 : Math.min(M.P.cap, 0.25 + a[m % 12] * (r - 0.25)) / Math.min(M.P.cap, r); };
+const moy = m => ((m % 12) + 12) % 12; // month of the year, also for months before January 2000
+const seaOf = (c, m, r) => { const a = SEA[c.seg]; return !a || r <= 0.25 ? 1 : Math.min(M.P.cap, 0.25 + a[moy(m)] * (r - 0.25)) / Math.min(M.P.cap, r); };
 // the rate without season, from an observed one (hand-over from history)
-const unSea = (c, m, r) => { const a = SEA[c.seg]; return !a || r <= 0.25 ? r : 0.25 + (r - 0.25) / a[m % 12]; };
+const unSea = (c, m, r) => { const a = SEA[c.seg]; return !a || r <= 0.25 ? r : 0.25 + (r - 0.25) / a[moy(m)]; };
 // first month simulated with seasons (saves from before seasonality pick them up from their next simulated month)
 const seaFrom = G => G.mk.seaFrom ?? G.mk.simStart + G.mk.sim.g.hsfo.length;
 const rateOf = u => 0.25 + 0.75 * Math.exp(M.P.beta * (u - 0.88));

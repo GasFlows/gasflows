@@ -110,7 +110,7 @@ A.mkrange = d => { U.mkRange = d.k; U.render(true); };
 const PL = [['Revenue', [['Freight', 'freight'], ['Demurrage', 'dem'], ['Time-charter hire', 'hire'], ['Pool earnings', 'pool']]],
   ['Voyage costs', [['Bunkers', 'bunkers'], ['Port costs', 'ports'], ['Canal tolls', 'canal'], ['Commissions', 'comm'], ['EU ETS', 'ets'], ['War risk and security', 'war'], ['Charter-in hire', 'tcin']]],
   ['Running costs', [['Operating expenses', 'opex'], ['Management fees', 'mgmt'], ['Insurance', 'ins'], ['Flag and tonnage tax', 'flag'], ['Dry docking', 'dd'], ['Claims and incidents', 'claims'], ['Shore overheads', 'ga']]],
-  ['Below EBITDA', [['Depreciation', 'dep'], ['Interest and dividends on preferred', 'interest'], ['Financing fees', 'fin'], ['Hedging result', 'hedge'], ['Investment income', 'invinc'], ['Investment gains and losses', 'invgain'], ['Gain on ship sales', 'gain']]]];
+  ['Below EBITDA', [['Depreciation', 'dep'], ['Interest', 'interest'], ['Dividends on preferred equity', 'prefdiv'], ['Financing fees', 'fin'], ['Hedging result', 'hedge'], ['Interest and investment income', 'invinc'], ['Investment gains and losses', 'invgain'], ['Gain on ship sales', 'gain']]]];
 U.views.finance = () => {
   const g = G(), co = g.co, fv = E.fleetValue(g), debt = E.debt(g), nbv = E.nbValue(g), hm = E.hedgeMtm(g), pref = g.prefs.reduce((a, p) => a + p.amt, 0), nav = E.nav(g);
   const stake = co.playerShares / co.shares;
@@ -120,7 +120,8 @@ U.views.finance = () => {
   ${SG.FH ? SG.FH.panel(g) : ''}
   <div class="panel"><h3>Net asset value and your wealth</h3><div id="navch" class="chartbox"></div></div>`;
   if (cur === 'accounts') h += `<div class="grid2"><div class="panel"><h3>Balance sheet</h3><table class="mini fin"><tbody><tr><td>Cash</td><td>${F.m(co.cash)}</td></tr>${SG.Inv.total(g) ? `<tr><td>Investments at market value</td><td>${F.m(SG.Inv.total(g))}</td></tr>` : ''}<tr><td>Ships at market value</td><td>${F.m(fv)}</td></tr><tr><td>Newbuilding contracts</td><td>${F.m(nbv)}</td></tr><tr><td>Hedges at market</td><td>${F.m(hm)}</td></tr><tr class="tot"><td>Total assets</td><td>${F.m(co.cash + SG.Inv.total(g) + fv + nbv + hm)}</td></tr>${['bank', 'eca', 'lease', 'bond'].map(k => { const v = g.loans.filter(l => l.kind === k).reduce((a, l) => a + l.bal, 0); return v ? `<tr><td>${{ bank: 'Bank loans', eca: 'ECA loans', lease: 'Sale & leaseback', bond: 'Bonds' }[k]}</td><td>−${F.m(v)}</td></tr>` : ''; }).join('')}${pref ? `<tr><td>Preferred equity</td><td>−${F.m(pref)}</td></tr>` : ''}<tr class="tot"><td>Net asset value</td><td>${F.m(nav)}</td></tr></tbody></table></div>
-  <div class="panel"><h3>Profit and loss</h3>${plTable(g)}</div></div>`;
+  <div class="panel"><h3>Profit and loss</h3>${plTable(g)}</div></div>
+  <div class="panel"><h3>Cash flow statement</h3>${cfTable(g)}</div>`;
   if (cur === 'invest') h += U.invView(g);
   if (cur === 'debt') {
   // loans
@@ -179,6 +180,63 @@ const pePanel = g => {
   }
   if (H.length) h += `<h4>Past investors</h4>${H.map(x => `<div class="li"><span><b>${esc(x.fund)}</b><small>${F.m(x.amt)} from ${SG.yearOf(x.day)} to ${SG.yearOf(x.exit)}: ${esc(x.how)}, ${F.m(x.value)} back, ${F.p(x.irr)} a year</small></span></div>`).join('')}`;
   return h + '</div>';
+};
+// Cash flow statement (indirect method). Every change in cash is booked in the ledger, so the three sections add up
+// exactly to the change in cash. Older saves kept loans, shares and investments as one net figure a month: those are
+// split by sign here.
+const CF_NET = ['debt', 'equity', 'inv'];
+U.cfSum = months => {
+  const g = G(), rows = (months > 0 ? g.ledHist.slice(-months) : []).concat([g.led.cur]), a = {};
+  if (months > g.ledHist.length && g.ledOld) rows.unshift(g.ledOld);
+  for (const r of rows) for (const k in r) {
+    if (k === 'm') continue;
+    const key = k.startsWith('cf_') && CF_NET.includes(k.slice(3)) ? k + (r[k] >= 0 ? '_in' : '_out') : k;
+    a[key] = (a[key] || 0) + r[k];
+  }
+  return a;
+};
+const CF = [
+  ['Operating activities', 'Cash from operations', [
+    ['Net profit', L => U.netOf(L)],
+    ['+ Depreciation', L => -(L.dep || 0)],
+    ['− Profit on ships sold (+ loss)', L => -(L.gain || 0)],
+    ['− Investment gains (+ losses)', L => -(L.invgain || 0)],
+    ['+ Loan fees and preferred dividends, paid under financing', L => -((L.fin || 0) + (L.prefdiv || 0))]]],
+  ['Investing activities', 'Cash from investing', [
+    ['Second-hand ships bought', 'cf_ships'], ['Newbuilding instalments', 'cf_nb'], ['Retrofits and life extensions', 'cf_upgr'],
+    ['Ships, newbuildings and retrofits', 'cf_capex'], ['Ships sold and recycled', 'cf_sales'],
+    ['Investments bought', 'cf_inv_out'], ['Investments sold', 'cf_inv_in']]],
+  ['Financing activities', 'Cash from financing', [
+    ['Loans, bonds and leases drawn', 'cf_debt_in'], ['Loans, bonds and leases repaid', 'cf_debt_out'], ['Loan and issue fees', 'fin'],
+    ['Shares issued, after fees', 'cf_equity_in'], ['Shares bought back', 'cf_equity_out'],
+    ['Preferred equity raised', 'cf_pref_in'], ['Preferred equity redeemed', 'cf_pref_out'],
+    ['Dividends paid', 'cf_div'], ['Dividends on preferred equity', 'prefdiv']]],
+];
+const cfTable = g => {
+  const cols = [['This month', U.cfSum(0)], ['Last 12 months', U.cfSum(12)], ['Since founding', U.cfSum(100000)]];
+  const val = (f, L) => typeof f === 'function' ? f(L) : (L[f] || 0);
+  const td = (v, tone) => `<td class="${v < -500 ? 'neg' : tone && v > 500 ? 'pos' : ''}">${F.m(v)}</td>`;
+  let h = `<div class="tablewrap"><table class="mini fin pl cfs"><thead><tr><th></th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>`;
+  const net = cols.map(() => 0), sect = {};
+  for (const [grp, tot, rows] of CF) {
+    h += `<tr class="grp"><td colspan="4">${grp}</td></tr>`;
+    const s = cols.map(() => 0);
+    rows.forEach(([l, f], i) => {
+      const vals = cols.map(c => val(f, c[1])); vals.forEach((v, j) => { s[j] += v; });
+      if (i && vals.every(v => Math.abs(v) < 500)) return; // net profit always shows
+      h += `<tr><td>${l}</td>${vals.map(v => td(v)).join('')}</tr>`;
+    });
+    sect[tot] = s; s.forEach((v, j) => { net[j] += v; });
+    h += `<tr class="cfsum"><td>${tot}</td>${s.map(v => td(v, true)).join('')}</tr>`;
+  }
+  const end = g.co.cash, start = net.map(v => end - v);
+  h += `<tr class="tot"><td>Change in cash</td>${net.map(v => td(v, true)).join('')}</tr>`;
+  h += `<tr><td>Cash at the start</td>${start.map(v => td(v)).join('')}</tr><tr class="cfsum"><td>Cash at the end</td>${cols.map(() => td(end)).join('')}</tr>`;
+  const fcf = cols.map((c, j) => sect['Cash from operations'][j] + ['cf_ships', 'cf_nb', 'cf_upgr', 'cf_capex', 'cf_sales'].reduce((a, k) => a + (c[1][k] || 0), 0));
+  h += `<tr class="memo"><td>Free cash flow: operations less net spending on ships</td>${fcf.map(v => td(v, true)).join('')}</tr></tbody></table></div>`;
+  const nc = cols[2][1].cf_nc_equity || 0;
+  if (nc) h += `<p class="mute small">Not in cash: ${F.m(-nc)} of shares were bought back from a private equity fund against a note. The note is repaid quarterly and those payments show as loans repaid.</p>`;
+  return h + `<p class="mute small">This month runs to today. Freight, hire and running costs are settled in cash as they fall due, so profit needs no working-capital adjustments. Interest paid and interest received count as operating cash; investments include the money market and bond funds.</p>`;
 };
 const plTable = g => {
   const cur = U.ledgerSum(0), y = U.ledgerSum(12), all = U.ledgerSum(10000);
@@ -338,8 +396,9 @@ A.help = () => U.open(`<div class="mh"><div><h2>How to play</h2><p class="mute">
   <h3>Employment</h3><p>Voyage charters pay freight per tonne or in Worldscale; you pay bunkers, port costs and canals and earn demurrage if laytime is exceeded. Compare offers by time-charter equivalent (TCE). Period charters are a time charter or a bareboat charter (see Charter terms). Pools share earnings with similar ships. Container ships only trade on time charter. Canals and straits limit ship size: a ship too long or wide cannot pass at all (no VLCC fits the Panama Canal), and one too deep must load less or go round (a Kamsarmax carried about 63,000 t instead of 75,000 t through the old Panama locks; the larger locks of 2016 took her full).</p>
   <h3>Running the ships</h3><p>Choose in-house or third-party management, maintenance level, crew policy, flag and class. Poor choices show up as breakdowns, detentions, injuries, claims and a weaker reputation, which oil majors check before fixing your ships. Every five years each ship needs a special survey in dry dock, every two and a half years once she is 15.</p>
   <h3>Ageing and life extension</h3><p>Each ship type has a useful life, 25 years for most and 30 to 35 for gas carriers. Older ships cost more to run, wear faster and earn less, and strict charterers such as oil majors turn many of them down. Past her useful life a ship is worth little more than scrap, and her insurance and repairs cost more still. From eight years before that point you can book a life-extension refit with her next dry dock, in the ship window under Technical management. A survey-plus refit adds three years; a full programme adds five, makes her run like a ship six years younger and includes a class condition assessment that reassures strict charterers for five years. The cost is built up from the work: steel renewal by the tonne, coatings, machinery, cargo systems, electrics and the class survey, and it depends on the yard and the year. A ship can gain at most ten years this way.</p>
-  <h3>Financial health</h3><p>The Finance tab rates the company on sixteen measures with traffic lights; hover over or tap a light for the exact figure, how it is worked out and where the thresholds lie. Profit and cash flow measures use the last twelve complete months and are rated after three months of trading; balance sheet measures use today's books, with ships at cost less depreciation. <b>Cash flow</b>: operating cash flow (profit plus depreciation) against revenue, free cash flow after buying and selling ships, and debt service cover (EBITDA against interest and repayments due within a year; banks want 1.10–1.25×). <b>Leverage</b>: loan-to-value at market prices, net debt to EBITDA and debt to equity. <b>Fixed asset coverage</b> (Anlagendeckungsgrad) I and II: how much of the fleet is funded by equity, and by equity plus long-term debt; long-lived ships should not rest on money due within a year. <b>Returns</b>: return on equity against the 10% shipping investors expect, and return on capital employed (EBIT on the money tied up in ships) against your cost of capital and cost of debt. <b>Liquidity</b>: cash, quick and current ratios against debt and other payments due within a year. <b>Profitability</b>: EBITDA, EBIT and EBT margins on revenue.</p>
+  <h3>Financial health</h3><p>The Finance tab rates the company on sixteen measures with traffic lights; hover over or tap a light for the exact figure, how it is worked out and where the thresholds lie. Profit and cash flow measures use the last twelve complete months and are rated after three months of trading; balance sheet measures use today's books, with ships at cost less depreciation. <b>Cash flow</b>: operating cash flow (cash from operations in the cash flow statement) against revenue, free cash flow after buying and selling ships, and debt service cover (EBITDA against interest and repayments due within a year; banks want 1.10–1.25×). <b>Leverage</b>: loan-to-value at market prices, net debt to EBITDA and debt to equity. <b>Fixed asset coverage</b> (Anlagendeckungsgrad) I and II: how much of the fleet is funded by equity, and by equity plus long-term debt; long-lived ships should not rest on money due within a year. <b>Returns</b>: return on equity against the 10% shipping investors expect, and return on capital employed (EBIT on the money tied up in ships) against your cost of capital and cost of debt. <b>Liquidity</b>: cash, quick and current ratios against debt and other payments due within a year. <b>Profitability</b>: EBITDA, EBIT and EBT margins on revenue.</p>
   <h3>Money</h3><p>Watch loan covenants: if ship values fall below the minimum security cover the bank can force a sale. Balloons must be refinanced at maturity. Hedge freight with FFAs, fuel with bunker swaps and interest with swaps. If cash stays negative for 60 days the company fails.</p>
+  <p>Finance › Accounts has a cash flow statement for this month, the last twelve months and since founding. Operations start from net profit, add back depreciation and take out profits on ships sold and investment gains, which bring in no cash by themselves. Investing covers ships bought and sold, newbuilding instalments, retrofits and the funds you buy and sell. Financing covers loans, shares, preferred equity, fees and dividends. Free cash flow is what operations leave after net spending on ships.</p>
   <h3>Stock market and investments</h3><p>Markets › Stock market shows four fictional share indices: the whole world market, blue chips, growth stocks and listed shipowners. Until the end of 2025 they follow the broad pattern of world stock markets; after that they are simulated, with the same swings as real markets and falls when world events strike. Spare cash can go into five funds (Finance › Investments): a money market fund that pays the risk-free rate, the base rate loans are priced over; a bond fund that pays that rate plus a bond margin and loses about 4% for each point that rates rise; and blue-chip, world market and growth share funds. Interest and dividends are paid monthly; gains and losses go through profit and loss at market prices. Shares earn more than cash over the long run but can lose a third of their value in a bad year, and the board keeps share funds to a quarter of net asset value. Borrowing against ships costs more than the money market and bond funds pay. If cash runs out, investments are sold at once, safest first.</p><p>Once the company is listed its shares trade every day at a premium or discount to net asset value. The price swings with the stock market and returns over weeks to what investors pay for shipping companies like yours. It sets the value of your stake, the price of new shares and of buybacks. An IPO needs a receptive market: when shares are more than 25% below their high of the past year the window is shut.</p>
   <h3>Equity and private equity</h3><p>Selling shares brings in cash with no repayments, but your stake shrinks and your wealth counts only your share. Shares sell at a discount or premium to net asset value that moves with the freight market, your reputation and whether the company is listed. A private equity fund buys up to 49% and wants its money back after five or seven years. You set its terms when it invests: a minimum return of 12% a year lets it sell its stake back to the company, and a drag-along right lets it sell the whole company if no exit is arranged; each protection makes it pay more for its shares. At the exit you have 60 days to buy the stake through the company or with your own money from dividends, or to list the company. A listing needs five owned ships and $150m of net asset value and costs $1.5m a year.</p>
   <h3>Competitors</h3><p>About a hundred fictional companies share the seas with you. They quote for the same cargoes and charters, bid for the same ships, fill the yards, merge and sometimes fail. In weak markets more of them chase each cargo, so charterers pay less; in strong markets more of them bid for ships. A good reputation lets you win at a slightly higher rate. Compare yourself with them in Ranking; container lines there are also your box-ship charterers, so check their financial health before a long charter. Competitors follow the freight market, they do not move it. Their ships sail on the Bridge map, coloured by segment: choose one to see the ship, her cargo and her voyage, or use the buttons on the map to show fewer.</p>

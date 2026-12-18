@@ -140,7 +140,7 @@ const data = G => {
       for (let m = ms; m < n; m++) { if (m === ms) y = H ? clamp(b[m - 1] - Math.log(q[4]) - a[m - 1] + (1 - q[5]) * Z[m - 1], -.8, .8) : 0; y = .86 * y + q[6] * X.gauss(seed, key, m); b[m] = a[m] + Math.log(q[4]) - (1 - q[5]) * clamp(Z[m], -1.5, 1.5) + y; }
     }
     // stocks (days of demand) follow the price with a lag; demand grows, has seasons and gives way to lost supply
-    const st = K[id] = new Float64Array(n), de = D[id] = new Float64Array(n), sea = (t, m) => t ? (t[m % 12] - mean(t)) / 100 : 0; let lag = Z[0], base = null;
+    const st = K[id] = new Float64Array(n), de = D[id] = new Float64Array(n), sea = (t, m) => t ? (t[((m % 12) + 12) % 12] - mean(t)) / 100 : 0; let lag = Z[0], base = null;
     // traded raw materials follow the shipping cycle of their segment; bunker demand follows the work ships do at sea
     const ship = p.bunk ? m => SG.Miles.work(G, m) : p.trade ? m => SG.Miles.cycle(G, SEGOF[id], m) : null;
     for (let m = 0; m < n; m++) {
@@ -156,7 +156,7 @@ const val = (G, key, m) => { const a = data(G).P[key]; return Math.exp(a[clamp(m
 C.month = (G, key, m) => val(G, key, m);
 C.stock = (G, id, m) => { const a = data(G).K[id]; return a[clamp(m, 0, a.length - 1)]; };
 // normal stocks for the month of the year
-C.normal = (id, m) => { const p = PR[id]; return p.st * (1 + (p.ss ? (p.ss[m % 12] - mean(p.ss)) / 100 : 0)); };
+C.normal = (id, m) => { const p = PR[id]; return p.st * (1 + (p.ss ? (p.ss[((m % 12) + 12) % 12] - mean(p.ss)) / 100 : 0)); };
 C.demand = (G, id, m) => { const a = data(G).D[id]; return a[clamp(m, 0, a.length - 1)]; };
 C.supply = (G, id, m) => { const v = data(G), k = v.K[id]; m = clamp(m, 0, v.n - 1); return m ? v.D[id][m] * (1 + (k[m] - k[m - 1]) / 30.4) : v.D[id][0]; };
 

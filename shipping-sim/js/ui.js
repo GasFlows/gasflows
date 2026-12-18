@@ -216,7 +216,7 @@ U.bridgeSide = () => {
 U.newsItem = n => `<article class="ni ${n.kind}"><time>${F.date(n.d)}</time><b>${esc(n.t)}</b><p>${esc(n.x)}</p>${n.ref ? `<p class="prec"><b>${n.fut ? 'Hypothetical, based on' : 'Precedent'}</b> ${esc(n.ref)}${n.sid ? ` <button class="link" data-a="scen" data-k="${n.sid}">Effects</button>` : ''}</p>` : ''}</article>`;
 
 // ---------- ledger helpers ----------
-U.ledgerSum = (months) => { const rows = (months > 0 ? G.ledHist.slice(-months) : []).concat([G.led.cur]); const a = {}; for (const r of rows) for (const [k, v] of Object.entries(r)) if (k !== 'm') a[k] = (a[k] || 0) + v; return a; };
+U.ledgerSum = (months) => { const rows = (months > 0 ? G.ledHist.slice(-months) : []).concat([G.led.cur]); if (months > G.ledHist.length && G.ledOld) rows.unshift(G.ledOld); const a = {}; for (const r of rows) for (const [k, v] of Object.entries(r)) if (k !== 'm') a[k] = (a[k] || 0) + v; return a; };
 U.netOf = L => Object.entries(L).filter(([k]) => !k.startsWith('cf_')).reduce((a, [, v]) => a + v, 0);
 
 // ---------- Fleet ----------

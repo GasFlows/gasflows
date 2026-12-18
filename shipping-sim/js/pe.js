@@ -98,7 +98,7 @@ PE.lapse = G => {
     // the part the company cannot pay becomes a note to the fund
     if (SG.Inv) SG.Inv.raise(G, Infinity); // everything the company holds goes towards the put
     const paid = Math.max(0, G.co.cash), note = price - paid;
-    E.cash(G, 'equity', -price); E.cash(G, 'debt', note); G.co.shares -= d.sh;
+    E.cash(G, 'equity', -paid); E.noncash(G, 'equity', -note); E.noncash(G, 'debt', note); G.co.shares -= d.sh;
     G.loans.push({ id: E.uid(G), kind: 'note', lender: d.fund, amt: note, bal: note, margin: 0, coupon: PE.NOTE, start: G.day, end: Math.round(G.day + 2 * YR), amortQ: note / 8, nextQ: G.day + 91, ships: [], vmc: null });
     E.news(G, `${d.fund} exercises its put`, `The company owes ${$m(price)} for the stake but has only ${$m(paid)} of cash. The rest, ${$m(note)}, becomes a two-year note at ${PE.NOTE}%, repaid quarterly.`, 'bad');
     E.alert(G, `Note to ${d.fund}`, `${$m(note)} at ${PE.NOTE}% is now part of your debt (Finance tab, Debt and financing). Missing a payment is a default.`, null, true);
