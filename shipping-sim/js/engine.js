@@ -128,7 +128,7 @@ E.nbValue = G => G.nbs.reduce((a, n) => a + Math.max(-n.paid, (M.value(G, n.cls,
 E.hedgeMtm = G => G.hedges.reduce((a, h) => a + (h.mtm || 0), 0);
 E.nav = G => G.co.cash + E.fleetValue(G) + E.nbValue(G) + E.hedgeMtm(G) - E.debt(G) - G.prefs.reduce((a, p) => a + p.amt, 0);
 E.wealth = G => E.nav(G) * G.co.playerShares / G.co.shares + G.co.playerCash;
-E.recordNav = G => { G.navHist.push({ d: G.day, nav: E.nav(G), w: E.wealth(G), fv: E.fleetValue(G), debt: E.debt(G), cash: G.co.cash }); if (G.navHist.length > 600) G.navHist.splice(0, G.navHist.length - 600); };
+E.recordNav = G => { const b = E.bookBal ? E.bookBal(G) : null; G.navHist.push({ d: G.day, nav: E.nav(G), w: E.wealth(G), fv: E.fleetValue(G), debt: E.debt(G), cash: G.co.cash, be: b ? b.eq : null, ba: b ? b.assets : null }); if (G.navHist.length > 600) G.navHist.splice(0, G.navHist.length - 600); };
 
 // ---------- ship creation ----------
 E.makeShip = (G, o) => {

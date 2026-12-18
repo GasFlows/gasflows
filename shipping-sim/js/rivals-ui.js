@@ -42,14 +42,17 @@ U.views.rank = () => {
   h += `<div class="row wrap between rkbar"><p>${me < 0 ? `You have no ships in ${esc(R.segName(only))} yet.` : `<b>${esc(g.name)}</b> is ${nth(me + 1)} of ${rows.length} by ${esc(col.l.replace(/ \(.*|, 12 months/, '').replace(/^(?!NAV)./, c => c.toLowerCase()))}.`}</p>
     <label class="rkby">Rank by ${U.sel('rkby', cs.map(c => [c.k, c.l]), col.k, 'data-c="rkby"')}</label></div>
   <div class="tablewrap"><table class="stack rank"><thead><tr><th>Rank</th><th>Company</th>${cs.map(c => `<th aria-sort="${c.k === col.k ? (dir < 0 ? 'descending' : 'ascending') : 'none'}"${c.t ? ` title="${esc(c.t)}"` : ''}><button data-a="rksort" data-k="${c.k}">${esc(c.l)}<i aria-hidden="true">${c.k === col.k ? (dir < 0 ? '▼' : '▲') : ''}</i></button></th>`).join('')}</tr></thead><tbody>
-  ${rows.map((r, i) => `<tr class="${r.me ? 'me' : ''}" data-a="co" data-id="${r.id}"><td>${i + 1}</td><td>${r.seg ? segDot(r.seg) : ''}${link(r.id, r.name)}<small>${r.me ? 'Your company' : `${esc(r.def.hq)} · ${esc(SG.STRATS[r.def.st].name)}`}</small></td>${cs.map(c => `<td class="${c.k === col.k ? 'on' : ''} ${c.neg && c.neg(r) ? 'neg' : ''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  ${rows.map((r, i) => !(U.rkAll || i < TOP || r.me) ? '' : `<tr class="${r.me ? 'me' : ''}" data-a="co" data-id="${r.id}"><td>${i + 1}</td><td>${r.seg ? segDot(r.seg) : ''}${link(r.id, r.name)}<small>${r.me ? 'Your company' : `${esc(r.def.hq)} · ${esc(SG.STRATS[r.def.st].name)}`}</small></td>${cs.map(c => `<td class="${c.k === col.k ? 'on' : ''} ${c.neg && c.neg(r) ? 'neg' : ''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  ${rows.length > TOP ? `<div class="row"><button class="ghost" data-a="rkall">${U.rkAll ? `Show the top ${TOP} only` : `Show all ${rows.length} companies`}</button></div>` : ''}
   <p class="mute small">${only ? `Fleet figures count ${esc(R.segName(only))} only; revenue, NAV and total assets cover the whole company.` : 'The dot shows the segment in which a company has most of its fleet.'} The figures are updated monthly. NAV is the market value of ships and newbuilding contracts plus cash less debt.</p>`;
   const gone = g.rv.gone;
   if (gone.length) h += `<details class="panel gone"><summary>Companies that have left the market (${gone.length})</summary>${gone.map(x => `<div class="li"><span><b>${esc(x.n)}</b> ${x.by ? `taken over by ${esc(x.by)}` : 'insolvent'}${x.s ? ', ' + plural(x.s, 'ship') : ''}</span><span class="mute">${F.date(x.d)}</span></div>`).join('')}</details>`;
   return h;
 };
 // the figures change monthly, so the table is not redrawn under the player's cursor on every frame
-U.keep = { rank: () => { const g = G(); return JSON.stringify([U.rk, g.startDay, g.mk.cur.m, g.ships.length, g.nbs.length, g.rv ? g.rv.cos.length : 0]); } };
+U.keep = { rank: () => { const g = G(); return JSON.stringify([U.rk, U.rkAll, g.startDay, g.mk.cur.m, g.ships.length, g.nbs.length, g.rv ? g.rv.cos.length : 0]); } };
+const TOP = 20; // the rest of the table on request; your own company always shows
+A.rkall = () => { U.rkAll = !U.rkAll; U.render(true); };
 A.rkseg = d => { U.rk.seg = d.k; if (!cols(d.k).some(c => c.k === U.rk.k)) { U.rk.k = 'n'; U.rk.dir = -1; } U.render(true); };
 const rankBy = (k, flip) => { const c = COLS.find(x => x.k === k), first = c.asc ? 1 : -1; U.rk.dir = flip && U.rk.k === k ? -U.rk.dir : first; U.rk.k = k; U.render(true); };
 A.rksort = d => { rankBy(d.k, true); const b = document.querySelector(`.rank [data-a=rksort][data-k="${d.k}"]`); if (b) b.focus(); };
@@ -92,7 +95,7 @@ A.co = d => {
     SG.CH.line($('#conav'), [{ name: 'NAV', color: 'var(--acc)', area: true, pts: hist.map(r => [(r[0] - SG.Y0) * 12, r[2] / f]) }], { h: 170, zero: true, labels: false, yMin: Math.min(0, ...v) / f, yFmt: x => (x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(dec) + (bn ? 'bn' : 'm') });
   }
 };
-A.cogo = d => { U.close(); U.go(d.t, d.ct ? { chTab: d.ct } : {}); };
+A.cogo = d => { U.close(); if (d.t === 'snp') U.sub.snp = 'offers'; U.go(d.t, d.ct ? { chTab: d.ct } : {}); };
 
 // ---------- competition shown in the other tabs ----------
 // "2 competitors quoting" under an offer

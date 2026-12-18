@@ -305,7 +305,7 @@ SG.SHIPINFO = {
 };
 
 // ---------- helpers ----------
-U.st = U.st || { seg: 'all', id: null, view: 'cards', k: 'dwt', dir: -1 };
+U.st = U.st || { seg: null, id: null, view: 'cards', k: 'dwt', dir: -1 };
 const cap = c => `${F.n(c.cap)} ${c.unit === 't' ? 't' : c.unit}`;
 const t0 = v => F.n(Math.round(v));
 const m1 = v => v.toFixed(1);
@@ -407,8 +407,11 @@ const detail = (g, c) => {
     <p class="row wrap"><span class="tag" style="--c:${s.color}">${esc(s.name)}</span><span class="mute small">${esc(i.aka)}</span></p>
     <h1>${esc(c.name)} <span class="mute">· ${esc(c.size)}</span></h1><p>${esc(i.what)}</p>
     <div class="row wrap"><button data-a="stmk" data-k="${c.id}">Her market</button>${av ? `<button class="ghost" disabled title="${esc(av)}">Order a newbuilding</button>` : `<button class="ghost" data-a="stnb" data-k="${c.id}">Order a newbuilding</button>`}<button class="ghost" data-a="tab" data-t="snp">Buy second-hand</button></div>
-    ${av ? `<p class="mute small">${esc(av)}${c.nbFrom ? '' : '; second-hand ships are still for sale'}.</p>` : ''}</div></div>
-  <div class="kpis five">
+    ${av ? `<p class="mute small">${esc(av)}${c.nbFrom ? '' : '; second-hand ships are still for sale'}.</p>` : ''}</div></div>`;
+  const tabs = [['tech', 'Size and engine'], ['trade', 'Routes and cargoes'], ['market', 'Trading and market'], ['bg', 'Background']], dt = U.subOf('types', tabs);
+  h += U.subNav('types', tabs, dt, 'About this ship type');
+  if (dt === 'tech') h += `
+<div class="kpis five">
     <div><span>Deadweight</span><b>${F.n(c.dwt)} t</b><small>cargo, fuel, water and stores</small></div>
     <div><span>Cargo capacity</span><b>${cap(c)}</b><small>${c.unit === 't' ? 'a full cargo' : c.unit === 'cbm' ? 'cubic metres of tank space' : 'twenty-foot boxes'}</small></div>
     <div><span>Length × beam</span><b>${dims(c)}</b><small>${t0(c.loa)} m is ${(c.loa / 105).toFixed(1)} football pitches</small></div>
@@ -429,14 +432,15 @@ const detail = (g, c) => {
       <p class="small">${esc(i.fuel)}.</p><p class="mute small">Fuel use rises with the cube of speed: 10% faster costs about a third more fuel a day. Fuel figures are the game’s for a ship in good condition; eco designs, energy-saving devices and good crews use less.</p></div>
   </div>`;
   // canals and straits
-  h += `<div class="panel"><h3>Canals and straits</h3><p class="mute small">What fits through the narrow waters on her routes today (${F.date(g.day)}). A ship too long or wide cannot pass; one too deep must load less or go round. Limits after the ${esc(MAP_LIMITS)}.</p>
+  if (dt === 'trade') h += `<div class="panel"><h3>Canals and straits</h3><p class="mute small">What fits through the narrow waters on her routes today (${F.date(g.day)}). A ship too long or wide cannot pass; one too deep must load less or go round. Limits after the ${esc(MAP_LIMITS)}.</p>
     <div class="tablewrap"><table class="stways"><thead><tr><th>Waterway</th><th>Result</th><th>Why</th></tr></thead><tbody>${Object.keys(SG.WAYS).map(key => { const x = fits(g, c, key), u = use(g, c, key); return `<tr><th scope="row">${esc(SG.WAYS[key].name)}</th><td><span class="tag ${x[1]}">${esc(x[0])}</span></td><td>${esc(x[2])}${u ? `<br><span class="mute small">${esc(u)}</span>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
     <p class="small">Canal tolls in the game today, laden: Suez ${F.d(E.canalToll(g, c, 'suez', true))}${fits(g, c, 'panama')[1] !== 'neg' ? `, Panama ${F.d(E.canalToll(g, c, 'panama', true))}` : ''}.</p></div>`;
   // cargo and trades
   const laneRows = lanes.map(l => { const on = (!l[4] || y >= l[4]) && (!l[5] || y <= l[5]), p = E.passage(g, c, l[0], l[1], true, E.defaultAvoid(g)); return `<li class="${on ? '' : 'mute'}"><b>${esc(F.pn(l[0]))} → ${esc(F.pn(l[1]))}</b> · ${esc(l[3])} · ${F.n(Math.round(p.rt.nm))} nm${p.f < 1 ? ` · loads ${Math.round(p.f * 100)}% (${esc(SG.WAYS[p.by].name)})` : ''}${l[4] && y < l[4] ? ` · from ${l[4]}` : ''}${l[5] && y > l[5] ? ` · until ${l[5]}` : ''}</li>`; }).join('');
-  h += `<div class="grid2"><div class="panel"><h3>Cargoes and trades</h3><dl class="facts wide one"><div><dt>Cargoes</dt><dd>${esc(i.cargo)}</dd></div><div><dt>Main trades</dt><dd>${esc(i.trades)}</dd></div><div><dt>Ports</dt><dd>${esc(i.ports)}</dd></div></dl>
-    ${lanes.length ? `<h4>Routes in Bluewater</h4><ul class="stlanes">${laneRows}</ul>` : `<h4>Services in Bluewater</h4><p class="small">Liner companies charter her for services between the hubs ${SG.BOX_HUBS.map(p => esc(F.pn(p))).join(', ')}.</p>`}</div>
-    <div class="panel"><h3>How she trades in Bluewater</h3><dl class="facts wide one">
+  if (dt === 'trade') h += `<div class="panel"><h3>Cargoes and trades</h3><dl class="facts wide one"><div><dt>Cargoes</dt><dd>${esc(i.cargo)}</dd></div><div><dt>Main trades</dt><dd>${esc(i.trades)}</dd></div><div><dt>Ports</dt><dd>${esc(i.ports)}</dd></div></dl>
+    ${lanes.length ? `<h4>Routes in Bluewater</h4><ul class="stlanes">${laneRows}</ul>` : `<h4>Services in Bluewater</h4><p class="small">Liner companies charter her for services between the hubs ${SG.BOX_HUBS.map(p => esc(F.pn(p))).join(', ')}.</p>`}</div>`;
+  if (dt === 'market') h += `
+<div class="panel"><h3>How she trades in Bluewater</h3><dl class="facts wide one">
       <div><dt>Contracts</dt><dd>${esc(BASIS[c.basis])}</dd></div>
       <div><dt>Period charters</dt><dd>${['dry', 'crude', 'product', 'lpg'].includes(c.seg) ? 'Fixed or index-linked hire, with floors, ceilings or profit shares' : 'Fixed hire only'}${c.seg === 'lng' || c.seg === 'box' ? '; long charters index the running costs' : ''}; time charter or bareboat</dd></div>
       <div><dt>Market swings</dt><dd>${volWord(sw.v)}: from 2000 to 2025 the one-year charter rate${c.seg === 'lng' ? ' for LNG carriers' : ''} changed by ${Math.round(sw.v * 100)}% a year on average, between ${F.d(sw.lo * 1000)} and ${F.d(sw.hi * 1000)} a day</dd></div>
@@ -445,9 +449,9 @@ const detail = (g, c) => {
       <div><dt>Economic life</dt><dd>About ${c.life} years, then scrap</dd></div>
       <div><dt>Dry dock at 10 years</dt><dd>About ${F.m(dock * 1e6)} every five years, plus an intermediate survey</dd></div>
       <div><dt>Ships in the game</dt><dd>Yours ${mine} · competitors ${F.n(riv)} · ${world < 1 ? 'none built yet in the world' : `world about ${F.n(Math.round(world))}`}</dd></div></dl>
-      <p>${esc(i.play)}</p></div></div>`;
+      <p>${esc(i.play)}</p></div>`;
   // market
-  h += `<div class="panel"><h3>Her market today</h3><div class="kpis five">
+  if (dt === 'market') h += `<div class="panel"><h3>Her market today</h3><div class="kpis five">
     <div><span>${c.basis === 'tc' ? '1-yr time charter' : 'Spot earnings'}</span><b>${F.d(q.spot * 1000)}</b><small>a day${c.basis === 'tc' ? '' : ' after voyage costs'}</small></div>
     <div><span>1-yr time charter</span><b>${F.d(q.tc1 * 1000)}</b><small>long-run about ${F.d(q.lr * 1000)}</small></div>
     <div><span>Running cost</span><b>${F.d(opex)}</b><small>a day: crew, repairs, insurance</small></div>
@@ -455,7 +459,7 @@ const detail = (g, c) => {
     <div><span>Second-hand</span><b>${F.m(v5 * 1e6)}</b><small>5 years old; 10 yrs ${F.m(v10 * 1e6)}, 15 yrs ${F.m(v15 * 1e6)}, scrap ${F.m(scrap * 1e6)}</small></div></div>
     <p class="small">A one-year charter ${q.tc1 * 1000 > opex ? `earns ${F.d(q.tc1 * 1000 - opex)} a day above running costs, before interest and repayments` : `does not cover the running costs: she loses ${F.d(opex - q.tc1 * 1000)} a day before interest`}.</p>
     <div class="grid2 plain"><div><h4>Earnings since 2000, $ a day</h4><div id="stc1" class="chartbox"></div></div><div><h4>Newbuild and scrap value, $m</h4><div id="stc2" class="chartbox"></div></div></div></div>`;
-  h += `<div class="panel"><h3>Background</h3><p>${esc(i.hist)}</p></div>`;
+  if (dt === 'bg') h += `<div class="panel"><h3>Background</h3><p>${esc(i.hist)}</p></div>`;
   return h;
 };
 
@@ -464,6 +468,8 @@ U.views.types = () => {
   const g = G(), st = U.st, c = st.id && SG.CLASS[st.id];
   let h = `<section class="head"><h1>Ship types</h1><p class="mute">Every ship type you can own: what she carries, how she is built and driven, where she fits and what she earns today. Size and equipment are typical real-world values; speed, fuel, prices and earnings are the game’s.</p></section>`;
   if (c) return h + detail(g, c);
+  // opens on the segment of your first ship, so the page is one segment long; All shows every type
+  if (!st.seg) { const s0 = g.ships.find(s => SG.CLASS[s.cls]); st.seg = s0 ? SG.CLASS[s0.cls].seg : Object.keys(SG.SEGMENTS)[0]; }
   h += `<div class="row wrap between stbar"><nav class="sub scroll" aria-label="Segments"><button data-a="stseg" data-k="all" aria-pressed="${st.seg === 'all'}">All</button>${Object.entries(SG.SEGMENTS).map(([k, v]) => `<button data-a="stseg" data-k="${k}" aria-pressed="${st.seg === k}">${segDot(k)}${esc(v.short)}</button>`).join('')}</nav>
     <nav class="sub" aria-label="View"><button data-a="stview" data-k="cards" aria-pressed="${st.view === 'cards'}">Cards</button><button data-a="stview" data-k="table" aria-pressed="${st.view === 'table'}">Compare</button></nav></div>`;
   return h + (st.view === 'table' ? tableView(g) : listView(g));
@@ -489,7 +495,7 @@ A.stsort = d => { if (U.st.k === d.k) U.st.dir = -U.st.dir; else { U.st.k = d.k;
 A.stsel = d => { U.st.id = d.k; if (U.modal) U.close(); if (U.tab !== 'types') U.go('types'); else { U.render(true); top(); } };
 A.stback = () => { U.st.id = null; U.render(true); top(); };
 A.stmk = d => { U.mkCls = d.k; U.mkTab = 'freight'; U.go('markets'); };
-A.stnb = d => { U.nb.cls = d.k; U.go('nb'); };
+A.stnb = d => { U.nb.cls = d.k; U.sub.nb = 'order'; U.go('nb'); };
 // a link that opens a ship type from anywhere
 U.typeLink = (id, label) => `<button class="link" data-a="stsel" data-k="${id}">${esc(label || 'About the ' + SG.CLASS[id].name)}</button>`;
 })();

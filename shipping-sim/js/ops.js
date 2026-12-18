@@ -413,7 +413,7 @@ E.snpDeliver = (G, d) => {
   if (E.age(G, s) >= 15) s.lastDock = G.day - YR * (r(G) * 2);
   G.ships.push(s);
   E.alert(G, `${s.name} delivered`, `Second-hand ${SG.CLASS[o.cls].name} taken over at ${SG.PORTS[o.port].name}, renamed and reflagged to ${SG.FLAG[G.co.flag].name}. Condition ${Math.round(o.cond)}%.`, s.id, true);
-  if (G.co.cash < 0) E.alert(G, 'Cash overdrawn after delivery', 'Arrange financing (Finance tab) against the new ship.', null, true);
+  if (G.co.cash < 0) E.alert(G, 'Cash overdrawn after delivery', 'Arrange financing (Finance tab, Debt and financing) against the new ship.', null, true);
   E.open(G, s);
 };
 E.saleTerms = (G, s) => {
@@ -634,7 +634,7 @@ E.financeDay = G => {
     if (G.day >= l.end) {
       if (l.bal > 0) {
         if (G.co.cash >= l.bal) { E.cash(G, 'debt', -l.bal); E.news(G, `${l.lender}: ${l.kind === 'bond' ? 'bond redeemed' : 'balloon repaid'}`, `$${(l.bal / MIL).toFixed(1)}m repaid at maturity.`, 'co'); l.bal = 0; }
-        else if (!l.warned) { l.warned = true; l.end = G.day + 60; E.alert(G, `${l.lender}: maturity`, `$${(l.bal / MIL).toFixed(1)}m falls due and cash is short. Refinance (Finance tab) or sell assets within 60 days.`, null, true); continue; }
+        else if (!l.warned) { l.warned = true; l.end = G.day + 60; E.alert(G, `${l.lender}: maturity`, `$${(l.bal / MIL).toFixed(1)}m falls due and cash is short. Refinance (Finance tab, Debt and financing) or sell assets within 60 days.`, null, true); continue; }
         else { G.over = { reason: `Payment default: the ${l.kind} from ${l.lender} could not be repaid at maturity.` }; return; }
       }
       G.loans = G.loans.filter(x => x !== l);

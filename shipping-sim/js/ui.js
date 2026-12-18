@@ -120,10 +120,17 @@ U.render = (force) => {
   const y = window.scrollY;
   main.innerHTML = v();
   if (U.after[U.tab]) U.after[U.tab]();
+  if (SG.FH) SG.FH.after(); // keep an open KPI figure on its redrawn light
+  // on narrow screens the sub-tab bars scroll sideways: keep the chosen one in view
+  for (const n of main.querySelectorAll('nav.sub')) { const b = n.querySelector('[aria-pressed=true]'); if (!b || n.scrollWidth <= n.clientWidth) continue; const r = b.getBoundingClientRect(), o = n.getBoundingClientRect(); if (r.left < o.left || r.right > o.right) n.scrollLeft += r.left - o.left - 16; }
   if (!force) window.scrollTo(0, y);
 };
 U.after = {};
-U.go = (tab, opts = {}) => { U.tab = tab; Object.assign(U, opts); U.render(true); window.scrollTo(0, 0); };
+// ---------- sub-tabs: each main tab shows one group of panels at a time ----------
+U.sub = {};
+U.subOf = (tab, items, def) => { const k = U.sub[tab]; return items.some(i => i[0] === k) ? k : def && items.some(i => i[0] === def) ? def : items[0][0]; };
+U.subNav = (tab, items, cur, label, lvl2) => `<nav class="sub scroll subtabs${lvl2 ? ' sub2' : ''}" aria-label="${esc(label)}">${items.map(([k, l, n]) => `<button data-a="subtab" data-t="${tab}" data-k="${k}" aria-pressed="${cur === k}">${l}${n ? ` <small>${n}</small>` : ''}</button>`).join('')}</nav>`;
+U.go = (tab, opts = {}) => { if (SG.FH) SG.FH.hide(); U.tab = tab; Object.assign(U, opts); U.render(true); window.scrollTo(0, 0); };
 
 // ---------- shared bits ----------
 const status = s => {
@@ -218,8 +225,17 @@ U.views.fleet = () => {
   const own = act.filter(s => s.own !== 'tcin');
   const avgAge = own.length ? own.reduce((a, s) => a + E.age(G, s), 0) / own.length : 0;
   let h = `<section class="head"><h1>Fleet</h1><p class="mute">${own.length} owned, ${act.length - own.length} chartered in, ${G.nbs.length} on order · average age ${avgAge.toFixed(1)} years · market value ${F.m(E.fleetValue(G))}</p></section>`;
-  if (!act.length && !G.nbs.length) h += `<div class="empty">${SP.side('KMAX', G.livery)}<p>No ships yet. Buy a second-hand ship in <button class="link" data-a="go" data-t="snp">Sale &amp; purchase</button>, charter one in under <button class="link" data-a="go" data-t="charter" data-ct="cin">Chartering</button>, or order a <button class="link" data-a="go" data-t="nb">newbuilding</button>.</p></div>`;
-  h += `<div class="cards">${act.map(s => {
+  if (!act.length && !G.nbs.length) h += `<div class="empty">${SP.side('KMAX', G.livery)}<p>No ships yet. Buy a second-hand ship in <button class="link" data-a="go" data-t="snp" data-s="offers">Sale &amp; purchase</button>, charter one in under <button class="link" data-a="go" data-t="charter" data-ct="cin">Chartering</button>, or order a <button class="link" data-a="go" data-t="nb" data-s="order">newbuilding</button>.</p></div>`;
+  // owned, chartered-in and ordered ships each on their own sub-tab
+  const tcin = act.filter(s => s.own === 'tcin');
+  const groups = [['owned', 'Owned', own.length], ['tcin', 'Chartered in', tcin.length], ['nb', 'On order', G.nbs.length]];
+  const cur = U.subOf('fleet', groups, (groups.find(x => x[2]) || groups[0])[0]);
+  const show = cur === 'owned' ? own : cur === 'tcin' ? tcin : [], nbs = cur === 'nb' ? G.nbs : [];
+  if (act.length || G.nbs.length) {
+    h += U.subNav('fleet', groups, cur, 'Fleet');
+    if (!show.length && !nbs.length) h += `<p class="mute">${{ owned: 'You own no ships yet. Buy one in <button class="link" data-a="go" data-t="snp" data-s="offers">Sale &amp; purchase</button> or order one in <button class="link" data-a="go" data-t="nb" data-s="order">Newbuilding</button>.', tcin: 'No ships chartered in. Charter one in under <button class="link" data-a="go" data-t="charter" data-ct="cin">Chartering</button>.', nb: 'Nothing on order. Order a ship in <button class="link" data-a="go" data-t="nb" data-s="order">Newbuilding</button>.' }[cur]}</p>`;
+  }
+  h += `<div class="cards">${show.map(s => {
     const c = SG.CLASS[s.cls], due = E.nextDock(G, s);
     return `<article class="card ship" data-seg="${c.seg}"><div class="pic">${SP.side(s.cls, G.livery, s.st === 'laden' || s.st === 'disch' || s.st === 'load')}</div>
       <div class="ch"><b>${esc(s.name)}</b><span class="tag" style="--c:${SG.SEGMENTS[c.seg].color}">${esc(c.name)}</span></div>
@@ -228,7 +244,7 @@ U.views.fleet = () => {
       <dl class="facts">${s.own !== 'tcin' ? `<div><dt>Condition</dt><dd>${condBar(s.cond)}</dd></div><div><dt>Value</dt><dd>${F.m(E.value(G, s))}</dd></div><div><dt>Special survey</dt><dd class="${due - G.day < 90 ? 'neg' : ''}">${F.date(due)}</dd></div><div><dt>CII</dt><dd>${s.cii.rating}</dd></div>` : `<div><dt>Hire</dt><dd>${F.d(s.hire.rate)}/day</dd></div><div><dt>Redelivery</dt><dd>${F.date(s.hire.end)}</dd></div>`}</dl>
       ${s.classSusp ? '<p class="warnline">Class suspended: dry-dock now</p>' : ''}
       <div class="row"><button data-a="ship" data-id="${s.id}">Manage</button>${c.basis !== 'tc' ? `<button class="ghost" data-a="employ" data-id="${s.id}">Cargoes</button>` : `<button class="ghost" data-a="employtc" data-id="${s.id}">Charters</button>`}<button class="ghost" data-a="locate" data-id="${s.id}">Map</button></div></article>`;
-  }).join('')}${G.nbs.map(n => `<article class="card ship nb"><div class="pic">${SP.side(n.cls, G.livery, false)}</div><div class="ch"><b>${esc(n.name || 'Newbuilding')}</b><span class="tag">On order</span></div>
+  }).join('')}${nbs.map(n => `<article class="card ship nb"><div class="pic">${SP.side(n.cls, G.livery, false)}</div><div class="ch"><b>${esc(n.name || 'Newbuilding')}</b><span class="tag">On order</span></div>
       <p class="mute small">${esc(F.cls(n.cls))} · ${esc(SG.YARDS[n.yard].name)} yard · ${F.m(n.price)}</p><p>Delivery ${F.date(n.deliv)}</p><p class="mute small">Paid ${F.m(n.paid)} of ${F.m(n.price)}${n.df ? ' · LNG dual-fuel' : ''}${n.scrubber ? ' · scrubber' : ''}</p></article>`).join('')}</div>`;
   return h;
 };
@@ -499,7 +515,8 @@ const refreshNeg = () => { const keep = U.neg, est = $('#est'); if (est && keep 
 
 // ---------- events ----------
 const A = U.A = {
-  tab: d => U.go(d.t), go: d => U.go(d.t, d.ct ? { chTab: d.ct } : {}),
+  tab: d => U.go(d.t), go: d => { if (d.s) U.sub[d.t] = d.s; U.go(d.t, d.ct ? { chTab: d.ct } : {}); },
+  subtab: d => { U.sub[d.t] = d.k; if (SG.FH) SG.FH.hide(); U.render(true); },
   spd: d => { const s = +d.s; if (s && U.modal) return; U.setSpeed(U.speed === s && s ? 0 : s); },
   zoom: d => { if (!U.map) return; if (+d.f === 0) U.map.fit(); else U.map.zoom(+d.f); },
   unsel: () => { U.selShip = null; if (U.map) U.map.sel = null; U.shipCard(); },

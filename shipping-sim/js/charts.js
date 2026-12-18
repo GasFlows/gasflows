@@ -6,6 +6,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const nice = (lo, hi, n = 4) => { const span = hi - lo || 1; const step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0))); const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(s => s >= step0) || mag * 10; const a = Math.floor(lo / step) * step, out = []; for (let v = a; v <= hi + step * 0.001; v += step) out.push(+v.toFixed(10)); return out; };
 CH.ro = new ResizeObserver(es => { for (const e of es) if (e.target._draw) e.target._draw(); });
 CH.line = (el, series, o = {}) => {
+  if (!el) return; // the chart's sub-tab is not on screen
   el._draw = () => draw(el, series, o);
   if (!el._obs) { CH.ro.observe(el); el._obs = true; }
   draw(el, series, o);
