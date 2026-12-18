@@ -118,11 +118,8 @@ E.etsShare = (G, a, b) => { const y = E.year(G); if (y < 2024) return 0; const p
 E.value = (G, s) => {
   if (s.own === 'tcin') return 0;
   let v = M.value(G, s.cls, E.age(G, s), s.cond, { eco: s.eco, scrubber: s.scrubber }) * MIL;
-  if (s.emp && (s.emp.type === 'tc' || s.emp.type === 'bb') && s.emp.end > G.day) {
-    const T = (s.emp.end - G.day) / YR, mkt = M.tc(G, s.cls, Math.max(0.25, T)) * K;
-    const net = s.emp.type === 'bb' ? s.emp.rate - (mkt - E.opexDay(G, Object.assign({}, s, { emp: null }))) : s.emp.rate - mkt;
-    v += net * 355 * T * 0.85;
-  }
+  // a period charter adds or subtracts what its hire is worth against today's market for the rest of the period
+  if (s.emp && (s.emp.type === 'tc' || s.emp.type === 'bb') && s.emp.end > G.day) v += SG.CP.mtm(G, s);
   return Math.max(E.cls(s).ldt * G.mk.cur.scrap * 0.9, v);
 };
 E.fleetValue = G => G.ships.reduce((a, s) => a + E.value(G, s), 0);
@@ -408,8 +405,8 @@ E.portCall = (G, s, port) => {
 E.delay = (G, s, days, why) => {
   if (s.voy) { const L = s.voy.legs[s.voy.i]; if (L) L.days += days; }
   s.offUntil = Math.max(s.offUntil || 0, G.day) + days;
-  // time-charter off-hire
-  if (s.emp && s.emp.type === 'tc' && why !== 'weather') { const ded = s.emp.rate * days; E.book(G, 'hire', -ded); s.pnl.rev -= ded; E.lohClaim(G, s, days, s.emp.rate); }
+  // time-charter off-hire (none under a hell-and-high-water clause: hire runs whatever happens)
+  if (s.emp && s.emp.type === 'tc' && why !== 'weather' && !(s.emp.t && s.emp.t.hhw)) { const ded = s.emp.rate * days; E.book(G, 'hire', -ded); s.pnl.rev -= ded; E.lohClaim(G, s, days, s.emp.rate); }
   else if (s.emp && s.emp.type === 'pool') { s.emp.acc = (s.emp.acc || 0) - G.mk.cur[s.cls].spot * K * days; }
 };
 E.lohClaim = (G, s, days, rate) => {
@@ -479,6 +476,12 @@ const DEC = {
   unpaid: (G, s, p) => ({ t: `${s.name}: hire not received`, x: `${p.ch} has missed a hire payment (Ch.3 3.12.5). The charter party allows suspension of service or withdrawal of the vessel.`, o: [
     ['withdraw', 'Serve notice and withdraw the vessel', `Ship returns to you; market TC is $${Math.round(p.mkt).toLocaleString()}/day`],
     ['wait', 'Give them time to pay', 'Keep the charter; payment may still fail'] ] }),
+  reneg: (G, s, p) => ({ t: `${s.name}: ${p.ch} asks for a hire cut`, x: `The charter pays $${Math.round(p.rate).toLocaleString('en-US')}/day; today's market for the remaining ${p.months} months is about $${Math.round(p.mkt).toLocaleString('en-US')}/day. ${p.ch} says the charter is no longer viable and asks for $${Math.round(p.cut).toLocaleString('en-US')}/day.${p.hhw ? ' Your hell-and-high-water clause makes the hire payable whatever happens: only insolvency stops it.' : ' If you refuse it may redeliver the ship early and leave you to claim damages in arbitration.'}`, o: [
+    ['cut', `Agree to $${Math.round(p.cut).toLocaleString('en-US')}/day`, 'Keeps the ship employed and the charterer on side'],
+    ['refuse', 'Insist on the charter party', p.hhw ? 'They are bound to pay; a small risk they cannot' : 'They may keep paying, or walk away'] ] }),
+  cinOpt: (G, s, p) => ({ t: `${s.name}: declare your option?`, x: `Your charter from ${p.owner} ends on ${SG.fmtDate(p.end)}. You hold an option to keep her ${p.yrs >= 1 ? p.yrs + ' year(s)' : Math.round(p.yrs * 12) + ' months'} more at $${Math.round(p.rate).toLocaleString('en-US')}/day; hire for that period is about $${Math.round(p.mkt).toLocaleString('en-US')}/day in today's market.`, o: [
+    ['declare', `Declare the option at $${Math.round(p.rate).toLocaleString('en-US')}/day`, 'She stays in your fleet'],
+    ['lapse', 'Let it lapse', 'She goes back to her owners at the end of the charter'] ] }),
   covenant: (G, s, p) => ({ t: `Loan covenant breach: ${p.lender}`, x: `Collateral value is ${Math.round(p.ratio * 100)}% of the outstanding loan; the minimum value clause requires ${Math.round(p.req * 100)}%. Cure within 30 days.`, o: [
     ['prepay', `Prepay $${(p.cure / MIL).toFixed(1)}m to restore the ratio`, 'Uses cash'],
     ['waiver', 'Request a waiver', 'Fee 0.5% and margin +0.5%; the bank may refuse'],
@@ -535,6 +538,8 @@ E.resolve = (G, id, opt, auto) => {
     case 'speedClaim': if (opt === 'clean') { E.book(G, 'opex', -60 * K * idx); s.cond = Math.min(100, s.cond + 3); } else E.book(G, 'hire', -p.amt); break;
     case 'offspec': if (opt === 'debunker') { E.book(G, 'bunkers', -120 * K * idx); E.delay(G, s, 2, 'weather'); } else if (r(G) < 0.3) E.decide(G, s, 'breakdown', { cost: E.cls(s).dd * 500 * K * idx, days: 8 }); break;
     case 'unpaid': if (E.unpaidResolve) E.unpaidResolve(G, s, p, opt); break;
+    case 'reneg': E.renegResolve(G, s, p, opt); break;
+    case 'cinOpt': E.cinOptResolve(G, s, p, opt); break;
     case 'covenant': if (E.covenantResolve) E.covenantResolve(G, p, opt); break;
     case 'yardDelay': if (E.yardResolve) E.yardResolve(G, p, opt); break;
     case 'scen': {
@@ -563,13 +568,15 @@ E.contractsDay = G => {
   for (const s of G.ships) {
     const e = s.emp;
     if (e && (e.type === 'tc' || e.type === 'bb')) {
+      SG.CP.day(G, s, e); if (s.emp !== e) continue; // option declared or lapsing, requests to cut hire
       if (day >= e.nextPay && day < e.end) {
+        e.rate = SG.CP.hireNow(G, s.cls, e); // fixed, index-linked, floor/ceiling or profit share; running costs indexed yearly
         const days = Math.min(15, e.end - day), gross = e.rate * days, comm = gross * (e.comm || 0);
         if (e.def) continue;
         E.book(G, 'hire', gross); E.book(G, 'comm', -comm); s.pnl.rev += gross - comm; e.nextPay = day + 15;
         // counterparty risk (Ch.3 collection of hire)
         const ch = SG.Rivals.client(G, e.ch);
-        const stress = (G.mk.cur[s.cls].spot < 0.6 * G.mk.cur[s.cls].lr ? 3.5 : 1) * M.fx(G).def * SG.Rivals.credit(G, e.ch);
+        const stress = (G.mk.cur[s.cls].spot < 0.6 * G.mk.cur[s.cls].lr ? 1.6 : 1) * M.fx(G).def * SG.Rivals.credit(G, e.ch) * SG.CP.strain(G, s, e);
         if (ch && r(G) < SG.RATING_PD[ch.rating] * stress * 15 / 365) { e.def = true; E.book(G, 'hire', -gross * 0.5); E.decide(G, s, 'unpaid', { ch: e.ch, mkt: M.tc(G, s.cls, 1) * K }); }
       }
       if (day >= e.end && (!s.voy || s.voy.kind === 'trade')) E.redeliver(G, s);
@@ -577,7 +584,8 @@ E.contractsDay = G => {
     if (e && e.type === 'pool' && SG.ymd(day).day === 1 && e.acc) { const v = e.acc; e.acc = 0; E.book(G, 'pool', v); s.pnl.rev += v; }
     if (e && e.type === 'pool' && e.end && day >= e.end && (!s.voy || s.voy.kind === 'trade')) { if (e.acc) { E.book(G, 'pool', e.acc); s.pnl.rev += e.acc; } E.redeliver(G, s); }
     if (s.own === 'tcin') {
-      if (day >= s.hire.nextPay && day < s.hire.end + 30) { const v = s.hire.rate * 15; E.book(G, 'tcin', -v); s.pnl.cost += v; s.hire.nextPay = day + 15; }
+      SG.CP.inDay(G, s);
+      if (day >= s.hire.nextPay && day < s.hire.end + 30) { s.hire.rate = SG.CP.hireNow(G, s.cls, s.hire); const v = s.hire.rate * 15; E.book(G, 'tcin', -v); s.pnl.cost += v; s.hire.nextPay = day + 15; }
       if (day >= s.hire.end && s.st === 'idle') E.redeliverIn(G, s);
     }
   }

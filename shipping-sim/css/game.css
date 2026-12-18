@@ -226,3 +226,13 @@ table.num td.txt{text-align:left}.rtt th:nth-child(2),.rtt th:nth-child(3),table
 .stscale{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:8px 24px}.strow{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:10px}.stpic{background:linear-gradient(var(--sky1),var(--sky2));border-radius:6px;overflow:hidden}
 .sttab td,.sttab th[scope=row]{white-space:nowrap}.sttab th[scope=row]{color:var(--ink)}.sttab th[scope=row] .dot{margin-right:6px}.sttab thead th{white-space:nowrap}.sttab thead .link{color:inherit;font-weight:600;text-decoration:none;margin:0;font-size:inherit}
 @media(max-width:700px){.sthead{grid-template-columns:1fr}.stscale{grid-template-columns:1fr}.strow{grid-template-columns:96px 1fr}.stways td:nth-child(2){white-space:normal}}
+/* charter terms */
+.cpterms{list-style:none;margin:.3em 0 0;padding:0;display:grid;gap:5px}.cpterms li{font-size:14px;line-height:1.35}
+.cpterms li.pos b{color:var(--good)}.cpterms li.neg b{color:var(--mute);font-weight:500}
+.cpbasis{display:flex;flex-wrap:wrap;gap:4px 16px}.cpcl{display:grid;gap:4px}
+label.chk.off{color:var(--mute)}
+.cppay{width:100%;max-width:400px;height:auto;display:block;margin-top:8px;font-family:var(--f2)}
+.cpkey .sw{display:inline-block;width:16px;height:0;vertical-align:middle;margin:0 3px 0 10px;border-top:2.2px solid var(--acc)}.cpkey .sw:first-child{margin-left:0}
+.cpkey .sw.dash{border-top:1.5px dashed var(--mute)}.cpkey .sw.dot{border-top:1.5px dotted var(--mute)}.cpkey .sw.band{height:9px;border:0;background:var(--band);outline:1px solid var(--line)}
+.cpmood .li{align-items:flex-start}.cpmood .li>span:first-child{flex:none}.cpmood .li>span:last-child{max-width:70ch;text-align:right}
+@media (max-width:700px){.cpmood .li{flex-direction:column;gap:2px}.cpmood .li>span:last-child{text-align:left}}

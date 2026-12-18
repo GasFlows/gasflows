@@ -80,21 +80,13 @@ E.mkOrder = (G, cls, opts = {}) => {
   if (c.basis === 'ws') { o.flat = E.flatRate(G, mv.L); }
   return o;
 };
-E.mkTcEnq = (G, cls) => {
-  const c = SG.CLASS[cls], ch = E.chartererFor(G, c, true);
-  const periods = c.seg === 'lng' ? [0.5, 1, 2, 3, 5, 7, 10] : c.seg === 'box' ? [0.25, 0.5, 1, 2, 3, 5] : [0.25, 0.5, 1, 2, 3, 5];
-  const yrs = SG.pick(G, periods);
-  const mkt = M.tc(G, cls, yrs) * K;
-  return { id: E.uid(G), cls, ch: ch.name, rating: ch.rating, kind: ch.kind, yrs, mkt, ask: mkt * (0.9 + 0.05 * r(G)), lim: mkt * clamp(1.03 + 0.04 * rn(G), 0.95, 1.14),
-    exp: G.day + Math.round(5 + 10 * r(G)), deliv: G.day + Math.round(5 + 25 * r(G)), rounds: 0, counter: null, comm: COMM.tc };
-};
 E.mkCin = (G, cls) => {
   const c = SG.CLASS[cls]; const yrs = SG.pick(G, c.seg === 'lng' ? [0.5, 1, 2, 3] : [0.25, 0.5, 1, 2, 3]);
   const mkt = M.tc(G, cls, yrs) * K; const age = Math.round(2 + 15 * r(G));
   const lanes = E.lanes(G, cls); const port = lanes.length ? SG.pick(G, lanes)[1] : SG.pick(G, SG.BOX_HUBS);
-  return { id: E.uid(G), cls, yrs, mkt, ask: mkt * (1.03 + 0.05 * r(G)), lim: mkt * clamp(0.98 + 0.03 * rn(G), 0.92, 1.05), age, eco: SG.yearOf(G.day) - age >= 2013, port,
+  return SG.CP.inTerms(G, { id: E.uid(G), cls, yrs, mkt, ask: mkt * (1.03 + 0.05 * r(G)), lim: mkt * clamp(0.98 + 0.03 * rn(G), 0.92, 1.05), age, eco: SG.yearOf(G.day) - age >= 2013, port,
     owner: SG.pick(G, ['Hellenic Star Maritime', 'Nordfjord Shipowning', 'Kobe Kisen', 'Lion City Tankers', 'Aegis Bulk', 'Han River Shipping', 'Tagus Ship Investors', 'Baltic Hansa Reederei']),
-    exp: G.day + Math.round(6 + 12 * r(G)), rounds: 0, counter: null };
+    exp: G.day + Math.round(6 + 12 * r(G)), rounds: 0, counter: null });
 };
 E.mkSnp = (G, cls, atAge) => {
   const c = SG.CLASS[cls];
@@ -303,7 +295,7 @@ E.liftSubs = (G, s) => {
     if (!s.voy && s.st === 'idle') E.alert(G, `${s.name} is open again`, 'Subjects failed. Look for another employment.', s.id, true);
     return;
   }
-  if (p.kind === 'tc') return E.startTC(G, s, p.o, p.rate, p.bb);
+  if (p.kind === 'tc') return E.startTC(G, s, p.o, p.rate, p.bb, p.t);
   if (p.kind === 'pool') return E.joinPoolNow(G, s);
   if (s.voy && s.voy.kind !== 'trade') { s.nextFix = p; E.news(G, `${s.name}: subjects lifted`, 'Fixture is firm. She will proceed after the current voyage.', 'co', s.id); return; }
   E.startFixture(G, s, p);
@@ -326,22 +318,6 @@ E.startFixture = (G, s, p) => {
   fix.etsCost = trip ? 0 : fuelEU * G.mk.cur.eua;
   E.startVoyage(G, s, { kind: o.coa ? 'coa' : 'spot', legs, fix });
 };
-E.startTC = (G, s, o, rate, bb) => {
-  G.tcEnq = G.tcEnq.filter(x => x !== o);
-  const start = Math.max(G.day, s.offUntil || G.day);
-  s.emp = { type: bb ? 'bb' : 'tc', ch: o.ch, rate, start, end: Math.round(start + o.yrs * YR), nextPay: start, comm: bb ? 0.0125 : o.comm, yrs: o.yrs };
-  E.news(G, `${s.name} delivered on ${bb ? 'bareboat' : 'time'} charter`, `${o.yrs >= 1 ? o.yrs + ' year' + (o.yrs > 1 ? 's' : '') : Math.round(o.yrs * 12) + ' months'} to ${o.ch} at $${Math.round(rate).toLocaleString('en-US')}/day.`, 'co', s.id);
-  if (s.voy && s.voy.kind === 'trade') s.voy = null;
-  // a ship still on another voyage (e.g. to dry dock) starts trading for the charterer when that voyage ends
-  if (!s.voy) E.tradeLoop(G, s);
-};
-E.fixTC = (G, s, o, rate) => {
-  const ch = SG.Rivals.client(G, o.ch) || { kind: 'trader' };
-  const vr = E.vettingRisk(G, s, ch.kind, E.cls(s).seg) * 0.8;
-  s.pendingFix = { o, rate, subsDay: G.day + 2, vr, kind: 'tc' };
-  E.news(G, `${s.name} fixed on subjects`, `${o.yrs >= 1 ? o.yrs + '-year' : Math.round(o.yrs * 12) + '-month'} time charter to ${o.ch} at $${Math.round(rate).toLocaleString('en-US')}/day, subject to inspection${vr > 0.05 ? ' and vetting' : ''}.`, 'co', s.id);
-  return { ok: true };
-};
 E.canFixTC = (G, s) => {
   if (s.st === 'sold' || s.st === 'scrapping' || s.forSale) return 'Ship is being sold';
   if (s.st === 'layup') return 'Ship is laid up';
@@ -350,12 +326,6 @@ E.canFixTC = (G, s) => {
   if (s.emp && ['tc', 'bb', 'pool'].includes(s.emp.type)) return 'Already on period employment';
   if (s.voy || s.st !== 'idle') return 'Must be open (idle) to deliver';
   return null;
-};
-E.bbRate = (G, s, yrs) => Math.max(1000, (M.tc(G, s.cls, yrs) * K - E.opexDay(G, Object.assign({}, s, { emp: null, st: 'idle' })) - 600) * 0.95);
-E.fixBB = (G, s, yrs, ch) => {
-  const rate = E.bbRate(G, s, yrs);
-  E.startTC(G, s, { ch, yrs, comm: 0.0125 }, rate, true);
-  return rate;
 };
 E.joinPool = (G, s) => { s.pendingFix = { o: { ch: 'pool' }, kind: 'pool', subsDay: G.day + 1, vr: E.vettingRisk(G, s, 'major', E.cls(s).seg) * 0.4 }; };
 E.joinPoolNow = (G, s) => { s.emp = { type: 'pool', start: G.day, end: null, acc: 0, minEnd: G.day + 90 }; E.news(G, `${s.name} joins the ${E.cls(s).name} pool`, 'Earnings are pooled with similar ships and paid monthly (1.25% pool commission plus a $300/day fee).', 'co', s.id); E.tradeLoop(G, s); };
@@ -366,9 +336,10 @@ E.autoFix = (G, s) => {
   if (E.canFixTC(G, s) && E.canFix(G, s, { cls: s.cls })) return false;
   const c = E.cls(s);
   if (c.basis === 'tc') {
-    const enq = G.tcEnq.filter(o => o.cls === s.cls && o.yrs <= (s.autoMaxYrs || 1)).sort((a, b) => b.mkt - a.mkt)[0];
+    // the department takes time charters on the charterer's own terms at about market hire; bareboat is the owner's decision
+    const enq = G.tcEnq.filter(o => o.cls === s.cls && !o.dead && (o.type || 'tc') === 'tc' && o.yrs <= (s.autoMaxYrs || 1)).sort((a, b) => b.mkt - a.mkt)[0];
     if (!enq) return false;
-    E.fixTC(G, s, enq, enq.mkt * 0.99); return true;
+    SG.CP.upgrade(enq); E.fixTC(G, s, enq, SG.CP.solve(G, enq, enq.want, enq.mkt * 0.99)); return true;
   }
   let best = null;
   for (const o of G.orders.filter(o => o.cls === s.cls && !o.dead && !o.coa)) { const e = E.estimate(G, s, o, s.speed); if (e && !e.late && (!best || e.tce > best.e.tce)) best = { o, e }; }
@@ -413,13 +384,14 @@ E.coaRelet = (G, o) => {
 };
 
 // Charter-in (operator model)
-E.charterIn = (G, o, rate) => {
+E.charterIn = (G, o, rate, t) => {
   G.cin = G.cin.filter(x => x !== o);
   const s = E.makeShip(G, { cls: o.cls, built: Math.round(G.day - o.age * YR), eco: o.eco, cond: 80, own: 'tcin', port: o.port, mgmt: 'standard', name: (o.co || !o.owner.startsWith('Private') ? o.owner.split(' ')[0] : 'Ocean') + ' ' + SG.pick(G, SG.SHIP_NAMES) });
   SG.Rivals.hiredToPlayer(G, o, rate, s);
-  s.hire = { rate, start: G.day, end: Math.round(G.day + o.yrs * YR), nextPay: G.day, owner: o.owner };
+  t = t ? JSON.parse(JSON.stringify(t)) : { h: 'fixed', rate };
+  s.hire = { rate: SG.CP.hireAt(t, G.mk.cur[o.cls].spot * K), t, start: G.day, end: Math.round(G.day + o.yrs * YR), nextPay: G.day, owner: o.owner };
   G.ships.push(s);
-  E.news(G, `${s.name} chartered in`, `${o.yrs >= 1 ? o.yrs + ' year(s)' : Math.round(o.yrs * 12) + ' months'} from ${o.owner} at $${Math.round(rate).toLocaleString('en-US')}/day.`, 'co', s.id);
+  E.news(G, `${s.name} chartered in`, `${o.yrs >= 1 ? o.yrs + ' year(s)' : Math.round(o.yrs * 12) + ' months'} from ${o.owner}: ${SG.CP.describe(t)}.`, 'co', s.id);
   E.open(G, s);
   return s;
 };

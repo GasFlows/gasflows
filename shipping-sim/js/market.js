@@ -386,6 +386,20 @@ M.value = (G, id, age, cond = 85, extra = {}) => {
 };
 
 // Forward (FFA) price for the average spot over months [m1, m2] ahead
+// How far the spot index has moved over h months in the 2000-2025 record: the standard deviation of the log change.
+// Charter terms use it to price floors, ceilings, profit shares and extension options. M.volAt is the spread
+// expected h months ahead from today: part of a move is predictable (rates revert), so it is less than the raw record.
+const VOLH = [1, 2, 3, 6, 9, 12, 18, 24, 36, 48, 60, 84, 120], volC = {};
+const volCurve = id => volC[id] || (volC[id] = (() => {
+  const a = MH.cls[id].spot.map(v => v > 0 && isFinite(v) ? Math.log(v) : null); let last = 0.1;
+  return VOLH.map(h => { let s = 0, n = 0; for (let i = 0; i + h < a.length; i++) if (a[i] != null && a[i + h] != null) { const d = a[i + h] - a[i]; s += d * d; n++; } if (n > 10) last = Math.sqrt(s / n); return last; });
+})());
+M.volAt = (id, h) => {
+  const v = volCurve(id); h = clamp(h, 0.25, VOLH[VOLH.length - 1]);
+  let i = 0; while (i < VOLH.length - 2 && VOLH[i + 1] < h) i++;
+  const f = clamp((h - VOLH[i]) / (VOLH[i + 1] - VOLH[i]), 0, 1), sd = h < VOLH[0] ? v[0] * Math.sqrt(h) : v[i] + (v[i + 1] - v[i]) * f;
+  return sd * Math.sqrt(0.5 + 0.5 * Math.exp(-h / 12));
+};
 M.forward = (G, id, mFrom, mTo) => {
   let s = 0, n = 0;
   for (let k = mFrom; k <= mTo; k++) { const v = M.expect(G, id, k + 0.5); s += v * seaExp(G, id, G.mk.cur.m + k, v); n++; }

@@ -438,6 +438,7 @@ const detail = (g, c) => {
     ${lanes.length ? `<h4>Routes in Bluewater</h4><ul class="stlanes">${laneRows}</ul>` : `<h4>Services in Bluewater</h4><p class="small">Liner companies charter her for services between the hubs ${SG.BOX_HUBS.map(p => esc(F.pn(p))).join(', ')}.</p>`}</div>
     <div class="panel"><h3>How she trades in Bluewater</h3><dl class="facts wide one">
       <div><dt>Contracts</dt><dd>${esc(BASIS[c.basis])}</dd></div>
+      <div><dt>Period charters</dt><dd>${['dry', 'crude', 'product', 'lpg'].includes(c.seg) ? 'Fixed or index-linked hire, with floors, ceilings or profit shares' : 'Fixed hire only'}${c.seg === 'lng' || c.seg === 'box' ? '; long charters index the running costs' : ''}; time charter or bareboat</dd></div>
       <div><dt>Market swings</dt><dd>${volWord(sw.v)}: from 2000 to 2025 the one-year charter rate${c.seg === 'lng' ? ' for LNG carriers' : ''} changed by ${Math.round(sw.v * 100)}% a year on average, between ${F.d(sw.lo * 1000)} and ${F.d(sw.hi * 1000)} a day</dd></div>
       ${sn ? `<div><dt>Season</dt><dd>Usually strongest in ${months(sn.hiM)}, weakest in ${months(sn.loM)}</dd></div>` : ''}
       ${c.ffa ? `<div><dt>Hedging</dt><dd>Freight futures (FFA) on route or basket ${esc(c.ffa)}</dd></div>` : ''}
