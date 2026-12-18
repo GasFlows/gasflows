@@ -363,7 +363,9 @@ M.tc = (G, id, years) => {
 M.value = (G, id, age, cond = 85, extra = {}) => {
   const c = SG.CLASS[id], q = G.mk.cur[id], cur = G.mk.cur;
   const scrapV = c.ldt * cur.scrap / 1e6;
-  const rem = c.life - age;
+  // buyers credit most, not all, of the years a life-extension refit added; the refit also winds back running costs
+  const life = c.life + (extra.ext || 0) * 0.7, young = extra.rejuv || 0;
+  const rem = life - age;
   if (rem <= 0.3) return scrapV;
   const r = 0.08 + Math.max(0, cur.libor - 3) * 0.005;
   const tc3 = M.tc(G, id, 3);
@@ -372,11 +374,11 @@ M.value = (G, id, age, cond = 85, extra = {}) => {
   for (; k <= Math.ceil(rem); k++) {
     const frac = Math.min(1, rem - (k - 1));
     const e = lrExp + (q.tc1 - lrExp) * Math.pow(M.P.persist, k - 1);
-    const opex = c.opex * cur.opexIdx / 1000 * (1 + 0.012 * (age + k));
+    const opex = c.opex * cur.opexIdx / 1000 * (1 + 0.012 * (age - young + k));
     dcf += Math.max(e - opex, -0.3 * opex) * 355 * frac / 1000 / Math.pow(1 + r, k);
   }
   dcf += scrapV / Math.pow(1 + r, rem);
-  const repl = q.nb * Math.pow(Math.max(0, 1 - age / c.life), 1.15) + scrapV * age / c.life;
+  const repl = q.nb * Math.pow(Math.max(0, 1 - age / life), 1.15) + scrapV * age / life;
   let v = Math.max(scrapV, 0.55 * dcf + 0.45 * repl);
   v *= clamp(0.86 + 0.14 * cond / 85, 0.8, 1.03);
   if (extra.eco === false && SG.yearOf(cur.d) >= 2013) v *= 0.95;

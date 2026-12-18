@@ -446,7 +446,7 @@ const detail = (g, c) => {
       <div><dt>Market swings</dt><dd>${volWord(sw.v)}: from 2000 to 2025 the one-year charter rate${c.seg === 'lng' ? ' for LNG carriers' : ''} changed by ${Math.round(sw.v * 100)}% a year on average, between ${F.d(sw.lo * 1000)} and ${F.d(sw.hi * 1000)} a day</dd></div>
       ${sn ? `<div><dt>Season</dt><dd>Usually strongest in ${months(sn.hiM)}, weakest in ${months(sn.loM)}</dd></div>` : ''}
       ${c.ffa ? `<div><dt>Hedging</dt><dd>Freight futures (FFA) on route or basket ${esc(c.ffa)}</dd></div>` : ''}
-      <div><dt>Economic life</dt><dd>About ${c.life} years, then scrap</dd></div>
+      <div><dt>Economic life</dt><dd>About ${c.life} years, then scrap, or up to ${c.life + SG.E.LIFEX_MAX} after life-extension refits</dd></div>
       <div><dt>Dry dock at 10 years</dt><dd>About ${F.m(dock * 1e6)} every five years, plus an intermediate survey</dd></div>
       <div><dt>Ships in the game</dt><dd>Yours ${mine} · competitors ${F.n(riv)} · ${world < 1 ? 'none built yet in the world' : `world about ${F.n(Math.round(world))}`}</dd></div></dl>
       <p>${esc(i.play)}</p></div>`;

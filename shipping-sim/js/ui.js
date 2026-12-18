@@ -242,7 +242,7 @@ U.views.fleet = () => {
       <p class="mute small">${esc(c.size)} · built ${SG.yearOf(s.built)} (${esc(SG.YARDS[s.yard] ? SG.YARDS[s.yard].name : s.yard)}) · ${esc(SG.FLAG[s.flag].name)}${s.own === 'tcin' ? ` · chartered in until ${F.date(s.hire.end)} at ${s.hire.t && s.hire.t.h !== 'fixed' ? SG.CP.describe(s.hire.t, true) + ', now ' : ''}${F.d(s.hire.rate)}/day${s.hire.t && s.hire.t.opt && !s.hire.optDone ? `, your option ${yrs(s.hire.t.opt.yrs)} at ${F.d(s.hire.t.opt.rate)}` : ''}` : ''}</p>
       <p>${esc(status(s))}</p><p class="mute small">${esc(empText(s))}</p>
       <dl class="facts">${s.own !== 'tcin' ? `<div><dt>Condition</dt><dd>${condBar(s.cond)}</dd></div><div><dt>Value</dt><dd>${F.m(E.value(G, s))}</dd></div><div><dt>Special survey</dt><dd class="${due - G.day < 90 ? 'neg' : ''}">${F.date(due)}</dd></div><div><dt>CII</dt><dd>${s.cii.rating}</dd></div>` : `<div><dt>Hire</dt><dd>${F.d(s.hire.rate)}/day</dd></div><div><dt>Redelivery</dt><dd>${F.date(s.hire.end)}</dd></div>`}</dl>
-      ${s.classSusp ? '<p class="warnline">Class suspended: dry-dock now</p>' : ''}
+      ${s.classSusp ? '<p class="warnline">Class suspended: dry-dock now</p>' : ''}${s.own !== 'tcin' && E.lifeOf(s) - E.age(G, s) < 2 && s.st !== 'sold' && s.st !== 'scrapping' ? `<p class="warnline small">${E.lifeOf(s) - E.age(G, s) > 0 ? 'Near the end of her useful life' : 'Past her useful life'}: sell, recycle or refit her</p>` : ''}${s.lifex ? `<p class="small">${esc(E.LIFEX[s.lifex].name)} booked for her next dry dock</p>` : ''}
       <div class="row"><button data-a="ship" data-id="${s.id}">Manage</button>${c.basis !== 'tc' ? `<button class="ghost" data-a="employ" data-id="${s.id}">Cargoes</button>` : `<button class="ghost" data-a="employtc" data-id="${s.id}">Charters</button>`}<button class="ghost" data-a="locate" data-id="${s.id}">Map</button></div></article>`;
   }).join('')}${nbs.map(n => `<article class="card ship nb"><div class="pic">${SP.side(n.cls, G.livery, false)}</div><div class="ch"><b>${esc(n.name || 'Newbuilding')}</b><span class="tag">On order</span></div>
       <p class="mute small">${esc(F.cls(n.cls))} · ${esc(SG.YARDS[n.yard].name)} yard · ${F.m(n.price)}</p><p>Delivery ${F.date(n.deliv)}</p><p class="mute small">Paid ${F.m(n.paid)} of ${F.m(n.price)}${n.df ? ' · LNG dual-fuel' : ''}${n.scrubber ? ' · scrubber' : ''}</p></article>`).join('')}</div>`;
@@ -256,14 +256,37 @@ U.shipModal = id => {
   U.open(shipHtml(s), () => { const s2 = E.ship(G, id); if (!s2) return U.close(); const b = $('#shipstat'); if (b) b.innerHTML = shipStat(s2); });
 };
 const shipStat = s => `<p><b>${esc(status(s))}</b></p><p class="mute">${esc(empText(s))}</p>`;
+// life-extension refits, booked with the next dry dock: what each costs and what it buys
+const lifexHtml = (s, dock) => {
+  const age = E.age(G, s), life = E.lifeOf(s), blk = E.lifexBlock(G, s), by = SG.yearOf(s.built);
+  if (life - age > 12 && !s.ext) return '';
+  let h = '<h4>Life extension</h4>';
+  if (blk) return h + `<p class="mute small">${esc(blk)}.</p>`;
+  const P = Object.keys(E.LIFEX).map(k => ({ k, L: E.LIFEX[k], q: E.lifexCost(G, s, k, dock), a: E.lifexAfter(G, s, k) })), none = E.lifexAfter(G, s, null), full = P[P.length - 1].q;
+  h += `<p class="small">She is ${age.toFixed(0)} years old and ${life - age > 0 ? `reaches the end of her useful life in ${by + life}` : `has been past her useful life since ${by + life}`}. Instead of recycling her, you can refit her at her next dry dock and trade her for longer. Costs are at ${esc(E.DOCKS[dock].name)} prices today.</p>`;
+  h += `<div class="row wrap">${[['', 'Dry dock only']].concat(P.map(p => [p.k, `${p.L.name}: ${F.m(p.q.total)}, ${p.L.yrs} more years`])).map(([k, l]) => `<label class="radio"><input type="radio" name="lx-${s.id}" data-c="lifex" data-id="${s.id}" value="${k}" ${(s.lifex || '') === k ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>`;
+  const row = (l, f, f0) => `<tr><td class="txt">${l}</td><td>${f0 || '–'}</td>${P.map(p => `<td>${f(p)}</td>`).join('')}</tr>`;
+  h += `<div class="tablewrap"><table class="num mini lxt"><thead><tr><th class="txt">Work and result</th><th>Dry dock only</th>${P.map(p => `<th>${esc(p.L.name)}</th>`).join('')}</tr></thead><tbody>`
+    + full.items.map((it, i) => row(i ? esc(it[1]) : 'Hull steel renewal', p => F.m(p.q.items[i][2]) + (i ? '' : `<small>${p.q.t.toLocaleString('en-US')} t</small>`))).join('')
+    + `<tr class="tot"><td class="txt">Refit cost</td><td>–</td>${P.map(p => `<td><b>${F.m(p.q.total)}</b></td>`).join('')}</tr>`
+    + row('Extra days in the yard', p => '+' + Math.round(p.q.days * 0.6))
+    + row('Useful life', p => `${p.a.life} years, to ${by + p.a.life}`, `${life} years, to ${by + life}`)
+    + row('Condition afterwards', p => `about ${Math.round(p.a.cond)}%`, `about ${Math.round(none.cond)}%`)
+    + row('Market value afterwards', p => `${F.m(p.a.value)}<small>${p.a.value >= none.value ? '+' : '−'}${F.m(Math.abs(p.a.value - none.value))}</small>`, F.m(none.value))
+    + row('Refit cost per year gained', p => F.m(p.q.total / p.L.yrs))
+    + `</tbody></table></div>`;
+  h += `<p class="mute small">${P.map(p => `<b>${esc(p.L.name)}.</b> ${esc(p.L.desc)}`).join(' ')} Steel costs about $${Math.round(E.STEEL * E.DOCKS[dock].cost * E.idx(G)).toLocaleString('en-US')} a tonne fitted at this yard. The refit is capitalised and written off over her longer life. Charterers still see her year of build, and past her useful life a ship wears faster, costs more to run and earns less.</p>`;
+  return h;
+};
+U.dockYard = {};
 const shipHtml = s => {
   const c = SG.CLASS[s.cls], own = s.own !== 'tcin', sp = E.speeds(G, s), val = own ? E.value(G, s) : 0;
-  const yard = Object.entries(E.DOCKS), y = E.year(G);
+  const yard = Object.entries(E.DOCKS), y = E.year(G), dk = U.dockYard[s.id] || G.co.autoDock || 'CN';
   const retro = Object.entries(E.RETRO).filter(([k, r]) => y >= r.from && !s[k]);
   const emp = s.emp && ['tc', 'bb', 'pool'].includes(s.emp.type);
   const busy = s.st === 'sold' || s.st === 'scrapping';
   let h = `<div class="mh"><div class="pic">${SP.side(s.cls, G.livery, s.st === 'laden')}</div><div><h2>${esc(s.name)}</h2><p class="mute">${esc(c.name)} · ${esc(c.size)} · built ${SG.yearOf(s.built)} · ${esc(SG.FLAG[s.flag].name)} flag · ${esc(SG.CLASS_SOC[s.soc].name)}${U.typeLink ? ' · ' + U.typeLink(s.cls, 'About this ship type') : ''}</p><div id="shipstat">${shipStat(s)}</div></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>`;
-  h += `<dl class="facts wide">${own ? `<div><dt>Age</dt><dd>${E.age(G, s).toFixed(1)} yrs</dd></div><div><dt>Condition</dt><dd>${condBar(s.cond)} ${Math.round(s.cond)}%</dd></div><div><dt>Market value</dt><dd>${F.m(val)}</dd></div><div><dt>Book value</dt><dd>${F.m(s.bv)}</dd></div><div><dt>Special survey</dt><dd>${F.date(E.nextDock(G, s))}</dd></div><div><dt>CII rating</dt><dd>${s.cii.hist.length ? s.cii.rating + ' (' + s.cii.hist.slice(-3).map(h => h.y + ': ' + h.rating).join(', ') + ')' : E.year(G) < 2023 ? 'Rated from 2023' : 'First rating at year end'}</dd></div>` : `<div><dt>Hire</dt><dd>${F.d(s.hire.rate)}/day</dd></div><div><dt>From</dt><dd>${esc(s.hire.owner)}</dd></div><div><dt>Redelivery</dt><dd>${F.date(s.hire.end)}</dd></div>`}
+  h += `<dl class="facts wide">${own ? `<div><dt>Age</dt><dd>${E.age(G, s).toFixed(1)} yrs</dd></div><div><dt>Condition</dt><dd>${condBar(s.cond)} ${Math.round(s.cond)}%</dd></div><div><dt>Market value</dt><dd>${F.m(val)}</dd></div><div><dt>Book value</dt><dd>${F.m(s.bv)}</dd></div><div><dt>Special survey</dt><dd>${F.date(E.nextDock(G, s))}</dd></div><div><dt>Useful life</dt><dd class="${E.lifeOf(s) - E.age(G, s) < 2 ? 'neg' : ''}">to ${SG.yearOf(s.built) + E.lifeOf(s)} (${E.lifeOf(s)} yrs${s.ext ? `, ${s.ext} added by refit` : ''})</dd></div><div><dt>CII rating</dt><dd>${s.cii.hist.length ? s.cii.rating + ' (' + s.cii.hist.slice(-3).map(h => h.y + ': ' + h.rating).join(', ') + ')' : E.year(G) < 2023 ? 'Rated from 2023' : 'First rating at year end'}</dd></div>` : `<div><dt>Hire</dt><dd>${F.d(s.hire.rate)}/day</dd></div><div><dt>From</dt><dd>${esc(s.hire.owner)}</dd></div><div><dt>Redelivery</dt><dd>${F.date(s.hire.end)}</dd></div>`}
     <div><dt>Result since delivery</dt><dd class="${s.pnl.rev - s.pnl.cost < 0 ? 'neg' : 'pos'}">${F.m(s.pnl.rev - s.pnl.cost)}</dd></div><div><dt>Fittings</dt><dd>${[s.eco && 'eco design', s.scrubber && 'scrubber', s.bwts && 'BWTS', s.esd && 'ESDs', s.df && 'LNG dual-fuel', s.epl && 'EPL'].filter(Boolean).join(', ') || 'none'}</dd></div></dl>`;
   // employment
   h += `<section class="ms"><h3>Employment</h3><div class="row wrap">`;
@@ -282,8 +305,9 @@ const shipHtml = s => {
       <label>Maintenance ${sel('maint-' + s.id, Object.entries(SG.MAINT).map(([k, v]) => [k, v.name]), s.maint, `data-c="maint" data-id="${s.id}"`)}</label>
       <label>Flag ${sel('flag-' + s.id, SG.FLAGS.map(f => [f.id, `${f.name} ($${f.fee}k/yr)`]), s.flag, `data-c="flag" data-id="${s.id}"`)}</label>
       <label>Classification society ${sel('soc-' + s.id, Object.entries(SG.CLASS_SOC).map(([k, v]) => [k, v.name]), s.soc, `data-c="soc" data-id="${s.id}"`)}</label></div>
-      <h4>Dry dock and special survey</h4>${s.pendingDock || (s.voy && s.voy.kind === 'dock') ? `<p>Dry dock booked at ${esc(E.DOCKS[s.pendingDock || s.dockAt].name)}.</p>` : `<div class="grid2"><label>Yard ${sel('dock-' + s.id, yard.map(([k, d]) => [k, `${d.name} (cost ×${d.cost})`]), G.co.autoDock || 'CN')}</label><div>${retro.map(([k, r]) => `<label class="chk"><input type="checkbox" data-c="retro" data-id="${s.id}" value="${k}" ${s.retro.includes(k) ? 'checked' : ''}> ${esc(r.name)}: ${F.m(r.cost(c) * E.idx(G))}<small>${esc(r.desc)}</small></label>`).join('') || '<p class="mute small">No retrofits available.</p>'}</div></div>
-      <div class="row"><button data-a="dock" data-id="${s.id}" ${busy ? 'disabled' : ''}>Book dry dock (≈${F.m(E.ddCost(G, s, G.co.autoDock || 'CN'))}, ${E.ddDays(G, s, G.co.autoDock || 'CN').toFixed(0)} days)</button></div>`}
+      <h4>Dry dock and special survey</h4>${s.pendingDock || (s.voy && s.voy.kind === 'dock') ? `<p>Dry dock booked at ${esc(E.DOCKS[s.pendingDock || s.dockAt].name)}${s.lifex ? `, with a ${esc(E.LIFEX[s.lifex].name.toLowerCase())}` : ''}.</p>` : `<div class="grid2"><label>Yard ${sel('dock-' + s.id, yard.map(([k, d]) => [k, `${d.name} (cost ×${d.cost})`]), dk, `data-c="dockyard" data-id="${s.id}"`)}</label><div>${retro.map(([k, r]) => `<label class="chk"><input type="checkbox" data-c="retro" data-id="${s.id}" value="${k}" ${s.retro.includes(k) ? 'checked' : ''}> ${esc(r.name)}: ${F.m(r.cost(c) * E.idx(G))}<small>${esc(r.desc)}</small></label>`).join('') || '<p class="mute small">No retrofits available.</p>'}</div></div>
+      ${lifexHtml(s, dk)}
+      <div class="row"><button data-a="dock" data-id="${s.id}" ${busy ? 'disabled' : ''}>Book dry dock (≈${F.m(E.ddCost(G, s, dk))}${s.lifex && !E.lifexBlock(G, s) ? ` + ${F.m(E.lifexCost(G, s, s.lifex, dk).total)} refit` : ''}, ${E.ddDays(G, s, dk).toFixed(0)} days)</button></div>`}
       <h4>Lay-up</h4><div class="row wrap">${s.st === 'layup' ? `<button data-a="react" data-id="${s.id}">Reactivate</button>` : s.st === 'idle' && !s.voy && !busy ? `<button class="ghost" data-a="layup" data-id="${s.id}" data-k="warm">Warm lay-up (opex −45%)</button><button class="ghost" data-a="layup" data-id="${s.id}" data-k="cold">Cold lay-up (opex −78%, costly to reactivate)</button>` : '<span class="mute small">Only an open ship can be laid up.</span>'}</div></section>`;
     const t = E.saleTerms(G, s);
     h += `<section class="ms"><h3>Sale and recycling</h3>${busy ? `<p>${esc(status(s))}</p>` : `<div class="row wrap"><button class="ghost" data-a="sell" data-id="${s.id}" data-k="prompt">Prompt sale at ${F.m(t.prompt)}</button>${s.forSale ? `<button class="ghost" data-a="unlist" data-id="${s.id}">Withdraw listing (asking ${F.m(s.forSale.ask)})</button>` : `<button class="ghost" data-a="sell" data-id="${s.id}" data-k="list">List at ${F.m(t.list)}</button>`}</div>
@@ -547,6 +571,8 @@ const C = U.C = {
   maint: (el) => { E.ship(G, +el.dataset.id).maint = el.value; },
   flag: (el) => { E.reflag(G, E.ship(G, +el.dataset.id), el.value); U.refresh(); },
   soc: (el) => { E.setSoc(G, E.ship(G, +el.dataset.id), el.value); U.refresh(); },
+  lifex: el => { const s = E.ship(G, +el.dataset.id); s.lifex = el.value || null; U.refresh(); },
+  dockyard: el => { U.dockYard[+el.dataset.id] = el.value; U.refresh(); },
   retro: (el) => { const s = E.ship(G, +el.dataset.id); s.retro = s.retro.filter(k => k !== el.value); if (el.checked) s.retro.push(el.value); },
 };
 document.addEventListener('click', e => {

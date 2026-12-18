@@ -259,3 +259,5 @@ label.chk.off{color:var(--mute)}
 .sub2 button{min-height:38px;font-size:15px;padding:0 13px;border-radius:19px}.sub2 button[aria-pressed=true]{background:var(--soft);color:var(--ink);border-color:var(--ink)}
 /* wide screens: sub-tab bars wrap onto a second line instead of scrolling sideways */
 @media (min-width:720px){#main nav.sub{flex-wrap:wrap;overflow-x:visible}}
+/* life-extension refit table in the ship window */
+.lxt td small{display:block;color:var(--mute);font-size:12px}.lxt tr.tot td{border-top:1px solid var(--line)}

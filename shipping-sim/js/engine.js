@@ -31,6 +31,10 @@ E.kpi0 = () => ({ shipDays: 0, offhire: 0, ltis: 0, psc: 0, pscClean: 0, det: 0,
 // ---------- helpers ----------
 E.cls = s => SG.CLASS[s.cls];
 E.age = (G, s) => Math.max(0, (G.day - s.built) / YR);
+// useful life in years, with any life-extension refits; wear and running costs follow the effective age, which a refit winds back
+E.lifeOf = s => SG.CLASS[s.cls].life + (s.ext || 0);
+E.effAge = (G, s) => Math.max(0, E.age(G, s) - (s.rejuv || 0));
+E.pastLife = (G, s) => Math.max(0, E.age(G, s) - E.lifeOf(s));
 E.ship = (G, id) => G.ships.find(s => s.id === id);
 E.idx = G => G.mk.cur.opexIdx;
 E.uid = G => G.nextId++;
@@ -94,7 +98,7 @@ E.retention = G => clamp(0.86 + G.co.crew.wage * 0.8 + (G.co.crew.scheme === 'in
 // ---------- costs ----------
 E.opexDay = (G, s) => {
   if (s.own === 'tcin' || (s.emp && s.emp.type === 'bb')) return 0;
-  const c = E.cls(s), base = c.opex * E.idx(G) * (1 + 0.012 * E.age(G, s));
+  const c = E.cls(s), base = c.opex * E.idx(G) * (1 + 0.012 * E.effAge(G, s)) * (1 + 0.04 * E.pastLife(G, s));
   let crewM;
   if (s.mgmt === 'inhouse') { const cr = G.co.crew; crewM = SG.CREW_SRC[cr.src].cost * (1 + cr.wage) * SG.FLAG[s.flag].crew; }
   else crewM = { budget: 0.9, standard: 1.0, premium: 1.08 }[s.mgmt] * SG.FLAG[s.flag].crew;
@@ -117,7 +121,7 @@ E.etsShare = (G, a, b) => { const y = E.year(G); if (y < 2024) return 0; const p
 // ---------- valuation ----------
 E.value = (G, s) => {
   if (s.own === 'tcin') return 0;
-  let v = M.value(G, s.cls, E.age(G, s), s.cond, { eco: s.eco, scrubber: s.scrubber }) * MIL;
+  let v = M.value(G, s.cls, E.age(G, s), s.cond, { eco: s.eco, scrubber: s.scrubber, ext: s.ext, rejuv: s.rejuv }) * MIL;
   // a period charter adds or subtracts what its hire is worth against today's market for the rest of the period
   if (s.emp && (s.emp.type === 'tc' || s.emp.type === 'bb') && s.emp.end > G.day) v += SG.CP.mtm(G, s);
   return Math.max(E.cls(s).ldt * G.mk.cur.scrap * 0.9, v);
@@ -359,7 +363,7 @@ E.shipDay = (G, s) => {
   // condition decay
   if (s.own !== 'tcin') {
     const lessee = s.emp && s.emp.type === 'bb' ? 1.3 : 1;
-    const dec = 0.007 * (1 + E.age(G, s) / 15) * SG.MAINT[s.maint].decay / E.mgmtQ(G, s) * (s.st === 'layup' ? (s.layup === 'cold' ? 0.8 : 0.4) : 1) * lessee;
+    const dec = 0.007 * (1 + E.effAge(G, s) / 15) * (E.pastLife(G, s) > 0 ? 1.5 : 1) * SG.MAINT[s.maint].decay / E.mgmtQ(G, s) * (s.st === 'layup' ? (s.layup === 'cold' ? 0.8 : 0.4) : 1) * lessee;
     s.cond = Math.max(5, s.cond - dec);
   }
   // movement
@@ -416,7 +420,7 @@ E.lohClaim = (G, s, days, rate) => {
 };
 E.seaIncidents = (G, s) => {
   if (s.own === 'tcin') return;
-  const q = E.mgmtQ(G, s), cc = E.crewComp(G, s), age = E.age(G, s);
+  const q = E.mgmtQ(G, s), cc = E.crewComp(G, s), age = E.effAge(G, s);
   const pBrk = 1 / (YR * 6) * Math.pow(1 + Math.max(0, 80 - s.cond) / 33, 1.5) / q * (1 + age / 30) * (s.classSusp ? 2 : 1);
   if (r(G) < pBrk) {
     G.co.kpi.brk++;
@@ -648,8 +652,57 @@ E.RETRO = {
   esd: { name: 'Energy-saving devices and silicone hull coating', from: 2005, cost: c => (0.25 + c.dd * 0.4) * MIL, days: 3, desc: '-5% fuel consumption' },
   epl: { name: 'Engine power limitation (EEXI)', from: 2022, cost: () => 0.12 * MIL, days: 1, desc: 'EEXI compliance for older designs; caps speed' },
 };
-E.ddCost = (G, s, dock) => E.cls(s).dd * MIL * (0.55 + 0.07 * E.age(G, s)) * E.idx(G) * E.DOCKS[dock].cost * (s.soc === 'non' ? 0.85 : 1);
-E.ddDays = (G, s, dock) => (12 + 0.8 * E.age(G, s)) * E.DOCKS[dock].days + s.retro.reduce((a, k) => a + E.RETRO[k].days, 0) * 0.6;
+// ---------- life extension ----------
+// From eight years before the end of her useful life a ship can be refitted at a dry dock instead of being recycled.
+// Costs are built up from the work itself, in 2020 money at Singapore prices, then scaled by the yard and the cost index:
+// steel renewal per tonne fitted, ballast tank coatings, main and auxiliary machinery, the cargo systems, electrics and
+// automation, and the class condition survey with design work and owner's supervision.
+E.STEEL = 2400; // $ per tonne of hull steel renewed, fitted (about $2.5/kg in Singapore; China cheaper, Europe dearer)
+E.LIFEX = {
+  light: { name: 'Survey-plus refit', yrs: 3, rejuv: 3, cond: 85, base: 10, f: { steel: 0.025, coat: 0.35, mach: 0.5, cargo: 0.35, elec: 0.3, cls: 0.6 },
+    desc: 'Renews the worst steel and coatings and overhauls the main engine at her special survey. Three more years of trading.' },
+  full: { name: 'Full life-extension programme', yrs: 5, rejuv: 6, cond: 93, base: 25, cap: true, f: { steel: 0.06, coat: 1, mach: 1, cargo: 1, elec: 1, cls: 1 },
+    desc: 'Major steel renewal, ballast tanks blasted and recoated, machinery and cargo systems overhauled, automation renewed, and a class condition assessment that reassures charterers for five years.' },
+};
+E.LIFEX_MAX = 10; // years of extra life at most
+// cargo systems by trade, $m: hatch covers and cranes; pumps, inert gas and pipes; tank coatings; stainless tanks;
+// reliquefaction and insulation; LNG containment, pumps and boil-off handling; hatch covers, lashings and reefer plugs
+const cargoSys = c => ({ dry: 0.3 + c.dwt * 4e-6 + (c.dwt < 70000 ? 0.35 : 0), crude: 0.6 + c.dwt * 4e-6, product: 0.6 + c.dwt * 4e-6 + c.dwt * 2e-5, chem: 1.2 + c.dwt * 1e-5, lpg: 1.5 + c.cap * 4e-5, lng: 3 + c.cap * 2e-5, box: 0.4 + c.cap * 3e-4 })[c.seg];
+E.lifexCost = (G, s, k, dock = 'SG') => {
+  const c = E.cls(s), L = E.LIFEX[k], f = L.f, y = E.DOCKS[dock].cost * E.idx(G), gas = c.seg === 'lpg' || c.seg === 'lng';
+  const t = Math.round(c.ldt * f.steel / 10) * 10, price = E.STEEL * y;
+  const items = [
+    ['steel', `Hull steel renewal, ${Math.round(t).toLocaleString('en-US')} t at $${Math.round(price).toLocaleString('en-US')}/t`, t * price],
+    ['coat', k === 'full' ? 'Ballast tanks blasted and recoated' : 'Coating repairs in the ballast tanks', (0.25 + c.dwt * 1.2e-5) * f.coat * MIL * y],
+    ['mach', k === 'full' ? 'Main engine, auxiliaries and shafting overhauled' : 'Main engine overhaul', (0.4 + c.cons * 0.025) * f.mach * MIL * y],
+    ['cargo', { dry: 'Hatch covers and cargo gear', crude: 'Cargo pumps, inert gas and pipework', product: 'Cargo tank coatings, pumps and pipework', chem: 'Stainless tanks, pumps and pipework', lpg: 'Reliquefaction plant and tank insulation', lng: 'Containment system, cargo pumps and boil-off handling', box: 'Hatch covers, lashing gear and reefer plugs' }[c.seg], cargoSys(c) * f.cargo * MIL * y],
+    ['elec', 'Electrics, automation and navigation', (0.35 + (gas ? 0.3 : 0)) * f.elec * MIL * y],
+    ['cls', k === 'full' ? 'Class condition assessment, design and supervision' : 'Class survey and supervision', 0.25 * f.cls * MIL * E.idx(G)],
+  ];
+  return { items, t, total: items.reduce((a, i) => a + i[2], 0), days: Math.round(L.base + t / 60) };
+};
+// condition after a dry dock, with or without a life-extension refit (L)
+E.dockCond = (G, s, L) => {
+  let c = Math.min(96, Math.max(s.cond, 0) + 28 * E.mgmtQ(G, s) * (s.maint === 'enhanced' ? 1.1 : 1));
+  c = Math.min(c, 98 - E.effAge(G, s) * 0.9);
+  return L ? Math.max(c, Math.min(L.cond, 100 - E.effAge(G, s) * 0.6)) : c;
+};
+// what she would be like after her next dry dock with refit k (or none): condition and market value today
+E.lifexAfter = (G, s, k) => {
+  const L = k ? E.LIFEX[k] : null, t = Object.assign({}, s, L ? { ext: (s.ext || 0) + L.yrs, rejuv: (s.rejuv || 0) + L.rejuv } : {});
+  t.cond = E.dockCond(G, t, L);
+  return { cond: t.cond, value: E.value(G, t), life: E.lifeOf(t) };
+};
+// why a refit cannot be booked now, or null
+E.lifexBlock = (G, s) => {
+  if (s.own === 'tcin') return 'Only owned ships can be refitted';
+  const left = E.lifeOf(s) - E.age(G, s);
+  if ((s.ext || 0) >= E.LIFEX_MAX) return `Her life has already been extended by ${s.ext} years, as far as class and charterers will go`;
+  if (left > 8) return `Possible from ${SG.yearOf(s.built) + E.lifeOf(s) - 8}, eight years before the end of her useful life`;
+  return null;
+};
+E.ddCost = (G, s, dock) => E.cls(s).dd * MIL * (0.55 + 0.07 * E.effAge(G, s)) * E.idx(G) * E.DOCKS[dock].cost * (s.soc === 'non' ? 0.85 : 1);
+E.ddDays = (G, s, dock) => (12 + 0.8 * E.effAge(G, s)) * E.DOCKS[dock].days + (s.retro.reduce((a, k) => a + E.RETRO[k].days, 0) + (s.lifex ? E.lifexCost(G, s, s.lifex, dock).days : 0)) * 0.6;
 E.goDock = (G, s, dock) => {
   if (s.voy && s.voy.kind !== 'trade') { s.pendingDock = dock; E.alert(G, `${s.name}: dry dock booked`, `She will proceed to ${E.DOCKS[dock].name} after the current voyage.`, s.id, false); return; }
   s.pendingDock = null; const port = E.DOCKS[dock].port;
@@ -664,11 +717,14 @@ E.goDock = (G, s, dock) => {
 E.finishDock = (G, s) => {
   const dock = s.dockAt || 'SG', cost = E.ddCost(G, s, dock);
   let rc = 0; for (const k of s.retro) { rc += E.RETRO[k].cost(E.cls(s)) * E.idx(G); s[k] = true; }
+  // a life-extension refit is capitalised and adds years of useful life
+  const L = s.lifex && E.LIFEX[s.lifex] && !E.lifexBlock(G, s) ? E.LIFEX[s.lifex] : null, lx = L ? E.lifexCost(G, s, s.lifex, dock) : null;
+  if (L) { rc += lx.total; s.ext = (s.ext || 0) + L.yrs; s.rejuv = (s.rejuv || 0) + L.rejuv; s.lifexDay = G.day; s.cap = L.cap || s.cap; (s.lifexHist = s.lifexHist || []).push({ d: G.day, k: s.lifex, cost: lx.total }); }
   E.book(G, 'dd', -cost); s.pnl.cost += cost; if (rc) { E.cash(G, 'capex', -rc); s.bv += rc; }
-  s.cond = Math.min(96, Math.max(s.cond, 0) + 28 * E.mgmtQ(G, s) * (s.maint === 'enhanced' ? 1.1 : 1));
-  s.cond = Math.min(s.cond, 98 - E.age(G, s) * 0.9);
+  s.cond = E.dockCond(G, s, L);
+  s.lifex = null;
   s.lastDock = G.day; s.classSusp = false; s.retro = []; s.lohDays = 0;
-  E.news(G, `${s.name} leaves dry dock`, `Special survey passed at ${E.DOCKS[dock].name}. Cost $${(cost / MIL).toFixed(2)}m${rc ? ' plus $' + (rc / MIL).toFixed(1) + 'm retrofits' : ''}.`, 'co', s.id);
+  E.news(G, `${s.name} leaves dry dock`, `Special survey passed at ${E.DOCKS[dock].name}. Cost $${(cost / MIL).toFixed(2)}m${rc ? ' plus $' + (rc / MIL).toFixed(1) + 'm retrofits' : ''}.${L ? ` ${L.name} completed: useful life extended by ${L.yrs} years to ${E.lifeOf(s)} years.` : ''}`, 'co', s.id);
 };
 E.layup = (G, s, kind) => { s.st = 'layup'; s.layup = kind; s.emp = null; E.news(G, `${s.name} laid up`, `${kind === 'cold' ? 'Cold' : 'Warm'} lay-up at ${SG.PORTS[s.port].name}.`, 'co', s.id); };
 E.reactivate = (G, s) => { const c = (s.layup === 'cold' ? 1.2 : 0.2) * E.cls(s).dd * MIL * E.idx(G); E.book(G, 'dd', -c); s.cond = Math.max(5, s.cond - (s.layup === 'cold' ? 4 : 0)); s.st = 'idle'; s.offUntil = G.day + (s.layup === 'cold' ? 60 : 14); s.layup = null; E.news(G, `${s.name} reactivated`, `Reactivation cost $${(c / MIL).toFixed(2)}m.`, 'co', s.id); };
@@ -691,14 +747,18 @@ E.monthEnd = G => {
     const claimsLoad = 1 + Math.max(0, (co.kpi.brk + co.kpi.coll * 3) / Math.max(1, own.length) - 0.3) * 0.5;
     const mkt = M.fx(G).ins;
     hm += v * SG.DEDUCT[co.ins.ded] * fl.ins * (s.soc === 'non' ? 1.15 : 1) * claimsLoad * mkt / 12;
-    pi += E.cls(s).gt * SG.PANDI[co.ins.pandi].rate * idx * fl.ins * mkt / 12;
+    pi += E.cls(s).gt * SG.PANDI[co.ins.pandi].rate * idx * fl.ins * mkt / 12 * (E.pastLife(G, s) > 0 ? 1.2 : 1);
     if (co.ins.loh) loh += (s.emp && s.emp.rate ? s.emp.rate : G.mk.cur[s.cls].tc1 * K) * 90 * 0.035 / 12;
     flag += fl.fee * K * idx / 12;
   }
   if (co.ins.kr) hm += own.length * 15 * K / 12;
   E.book(G, 'ins', -(hm + pi + loh)); E.book(G, 'flag', -flag);
   // depreciation (straight line to scrap value)
-  for (const s of own) { const c = E.cls(s), rem = Math.max(1, (c.life - E.age(G, s)) * 12), sv = c.ldt * 300; const dep = Math.max(0, (s.bv - sv) / rem); s.bv -= dep; E.pl(G, 'dep', -dep); }
+  for (const s of own) {
+    const life = E.lifeOf(s), left = life - E.age(G, s);
+    if (left < 2 && (s.lifeWarn || 0) < life && s.st !== 'sold' && s.st !== 'scrapping') { s.lifeWarn = life; E.alert(G, `${s.name}: ${left > 0 ? 'nearing the end of her useful life' : 'past her useful life'}`, `${left > 0 ? `She reaches ${life} years in ${SG.fmtMonth(SG.monthIdx(s.built + life * YR))}` : `She is ${E.age(G, s).toFixed(0)} years old`}. Older ships wear faster, cost more to run and charterers pay less for them. Sell or recycle her, or book a life-extension refit with her next dry dock (ship window, Technical management).`, s.id, false, 'life'); }
+  }
+  for (const s of own) { const c = E.cls(s), rem = Math.max(1, (E.lifeOf(s) - E.age(G, s)) * 12), sv = c.ldt * 300; const dep = Math.max(0, (s.bv - sv) / rem); s.bv -= dep; E.pl(G, 'dep', -dep); }
   // reputation from SPIs (Ch.1 KPI framework)
   E.updateSpi(G);
   if (co.tmsaUntil && G.day >= co.tmsaUntil) { co.tmsa++; co.tmsaUntil = null; E.news(G, `TMSA stage ${co.tmsa} achieved`, 'Oil major vetting departments recognise the improved safety management system.', 'co'); }

@@ -225,14 +225,17 @@ E.rateForTce = (G, s, o, tce, speedKey, opts) => {
 E.ownerQuality = (G, s) => {
   let f = 1 + (G.co.rep - 60) / 900;
   const age = s ? E.age(G, s) : 8, c = s ? E.cls(s) : null;
-  if (s) { if (age > 15) f *= 0.96; if (age > 20) f *= 0.92; if (!s.eco && E.year(G) >= 2013) f *= 0.98; if ('DE'.includes(s.cii.rating) && s.cii.rating !== '-') f *= 0.97; if (c && c.seg === 'lng' && c.tech === 'steam' && E.year(G) >= 2016) f *= 0.95; }
+  // a class condition assessment from a life-extension refit counts for five years; past her useful life she is a hard sell
+  const cap = s && s.cap && G.day - s.lifexDay < 5 * YR, a = cap ? age - 5 : age;
+  if (s) { if (a > 15) f *= 0.96; if (a > 20) f *= 0.92; if (E.pastLife(G, s) > 0) f *= 0.9; if (!s.eco && E.year(G) >= 2013) f *= 0.98; if ('DE'.includes(s.cii.rating) && s.cii.rating !== '-') f *= 0.97; if (c && c.seg === 'lng' && c.tech === 'steam' && E.year(G) >= 2016) f *= 0.95; }
   return f;
 };
 E.vettingRisk = (G, s, kind, seg) => {
   if (!['crude', 'product', 'chem', 'lpg', 'lng'].includes(seg)) return s.classSusp ? 1 : (SG.FLAG[s.flag].black ? 0.15 : 0);
   let p = 0.02;
   const strict = kind === 'major' || kind === 'utility' || kind === 'portfolio' || kind === 'chemco';
-  if (strict) { p += E.age(G, s) > 15 ? 0.35 : E.age(G, s) > 10 ? 0.06 : 0; p += G.co.tmsa < 2 ? 0.12 : G.co.tmsa < 3 ? 0.04 : 0; }
+  const cap = s.cap && G.day - s.lifexDay < 5 * YR;
+  if (strict) { p += E.age(G, s) > 15 ? (cap ? 0.15 : 0.35) : E.age(G, s) > 10 ? 0.06 : 0; if (E.pastLife(G, s) > 0) p += 0.3; p += G.co.tmsa < 2 ? 0.12 : G.co.tmsa < 3 ? 0.04 : 0; }
   if (SG.FLAG[s.flag].black) p += strict ? 0.95 : 0.4;
   if (s.soc === 'non') p += strict ? 0.5 : 0.15;
   if (G.day - s.lastDet < 365) p += strict ? 0.25 : 0.05;
