@@ -551,7 +551,7 @@ const A = U.A = {
   ctab: d => { U.chTab = d.k; U.render(true); }, chship: d => { U.chShip = +d.id; U.render(true); }, cinseg: d => { U.cinSeg = d.k; U.render(true); },
   neg: d => U.negOpen(d.k, d.id), negsend: () => U.negSend(false), negacc: () => U.negSend(true),
   inspect: d => { const o = G.snp.find(x => x.id === +d.id); if (o) { E.inspect(G, o); refreshNeg(); } },
-  decide: d => { E.resolve(G, +d.id, d.o); U.dirty = true; U.bridgeSide(); U.header(); },
+  decide: d => { E.resolve(G, +d.id, d.o); U.dirty = true; U.bridgeSide(); U.header(); if (G.over) { U.setSpeed(0); U.gameOver(); } },
   dismiss: d => { G.alerts = G.alerts.filter(a => a.id !== +d.id); U.bridgeSide(); },
   joinpool: d => { const s = E.ship(G, +d.id); if (s.voy && s.voy.kind !== 'trade') return U.toast('Not yet', 'She can join the pool when open.'); E.joinPool(G, s); U.toast('Pool entry on subjects', `${s.name} will join after the pool manager's inspection.`); U.refresh(); },
   leavepool: d => { E.leavePool(G, E.ship(G, +d.id)); U.refresh(); },

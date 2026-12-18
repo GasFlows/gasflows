@@ -261,3 +261,5 @@ label.chk.off{color:var(--mute)}
 @media (min-width:720px){#main nav.sub{flex-wrap:wrap;overflow-x:visible}}
 /* life-extension refit table in the ship window */
 .lxt td small{display:block;color:var(--mute);font-size:12px}.lxt tr.tot td{border-top:1px solid var(--line)}
+/* private equity terms in Capital markets */
+.li.pe .peterms{margin:6px 0 2px;gap:6px 14px}.li.pe .peterms label{font-size:14px}

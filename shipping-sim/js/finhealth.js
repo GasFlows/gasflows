@@ -45,7 +45,7 @@ FH.period = G => {
 // Payments due in the next twelve months on loans, bonds and preferred equity.
 FH.due = G => {
   const day = G.day, h = day + YR;
-  const o = { am: 0, int: 0, balloon: 0, accr: 0, prefDiv: 0, prefDue: 0 };
+  const o = { am: 0, int: 0, balloon: 0, accr: 0, prefDiv: 0, prefDue: 0, peDue: 0 };
   for (const l of G.loans) {
     const rate = E.loanRate(G, l) / 100; let bal = l.bal;
     for (let q = l.nextQ; q <= Math.min(h, l.end) && bal > 0; q += 91) { o.int += bal * rate / 4; const a = Math.min(bal, l.amortQ || 0); o.am += a; bal -= a; }
@@ -57,6 +57,8 @@ FH.due = G => {
     if (p.end <= h) o.prefDue += p.amt;
     o.accr += p.amt * p.rate / 100 * clamp(day - (p.nextQ - 91), 0, 91) / YR;
   }
+  // a private equity put falling due within the year is a claim on the company's cash
+  const d = G.co.peDeal; if (d && d.minRet && d.end <= h && SG.PE) o.peDue = Math.max(SG.PE.guar(G, d.end), SG.PE.fair(G));
   return o;
 };
 
@@ -157,9 +159,9 @@ FH.calc = G => {
 
   // liquidity
   const recv = W.pool + W.freight + W.hire + W.dem;
-  const CL = D.am + D.balloon + D.prefDue + D.accr + W.unearned + W.dLiab;
+  const CL = D.am + D.balloon + D.prefDue + D.peDue + D.accr + W.unearned + W.dLiab;
   const quick = cash + recv + W.dAss, cur = quick + W.prepaid + W.bunk;
-  const clRows = [['Debt due within 12 months', $m(D.am + D.balloon)], ...(D.prefDue ? [['Preferred equity due', $m(D.prefDue)]] : []), ['Accrued interest', $m(D.accr)], ...(W.unearned ? [['Hire received in advance', $m(W.unearned)]] : []), ...(W.dLiab ? [['Hedges in loss', $m(W.dLiab)]] : []), ['= Short-term liabilities', $m(CL)]];
+  const clRows = [['Debt due within 12 months', $m(D.am + D.balloon)], ...(D.prefDue ? [['Preferred equity due', $m(D.prefDue)]] : []), ...(D.peDue ? [['Private equity put due', $m(D.peDue)]] : []), ['Accrued interest', $m(D.accr)], ...(W.unearned ? [['Hire received in advance', $m(W.unearned)]] : []), ...(W.dLiab ? [['Hedges in loss', $m(W.dLiab)]] : []), ['= Short-term liabilities', $m(CL)]];
   const recvRows = [['Freight, hire, demurrage and pool earnings due', $m(recv)], ...(W.dAss ? [['Hedges in profit', $m(W.dAss)]] : [])];
   const liq = (k, name, sub, num, rows, g, a, note) => kpi(k, name, sub, CL <= 0 ? { light: 'g', txt: 'No short-term liabilities', rows, note: 'Nothing falls due within a year.' } : {
     light: up(num / CL, g, a), txt: pc0(num / CL), rows: [...rows, ...clRows], band: bandUp(g, a, pc0), note });

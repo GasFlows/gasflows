@@ -561,7 +561,7 @@ E.loanRate = (G, l) => l.coupon != null ? l.coupon : G.mk.cur.libor + l.margin;
 // ---------- equity (Ch.7 equity finance: private equity, IPO, preferred equity) ----------
 E.sharePrice = G => { const nav = E.nav(G) / G.co.shares; return nav * E.pnav(G); };
 E.pnav = G => clamp(0.55 + 0.4 * E.sentiment(G) + (G.co.rep - 60) / 200 + (G.co.listed ? 0.05 : -0.1) + (G.pnavNoise || 0) + M.fx(G).pnav, 0.35, 1.6);
-E.equityOffer = (G, kind) => {
+E.equityOffer = (G, kind, t) => {
   const nav = E.nav(G);
   if (kind === 'ipo') {
     if (G.co.listed) return { err: 'Already listed' };
@@ -569,17 +569,19 @@ E.equityOffer = (G, kind) => {
     if (nav < 150 * MIL) return { err: 'An IPO needs equity (NAV) of at least $150m' };
     return { kind, pnav: E.pnav(G) + 0.05, cost: 0.065, max: nav * 0.5, note: 'Listing on a stock exchange; ongoing compliance cost $1.5m/yr' };
   }
-  if (kind === 'pe') return { kind, pnav: clamp(E.pnav(G) - 0.1, 0.4, 1.1), cost: 0.02, max: Math.max(50 * MIL, nav), note: 'Private equity fund takes a minority stake; expects an exit within 5-7 years' };
+  if (kind === 'pe') return SG.PE.offer(G, t); // terms and exit in pe.js
   if (kind === 'follow') { if (!G.co.listed) return { err: 'Only for listed companies' }; return { kind, pnav: E.pnav(G) * 0.95, cost: 0.04, max: nav * 0.4 }; }
   if (kind === 'pref') return { kind, rate: 10 + Math.max(0, G.mk.cur.libor - 2) * 0.5, cost: 0.015, max: Math.max(20 * MIL, nav * 0.3), note: 'Preferred equity / mezzanine: fixed dividend, redeemable after 5 years' };
 };
 E.raiseEquity = (G, o, amt) => {
   if (o.kind === 'pref') { G.prefs.push({ id: E.uid(G), amt, rate: o.rate, start: G.day, end: Math.round(G.day + 5 * YR), nextQ: G.day + 91 }); E.cash(G, 'equity', amt * (1 - o.cost)); E.news(G, 'Preferred equity placed', `$${(amt / MIL).toFixed(0)}m at a ${o.rate.toFixed(1)}% dividend.`, 'co'); return; }
+  // a fund already invested sells its stake in the listing before new shares are issued
+  if (o.kind === 'ipo' && G.co.peDeal && SG.PE) SG.PE.ipoExit(G, o.pnav);
   const navPS = Math.max(0.01, E.nav(G) / G.co.shares), price = navPS * o.pnav;
   const newSh = amt / price;
   G.co.shares += newSh; E.cash(G, 'equity', amt * (1 - o.cost));
   if (o.kind === 'ipo') { G.co.listed = true; G.co.listDay = G.day; }
-  if (o.kind === 'pe') G.co.pe = (G.co.pe || 0) + newSh;
+  if (o.kind === 'pe') { SG.PE.start(G, o, amt, newSh); return; }
   E.news(G, o.kind === 'ipo' ? `${G.name} lists its shares` : o.kind === 'pe' ? 'Private equity investment' : 'Follow-on share offering', `$${(amt / MIL).toFixed(0)}m raised at ${(o.pnav * 100).toFixed(0)}% of NAV. Your stake falls to ${(100 * G.co.playerShares / G.co.shares).toFixed(1)}%.`, 'co');
 };
 E.dividend = (G, amt) => {
@@ -647,6 +649,7 @@ E.financeDay = G => {
     if (G.day >= p.nextQ) { E.book(G, 'interest', -p.amt * p.rate / 100 / 4); p.nextQ += 91; }
     if (G.day >= p.end) { if (G.co.cash >= p.amt) { E.cash(G, 'equity', -p.amt); G.prefs = G.prefs.filter(x => x !== p); E.news(G, 'Preferred equity redeemed', `$${(p.amt / MIL).toFixed(0)}m repaid.`, 'co'); } else { p.rate += 4; p.end += 180; E.alert(G, 'Preferred equity not redeemed', 'The dividend rate steps up by 4% until redemption.', null, false); } }
   }
+  if (SG.PE) SG.PE.day(G);
   if (G.day % 7 === 0) { G.pnavNoise = clamp((G.pnavNoise || 0) * 0.9 + 0.03 * rn(G), -0.25, 0.25); E.hedgeMark(G); }
 };
 E.financeMonth = G => {

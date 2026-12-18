@@ -490,13 +490,14 @@ const DEC = {
     ['prepay', `Prepay $${(p.cure / MIL).toFixed(1)}m to restore the ratio`, 'Uses cash'],
     ['waiver', 'Request a waiver', 'Fee 0.5% and margin +0.5%; the bank may refuse'],
     ['ignore', 'Do nothing', 'Event of default after 30 days: the bank may force a sale'] ] }),
+  peExit: G => SG.PE.decision(G),
   yardDelay: (G, s, p) => ({ t: `Newbuilding delay: ${p.cls} at ${SG.YARDS[p.yard].name}`, x: `The yard advises a ${p.months}-month delivery delay.${p.months >= 6 ? ' The refund guarantee lets you cancel and recover installments with interest.' : ''}`, o: p.months >= 6 ? [['keep', 'Accept the delay', 'Yard pays liquidated damages'], ['cancel', 'Cancel the contract', 'Installments refunded with 5% interest']] : [['keep', 'Accept the delay', 'Yard pays liquidated damages']] }),
 };
 E.decide = (G, s, type, p) => {
   const key = type + ':' + (s ? s.id : '') + ':' + (p.loan || p.nb || p.sid || '');
   if (G.decisions.some(d => d.key === key)) return;
   const def = DEC[type](G, s, p);
-  G.decisions.push({ id: E.uid(G), key, type, ship: s ? s.id : null, p, t: def.t, x: def.x, o: def.o, d: G.day, due: G.day + (type === 'covenant' ? 30 : 5) });
+  G.decisions.push({ id: E.uid(G), key, type, ship: s ? s.id : null, p, t: def.t, x: def.x, o: def.o, d: G.day, due: G.day + (p.due || (type === 'covenant' ? 30 : 5)) });
   G.pauseReq = true;
 };
 // a decision about a ship lapses when the ship leaves the fleet (sold, scrapped, redelivered)
@@ -545,6 +546,7 @@ E.resolve = (G, id, opt, auto) => {
     case 'reneg': E.renegResolve(G, s, p, opt); break;
     case 'cinOpt': E.cinOptResolve(G, s, p, opt); break;
     case 'covenant': if (E.covenantResolve) E.covenantResolve(G, p, opt); break;
+    case 'peExit': if (SG.PE && SG.PE.resolve(G, p, opt) === false && !auto) G.decisions.push(dec); break;
     case 'yardDelay': if (E.yardResolve) E.yardResolve(G, p, opt); break;
     case 'scen': {
       const sc = SG.SCEN[p.sid], o = sc && (sc.dec.o.find(x => x[0] === opt) || sc.dec.o[sc.dec.o.length - 1]); if (!o) break;
@@ -806,8 +808,8 @@ E.solvency = G => {
     G.overdue = (G.overdue || 0) + 1;
     if (G.overdue === 1) E.alert(G, 'Cash is negative', 'Bills and crew wages are going unpaid (MLC 2006). Sell ships, raise capital or borrow within 60 days or the company fails.', null, true);
     if (G.overdue > 20) { for (const s of G.ships) if (s.own !== 'tcin' && r(G) < 0.01) s.mlcBreach = true; }
-    if (G.overdue > 60) { G.over = { reason: 'Insolvency: the company could not meet its obligations for 60 days.' }; }
+    if (G.overdue > 60 && !G.over) { G.over = { reason: 'Insolvency: the company could not meet its obligations for 60 days.' }; }
   } else G.overdue = 0;
-  if (E.nav(G) < -5 * MIL && G.co.cash < 0) G.over = { reason: 'Insolvency: liabilities exceed assets and cash is exhausted.' };
+  if (!G.over && E.nav(G) < -5 * MIL && G.co.cash < 0) G.over = { reason: 'Insolvency: liabilities exceed assets and cash is exhausted.' };
 };
 })();
