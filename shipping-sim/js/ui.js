@@ -594,7 +594,7 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !U.n
 ['syear', 'sstart', 'scap', 'livery'].forEach(id => { $('#' + id).addEventListener('input', U.setupPreview); $('#' + id).addEventListener('change', U.setupPreview); });
 document.querySelectorAll('input[name=smode]').forEach(r => r.addEventListener('change', U.setupPreview));
 $('#setupform').addEventListener('submit', e => { e.preventDefault(); U.newGame(); });
-$('#continue').addEventListener('click', () => { try { G = JSON.parse(U.store.get(KEY)); U.enter(); } catch (err) { U.toast('Could not load', 'The saved game is damaged.'); } });
+$('#continue').addEventListener('click', () => { try { G = JSON.parse(SG.reviveSave(U.store.get(KEY))); U.enter(); } catch (err) { U.toast('Could not load', 'The saved game is damaged.'); } });
 
 // label stacked table cells on phones; keep the sticky tab bar under the header
 new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; const t = c.closest('table'); c.dataset.l = (t.tHead && t.tHead.rows[0].cells[i] ? t.tHead.rows[0].cells[i].textContent : ''); } }).observe(document.body, { childList: true, subtree: true });

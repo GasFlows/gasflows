@@ -328,10 +328,13 @@ SG.CONGESTION = { QDO: 1.5, NGB: 1, TUB: 2, SSZ: 3, PNG: 4, SMD: 2, PDP: 3, NCL:
 
 // --- Counterparties (fictional) ---------------------------------------------
 // [name, rating, kind, segments]  kind: major = strict vetting, pays on time
+// names changed since earlier versions: saved games are updated as they load
+SG.RENAMED = [['Riverstone Energy Trading', 'Tallmere Energy Trading']];
+SG.reviveSave = txt => SG.RENAMED.reduce((t, [a, b]) => t.split(a).join(b), txt);
 SG.CHARTERERS = [
   ['Meridian Petroleum','AA','major','crude product lpg'], ['Northsea Energy','A','major','crude product'], ['Pacific Crown Oil','A','major','crude product chem'],
   ['Gulf National Oil Co','A','noc','crude product lpg'], ['Orinoco Estatal','BB','noc','crude'], ['Vantage Trading','BBB','trader','crude product lpg chem'],
-  ['Kestrel Commodities','BBB','trader','crude product dry'], ['Riverstone Energy Trading','BB','trader','crude product'], ['Sino-Coastal Refining','BBB','refiner','crude product'],
+  ['Kestrel Commodities','BBB','trader','crude product dry'], ['Tallmere Energy Trading','BB','trader','crude product'], ['Sino-Coastal Refining','BBB','refiner','crude product'],
   ['Bharat Coast Refineries','BBB','refiner','crude product lpg'], ['Pilbara Iron Ore Ltd','A','miner','dry'], ['Atlantico Minerais','BBB','miner','dry'],
   ['Guinea Bauxite Corp','BB','miner','dry'], ['Harvest Grain Merchants','A','agri','dry'], ['Plains Commodities','BBB','agri','dry'],
   ['Kalimantan Coal Group','BB','miner','dry'], ['Coastal Power India','BB','utility','dry lpg'], ['Tohoku Electric Fuel','A','utility','dry lng'],
