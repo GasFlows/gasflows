@@ -70,7 +70,7 @@ const DANGER = { hormuz: ['Arabian Gulf', 0.85], tankerwar: ['Arabian Gulf', 0.2
 const events = G => M.evHist(G);
 X.events = events;
 const evShift = (G, load, disch, cargo, m) => {
-  let x = 0; const a = SG.PORTS[load].region, b = SG.PORTS[disch].region, reg = ofArea[a];
+  let x = 0; const a = SG.PORTS[load].region, b = SG.PORTS[disch].region, reg = ofArea[a]; if (m < G.mk.simStart) return 0; // the replayed history already contains its events
   for (const e of events(G)) {
     const p = SG.scenProf(e, m); if (!p) continue; const f = SG.SCEN[e.id].eff;
     if (f.lanes) for (const [ra, rb, cg, w] of f.lanes) if ((ra === '*' || ra === a) && (rb === '*' || rb === b) && (cg === '*' || cg === cargo)) x += 0.22 * p * Math.log(w);
@@ -116,13 +116,13 @@ const boxRate = (G, r, tc, idx, dv) => { const z = Math.min(3.6, tc / (SG.CLASS.
 const COMM = { ws: 0.0375, pt: 0.05, trip: 0.025 };
 // voyage result of the average ship at earnings of tce $/day: total freight, $/t and the quoted rate
 const price = (W, r, tce) => {
-  const c = SG.CLASS[r.cls], mv = E.marketVoyage(W, r.cls, r.load, r.disch), qty = c.basis === 'ws' ? c.cap : Math.round(c.cap * 0.95), cm = COMM[c.basis] || 0.0375;
+  const c = SG.CLASS[r.cls], mv = E.marketVoyage(W, r.cls, r.load, r.disch), qty = (c.basis === 'ws' ? c.cap : Math.round(c.cap * 0.95)) * mv.f, cm = COMM[c.basis] || 0.0375;
   const freight = (tce * mv.days + mv.costs) / (1 - cm), t = c.unit === 'cbm' ? qty * 0.45 : qty, perT = freight / t;
   return { mv, qty, t, freight, perT, rate: c.basis === 'ws' ? 100 * freight / qty / E.flatRate(W, mv.L) : c.basis === 'pt' ? freight / qty : tce, basis: c.basis, comm: freight * cm };
 };
 X.quote = (G, r) => {
   const dv = X.dev(G, r.cls, r.load, r.disch), q = G.mk.cur[r.cls];
-  if (r.seg === 'box') { const rt = SG.route(r.load, r.disch, { suez: true, panama: E.panamaOk(G, SG.CLASS[r.cls]), avoid: new Set(E.defaultAvoid(G)) }) || SG.route(r.load, r.disch, { suez: true, panama: true }); return { dev: dv, tce: q.tc1 * K, rate: boxRate(G, r, G.mk.cur.NPMX.tc1, E.idx(G), dv), basis: 'box', nm: rt.nm, days: rt.nm / (SG.CLASS[r.cls].speed * 24 * 0.85), tags: rt.tags }; }
+  if (r.seg === 'box') { const rt = E.passage(G, SG.CLASS[r.cls], r.load, r.disch, true, E.defaultAvoid(G)).rt; return { dev: dv, tce: q.tc1 * K, rate: boxRate(G, r, G.mk.cur.NPMX.tc1, E.idx(G), dv), basis: 'box', nm: rt.nm, days: rt.nm / (SG.CLASS[r.cls].speed * 24 * 0.85), tags: rt.tags }; }
   const tce = q.spot * K * dv, p = price(G, r, tce); return Object.assign(p, { dev: dv, tce, nm: p.mv.L, days: p.mv.days, tags: p.mv.rt.tags });
 };
 X.fmt = (basis, v) => basis === 'box' ? '$' + Math.round(v / 10) * 10 + '/40 ft box' : E.fmtRate(basis, v);

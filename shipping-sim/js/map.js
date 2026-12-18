@@ -103,7 +103,7 @@ const rivalRoute = (m, G, t, s) => {
   const T = SG.Traffic, { ctx } = m, S = T.S; ctx.lineWidth = 2; ctx.strokeStyle = m.col.route;
   const line = (d0, d1, st, fl = s.fl) => { const q = Object.assign({}, s, { st, fl, d0: 0, d1: 1, pt: null }), o = [], N = 90; for (let i = 0; i <= N; i++) { T.pos(q, d0 + (d1 - d0) * i / N, P); o.push([P[0], P[1]]); } for (let i = 1; i <= N; i++) { while (o[i][1] - o[i - 1][1] > 180) o[i][1] -= 360; while (o[i][1] - o[i - 1][1] < -180) o[i][1] += 360; } return o; };
   const f = T.where(s, t).f; if (f != null) { ctx.setLineDash([6, 5]); if (f < 0.995) stroke(m, line(f, 1, s.st)); ctx.globalAlpha = 0.45; ctx.setLineDash([]); ctx.lineWidth = 1.5; if (f > 0.005) stroke(m, line(0, f, s.st)); }
-  if ((s.st === S.BAL || s.st === S.LOAD) && s.l !== s.d) { ctx.globalAlpha = 0.6; ctx.lineWidth = 1.5; ctx.setLineDash([2, 5]); stroke(m, line(0, 1, S.LADEN, T.flags(G, SG.CLASS[s.c], true))); }
+  if ((s.st === S.BAL || s.st === S.LOAD) && s.l !== s.d) { ctx.globalAlpha = 0.6; ctx.lineWidth = 1.5; ctx.setLineDash([2, 5]); stroke(m, line(0, 1, S.LADEN, T.flags(G, SG.CLASS[s.c], true, s, s.l, s.d))); }
   ctx.setLineDash([]); ctx.globalAlpha = 1;
 };
 const label = (m, text, x, y, bold) => { const { ctx } = m; ctx.font = `${bold ? 700 : 500} 13px "Barlow Semi Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = m.col.halo; ctx.strokeText(text, x, y); ctx.fillStyle = m.col.label; ctx.fillText(text, x, y); };

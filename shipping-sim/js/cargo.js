@@ -61,6 +61,7 @@ const PR = {
 };
 for (const k in PR) PR[k].id = k;
 for (const k of ['iron', 'coal', 'baux', 'wheat', 'corn', 'soy', 'sugar', 'steel', 'lpg', 'lng', 'ammonia', 'palm']) PR[k].trade = 1; // supply and demand are world trade, not world output
+const SEGOF = { lpg: 'lpg', ammonia: 'lpg', lng: 'lng', palm: 'chem' }; for (const k of ['iron', 'coal', 'baux', 'wheat', 'corn', 'soy', 'sugar', 'steel']) SEGOF[k] = 'dry'; // the ships that carry them
 C.PR = PR; C.BUNKERS = ['vlsfo', 'hsfo', 'mgo'];
 // which product a voyage cargo is (null: mixed parcels without a quoted price)
 const BY = { 'iron ore': 'iron', bauxite: 'baux', coal: 'coal', soybeans: 'soy', sugar: 'sugar', wheat: 'wheat', corn: 'corn', steel: 'steel', fertiliser: 'urea', crude: 'crude', naphtha: 'naphtha', 'jet/diesel': 'diesel', diesel: 'diesel', gasoil: 'diesel', 'fuel oil': 'hsfo', gasoline: 'gasoline', 'jet fuel': 'jet', methanol: 'methanol', styrene: 'styrene', MEG: 'meg', 'palm oil': 'palm', aromatics: 'px', 'vegetable oils': 'palm', LPG: 'lpg', ammonia: 'ammonia', LNG: 'lng' };
@@ -140,10 +141,12 @@ const data = G => {
     }
     // stocks (days of demand) follow the price with a lag; demand grows, has seasons and gives way to lost supply
     const st = K[id] = new Float64Array(n), de = D[id] = new Float64Array(n), sea = (t, m) => t ? (t[m % 12] - mean(t)) / 100 : 0; let lag = Z[0], base = null;
+    // traded raw materials follow the shipping cycle of their segment; bunker demand follows the work ships do at sea
+    const ship = p.bunk ? m => SG.Miles.work(G, m) : p.trade ? m => SG.Miles.cycle(G, SEGOF[id], m) : null;
     for (let m = 0; m < n; m++) {
       lag += .35 * (Z[m] - lag); st[m] = p.st * Math.exp(-p.kp * clamp(lag, -1.5, 1.5)) * (1 + sea(p.ss, m)) * (1 + .006 * X.gauss(seed, 'k' + id, m));
       if (m < ms) de[m] = interp(p.dem, Y0 + m / 12 - .5 + 1 / 24); else { if (base === null) base = m ? interp(p.dem, Y0 + (m - 1) / 12 - .5) : interp(p.dem, Y0); const [s, d] = sh[m]; de[m] = base * Math.pow(1 + p.g, (m - ms + 1) / 12) * (1 + p.el / 2 * clamp(d - s, -1.2, 1.2)); }
-      de[m] *= (1 + sea(p.sd, m)) * (1 + .004 * X.gauss(seed, 'd' + id, m));
+      de[m] *= (1 + sea(p.sd, m)) * (1 + .004 * X.gauss(seed, 'd' + id, m)) * (ship && m >= ms ? ship(m) : 1);
     }
   }
   memo = { G, k, v: { P, D, K, n, ms } }; return memo.v;

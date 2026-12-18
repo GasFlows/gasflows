@@ -8,7 +8,7 @@ const td = (x, dp) => `<td class="${tone(x)}">${pc(x, dp)}</td>`;
 const kpi = (l, v, s) => `<div><span>${l}</span><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
 const low = s => /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
 const chips = (act, list, cur, cls = '') => `<div class="chips ${cls}" role="group">${list.map(([k, l, s]) => `<button data-a="${act}" data-k="${k}" aria-pressed="${cur === k}">${l}${s ? `<small>${s}</small>` : ''}</button>`).join('')}</div>`;
-const TABS = [['freight', 'Freight and ship prices'], ['routes', 'Regions and routes'], ['cargo', 'Cargo prices'], ['bunker', 'Bunker fuel']];
+const TABS = [['freight', 'Freight and ship prices'], ['routes', 'Regions and routes'], ['cargo', 'Cargo prices'], ['bunker', 'Bunker fuel'], ['miles', 'Tonne-miles']];
 const nav = () => `<nav class="sub scroll" aria-label="Markets">${TABS.map(([k, l]) => `<button data-a="mktab" data-k="${k}" aria-pressed="${U.mkTab === k}">${l}</button>`).join('')}</nav>`;
 const head = t => `<section class="head"><h1>Markets</h1><p class="mute">${t}</p></section>${nav()}`;
 const seg0 = () => { const s = G().ships.find(x => x.st !== 'sold'); return s ? SG.CLASS[s.cls].seg : 'dry'; };
@@ -51,6 +51,7 @@ const routePanel = (g, r) => {
   const q = X.quote(g, r), c = SG.CLASS[r.cls], n = shipsOn(g, r), box = r.seg === 'box', ch = X.change(g, r), id = Q.of(r.cargo, r.load), t = box ? null : Q.trade(g, r, q), via = viaOf(q.tags || []), p = id && Q.PR[id];
   let h = `<div class="panel" id="mkdet"><div class="row wrap between"><h3>${esc(rName(r))}${r.code ? ` <span class="code">${r.code}</span>` : ''}</h3><div class="row wrap"><button data-a="rtmap" data-id="${r.id}">Show on map</button>${id ? `<button class="ghost" data-a="${p.bunk ? 'bksel' : 'cgsel'}" data-k="${id}">${esc(p.n)} market</button>` : ''}</div></div>
   <div class="kpis five">${kpi('Freight', X.fmt(q.basis, q.rate), box ? `about ${F.d(q.rate / 2)} per TEU` : q.basis === 'pt' ? '' : `${F.d(q.perT)} per tonne${q.basis === 'trip' ? ' all in' : ''}`)}${kpi(box ? 'Charter hire for the ship' : 'Earnings a day', F.d(q.tce), box ? `${esc(c.name)}, one year` : `world average ${F.d(g.mk.cur[r.cls].spot * 1000)}`)}${kpi(box ? 'Freight, change in a month' : 'Earnings, change in a month', pc(ch))}${kpi(box ? 'Distance' : 'Round voyage', box ? F.n(q.nm) + ' nm' : Math.round(q.days) + ' days', box ? `${Math.round(q.days)} days at sea` : `${F.n(q.nm)} nm with cargo${via ? ', via ' + via : ''}`)}${kpi('Competitors’ ships on it', F.n(n.load + n.laden + n.bal), box ? 'in services between these ports' : `${F.n(n.laden)} with cargo, ${F.n(n.load)} loading, ${F.n(n.bal)} on the way to load`)}</div>`;
+  if (!box && q.mv.f < 1) h += `<p class="small"><b>Draft-limited.</b> The ${esc(SG.WAYS[q.mv.by].name)} takes ships drawing up to ${q.mv.lim.toFixed(1)} m; a ${esc(F.cls(r.cls))} with a full cargo draws ${SG.draftOf(c, 1).toFixed(1)} m. Ships on this route load about ${Math.round(q.mv.f * 100)}% of a full cargo, which costs less per tonne than the long way round, so the freight per tonne is higher.</p>`;
   if (r.code) h += `<p class="mute small">${esc(r.code)} is the published freight index route that comes closest. The rates here are the game’s own, not index data.</p>`;
   if (!box) {
     const fuel = q.mv.fuelT * g.mk.cur.comp, rest = Math.max(0, q.mv.costs - fuel), ship = q.tce * q.days, tot = q.freight;
@@ -160,9 +161,51 @@ const bunkerAfter = () => {
   SG.CH.line($('#mb1'), Q.BUNKERS.map(k => ({ name: Q.PR[k].n.replace(/ [\d.]+% S/, ''), color: FC[k], pts: span(g, m => k === 'vlsfo' && m < 240 ? null : m === m1 ? Q.price(g, k) : Q.month(g, k, m)) })), { band, yMin: 0, h: 240 });
 };
 
+// ---------- tonne-miles ----------
+// how much is carried and how far: the number of ships a trade needs grows with both
+U.tm = { seg: null }; const TW = SG.Miles;
+const nm = v => F.n(v, 0) + ' nm';
+const tmUnit = seg => seg === 'box' ? { v: 'million TEU a year', tm: 'bn TEU-miles', q: 'TEU' } : { v: 'Mt a year', tm: 'bn tonne-miles', q: 'tonnes' };
+const tmName = k => k === 'LNG' ? 'LNG carriers' : F.cls(k);
+const port = c => SG.PORTS[c] ? pn(c) : c;
+// rates on impact of a change in the ships needed, before any ship is ordered, scrapped or sped up
+const onRates = (g, id, m, x) => { const u = M.uOf(g, id, m), cap = M.P.cap, a = Math.min(cap, M.rateOf(u)); return Math.min(cap, M.rateOf(u * (1 + x))) / a - 1; };
+const tmKeys = seg => TW.keys(seg).map(k => ({ k, id: k === 'LNG' ? 'LNG174' : k }));
+// what a canal event would do now: closing or reopening the Red Sea, a dry year in Panama
+const whatIf = (g, seg, m) => {
+  const y = SG.yearOf(g.day), st = TW.state(g, m), out = [], red = TW.effect(SG.SCEN.redsea, Math.min(2026, y)), dry = TW.effect(SG.SCEN.canaldrought, Math.min(2026, y));
+  out.push(st.red > .5 ? ['If the Red Sea reopens', k => 1 / (1 + red.days[k]) - 1] : ['If the Red Sea closes', k => red.days[k]]);
+  if (st.dry < .5) out.push(['If the Panama Canal runs short of water', k => dry.days[k]]);
+  return out;
+};
+const tmView = () => {
+  const g = G(), f = U.tm; if (!f.seg) f.seg = seg0(); const seg = f.seg, m = g.mk.cur.m, m1 = Math.max(0, m - 12), un = tmUnit(seg), sim = m >= g.mk.simStart;
+  const s = TW.sum(g, seg, m), o = TW.sum(g, seg, m1), ks = tmKeys(seg), plain = ks.reduce((a, { k }) => a + TW.vol(g, k, m) * TW.at(g, k, m, true).haul, 0) / s.vol, det = s.haul / plain - 1;
+  const one = ks.reduce((a, { k, id }) => a + TW.vol(g, k, m) * onRates(g, id, m, .01), 0) / s.vol, ifs = whatIf(g, seg, m), dr = TW.drivers(g, seg, m), tr = TW.trades(g, seg, m), top = tr.filter(t => t.l).slice(0, 10), rest = tr.filter(t => !top.includes(t));
+  const restT = rest.reduce((a, t) => a + t.t, 0), restS = rest.reduce((a, t) => a + t.st, 0), restTM = rest.reduce((a, t) => a + t.tm, 0);
+  let h = head(`Tonne-miles are cargo times the distance it travels. The number of ships a trade needs grows with both, so longer voyages lift rates even when no more cargo is shipped. ${sim ? 'In the simulated market every change of distance — a closed canal, a lost supplier, a new long-haul trade — feeds into ship demand and rates.' : 'In the replayed history rates are the real ones; distances are shown here but do not change them. From the simulated years on, they drive ship demand.'}`)
+    + chips('tmseg', Object.keys(SG.SEGMENTS).map(k => [k, segDot(k) + esc(SG.SEGMENTS[k].name)]), seg, 'wrapc');
+  h += `<div class="kpis five">${kpi('Cargo', `${F.n(s.vol, s.vol < 50 ? 1 : 0)}`, `${esc(un.v)}, ${pc(s.vol / o.vol - 1, 1)} on a year`)}${kpi('Average haul', nm(s.haul), `${pc(s.haul / o.haul - 1, 1)} on a year`)}${kpi('Tonne-miles', F.n(s.tm, 0), `${esc(un.tm)} a year, ${pc(s.tm / o.tm - 1, 1)} on a year`)}${kpi('Detours and diversions', Math.abs(det) < .0005 ? 'None' : pc(det, 1), 'average haul against the usual routes')}${kpi('Rates if tonne-miles rise 1%', pc(one, 0), 'at today’s fleet, before ships speed up or are ordered')}</div>`;
+  h += `<div class="panel"><h3>Cargo, distance and tonne-miles</h3>${spans()}<div class="grid2 plain"><div><h4>Index, start of the chart = 100</h4><div id="tm1" class="chartbox"></div></div><div><h4>Average haul by ship size, nautical miles</h4><div id="tm2" class="chartbox"></div></div></div><p class="mute small">${sim ? 'The shaded part is simulated. ' : ''}Cargo volumes and distances follow approximate public figures for each trade from 2000 to 2025, measured along the same sea routes the ships use.</p></div>`;
+  h += `<div class="panel"><h3>Ship sizes</h3><div class="tablewrap"><table class="num stack"><thead><tr><th>Size</th><th>Cargo, ${esc(un.v)}</th><th>Average haul, nm</th><th>Haul, 1 year</th><th>Utilisation</th><th>Rates if tonne-miles +1%</th>${ifs.map(([t]) => `<th>${esc(t)}: ships needed</th><th>Rates on impact</th>`).join('')}</tr></thead><tbody>${ks.map(({ k, id }) => {
+    const a = TW.at(g, k, m), b = TW.at(g, k, m1), v = TW.vol(g, k, m);
+    return `<tr><td>${esc(tmName(k))}</td><td data-l="Cargo">${F.n(v, v < 50 ? 1 : 0)}</td><td data-l="Average haul, nm">${F.n(a.haul, 0)}</td><td data-l="Haul, 1 year" class="${tone(a.haul / b.haul - 1)}">${pc(a.haul / b.haul - 1, 1)}</td><td data-l="Utilisation">${(100 * M.uOf(g, id, m)).toFixed(0)}%</td><td data-l="Rates if tonne-miles +1%">${pc(onRates(g, id, m, .01), 0)}</td>${ifs.map(([t, fn]) => { const x = fn(k), r = onRates(g, id, m, x); return `<td data-l="${esc(t)}: ships needed" class="${tone(x)}">${pc(x, 1) || '0%'}</td><td data-l="Rates on impact" class="${tone(r)}">${pc(r, 0) || '0%'}</td>`; }).join('')}</tr>`;
+  }).join('')}</tbody></table></div><p class="mute small">Ships needed counts sea days loaded and empty and days in port; ships of neighbouring sizes take over part of each other’s work. Rates on impact assume today’s fleet and speed: in practice ships speed up, orders follow and the effect fades over months or years. Rates are capped at ${M.P.cap} times their long-run level.</p></div>`;
+  h += `<div class="grid2"><div class="panel"><h3>Trades with the most ${seg === 'box' ? 'TEU-miles' : 'tonne-miles'}</h3><div class="tablewrap"><table class="num stack"><thead><tr><th>Trade</th><th>Cargo</th><th>${esc(un.v.replace(' a year', ''))}</th><th>Distance, nm</th><th>Against usual route</th><th>Share</th></tr></thead><tbody>${top.map(t => `<tr><td>${esc(port(t.l))} → ${esc(port(t.d))}</td><td data-l="Cargo" class="txt">${esc(t.cargo)}</td><td data-l="Volume">${F.n(t.t, t.t < 20 ? 1 : 0)}</td><td data-l="Distance, nm">${F.n(t.nm, 0)}</td><td data-l="Against usual route" class="${tone(t.nm / t.nm0 - 1)}">${Math.abs(t.nm / t.nm0 - 1) < .005 ? 'same' : pc(t.nm / t.nm0 - 1, 0)}</td><td data-l="Share">${(100 * t.st).toFixed(0)}%</td></tr>`).join('')}<tr><td>Other trades</td><td data-l="Cargo" class="txt">many</td><td data-l="Volume">${F.n(restT, 0)}</td><td data-l="Distance, nm">${F.n(restTM / restT, 0)}</td><td data-l="Against usual route">–</td><td data-l="Share">${(100 * restS).toFixed(0)}%</td></tr></tbody></table></div><p class="mute small">Distance with cargo, averaged over the ships that take each route; share of the segment’s ${seg === 'box' ? 'TEU-miles' : 'tonne-miles'}.</p></div>
+    <div class="panel"><h3>What is changing distances now</h3>${dr.length ? dr.map(x => `<div class="li"><span><b>${esc(x.sc.t)}</b><small>since ${SG.fmtMonth(x.e.d != null ? SG.monthIdx(x.e.d) : x.e.m)}</small></span><b class="${tone(x.x)}">${pc(x.x, 1)}</b></div>`).join('') + '<p class="mute small">Effect of each world event on the average haul of this segment today.</p>' : `<p class="mute">${sim ? 'No world event is changing the distances of this segment.' : 'History replays the real distances: the Red Sea has been avoided since late 2023, and the Panama Canal was short of water in 2023–24.'}</p>`}
+    <h4 class="gap">Canals</h4><p>${pc(TW.canal(g, seg, m, 'red'), 0).slice(1) || '0%'} of this cargo normally passes the Suez Canal, ${pc(TW.canal(g, seg, m, 'pan'), 0).slice(1) || '0%'} goes through the Panama Canal today.${TW.state(g, m).red > .5 ? ` The Red Sea is ${TW.state(g, m).shut > .5 ? 'closed' : 'avoided by most ships'}: they sail round the Cape of Good Hope.` : ''}</p></div></div>`;
+  return h;
+};
+const tmAfter = () => {
+  const g = G(), seg = U.tm.seg, band = simBand(g), long = (U.mkSpan || '3') === 'all', st = long ? 3 : 1, m0 = span(g, m => 0, st)[0][0], ks = tmKeys(seg), b = TW.sum(g, seg, m0), col = SG.SEGMENTS[seg].color, pal = [col, 'var(--acc)', '#2f7fd1', '#3f8f5a', '#8a6d3b'];
+  const pt = k => span(g, m => 100 * TW.sum(g, seg, m)[k] / b[k], st);
+  SG.CH.line($('#tm1'), [{ name: 'Tonne-miles', color: col, w: 2.5, pts: pt('tm') }, { name: 'Cargo', color: '#2f7fd1', w: 1.5, pts: pt('vol') }, { name: 'Average haul', color: 'var(--acc)', w: 1.5, pts: pt('haul') }], { band, h: 230 });
+  SG.CH.line($('#tm2'), ks.map(({ k }, i) => ({ name: tmName(k).replace(/ (box|product|crude|tanker)$/, ''), color: pal[i % pal.length], w: i ? 1.5 : 2, pts: span(g, m => TW.at(g, k, m).haul, st) })), { band, h: 230 });
+};
+
 // ---------- the tab ----------
 const freight = U.views.markets, freightAfter = U.after.markets;
-const V = { freight: [() => freight().replace('</section>', '</section>' + nav()), freightAfter], routes: [routesView, routesAfter], cargo: [cargoView, cargoAfter], bunker: [bunkerView, bunkerAfter] };
+const V = { freight: [() => freight().replace('</section>', '</section>' + nav()), freightAfter], routes: [routesView, routesAfter], cargo: [cargoView, cargoAfter], bunker: [bunkerView, bunkerAfter], miles: [tmView, tmAfter] };
 U.views.markets = () => V[U.mkTab][0](); U.after.markets = () => V[U.mkTab][1]();
 // Redrawn once a week while time runs and once a day when it stands still, so that buttons stay put under the cursor.
 let n = 0;
@@ -187,6 +230,7 @@ A.cgseg = (d, b) => { U.cg.seg = d.k; U.cg.id = null; redo(d, b); };
 A.cgsel = (d, b) => { U.cg.id = d.k; const from = U.mkTab !== 'cargo'; if (from) { U.mkTab = 'cargo'; U.cg.seg = 'all'; } redo(d, b, true); };
 A.cgexp = (d, b) => { U.cg.t = +d.k; redo(d, b); };
 A.bksel = (d, b) => { U.bk.id = d.k; const from = U.mkTab !== 'bunker'; U.mkTab = 'bunker'; redo(d, b, from); };
+A.tmseg = (d, b) => { U.tm.seg = d.k; redo(d, b); };
 A.bkhedge = () => { U.go('finance'); const e = $('#bsqty'); if (e) e.scrollIntoView({ block: 'center' }); };
 A.rtmap = d => U.mapTo({ rt: d.id }); A.rgmap = d => U.mapTo({ reg: d.k, seg: U.rt.seg });
 

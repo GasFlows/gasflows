@@ -95,6 +95,28 @@ SG.CLASSES = [
 SG.LR = { CAPE: 17, KMAX: 12, UMAX: 11.5, HANDY: 9, VLCC: 33, SUEZ: 25, AFRA: 21, LR2: 22, LR1: 18, MR: 15.5, CH38: 16, CH19: 11.5,
   VLGC: 30, MGC: 22, LNG174: 68, LNG160: 38, LNG145: 16, FEED: 8.5, PMAX: 13, NPMX: 30 };
 SG.CLASS = Object.fromEntries(SG.CLASSES.map(c => [c.id, c]));
+// Size for the narrow waters: length overall (m), beam (m) and summer draft at full deadweight (m), typical of each class
+SG.DIMS = { CAPE: [292, 45, 18.2], KMAX: [229, 32.25, 14.45], UMAX: [200, 32.24, 13.3], HANDY: [180, 30, 10.5], VLCC: [333, 60, 22.5], SUEZ: [274, 48, 17.0],
+  AFRA: [250, 44, 15.0], LR2: [250, 44, 15.0], LR1: [228, 32.24, 14.3], MR: [183, 32.2, 13.3], CH38: [183, 32.2, 11.2], CH19: [145, 23.7, 9.3], VLGC: [230, 36.6, 11.6],
+  MGC: [180, 30, 11.0], LNG174: [295, 46.4, 12.0], LNG160: [290, 46, 12.0], LNG145: [285, 43.4, 11.8], FEED: [170, 27.4, 9.6], PMAX: [262, 32.25, 12.6], NPMX: [300, 48.2, 14.5] };
+for (const c of SG.CLASSES) [c.loa, c.beam, c.tmax] = SG.DIMS[c.id];
+// Narrow waters on the sea lanes (the tags of SG.EDGES) and what fits through them in month m: lim() is the deepest draft a ship may have (m),
+// 0 if she is too long or too wide to pass at all. dry: the Panama Canal is short of water. A ship deeper than the limit must load less, or go round.
+SG.WAYS = {
+  // Suez Canal Authority: 56 ft until 2000, 58 ft from 2001, 66 ft (20.1 m) from 2010 for ships up to 50 m wide; wider ships may draw less, 12.2 m at the 77.5 m maximum
+  suez: { name: 'Suez Canal', lim: (c, m) => { const d = m < 12 ? 17.1 : m < 120 ? 17.7 : 20.1; return c.beam > 77.5 ? 0 : c.beam <= 50 ? d : d - (c.beam - 50) / 27.5 * (d - 12.2); } },
+  // Panama Canal Authority: the old locks take ships of 294 m by 32.3 m at 12.04 m (tropical fresh water); the Neopanamax locks, open from 26 June 2016,
+  // 366 m by 49 m (51.25 m from June 2018) at 15.2 m. In the drought of 2023-24 the new locks were cut to 44 ft (13.4 m).
+  panama: { name: 'Panama Canal', lim: (c, m, dry) => m >= 198 && c.loa <= 366 && c.beam <= (m >= 221 ? 51.25 : 49) ? (dry ? 13.4 : 15.2) : c.loa <= 294.1 && c.beam <= 32.31 ? 12.04 : 0 },
+  // Australian Maritime Safety Authority: 12.2 m, raised to 12.5 m in July 2019, with tidal windows
+  torres: { name: 'Torres Strait', lim: (c, m) => m >= 234 ? 12.5 : 12.2 },
+  // Danish Maritime Authority, deep-water route T through the Great Belt into the Baltic
+  belt: { name: 'Great Belt (Danish straits)', lim: () => 15.4 },
+  // Turkish Straits: ships of 300 m and longer need special permission and in practice do not trade into the Black Sea
+  bosp: { name: 'Bosporus', lim: c => c.loa < 300 ? 99 : 0 },
+  // deep-draught ships keep 3.5 m under the keel in the Singapore Strait: about 21 m at most
+  sing: { name: 'Singapore Strait', lim: () => 21 },
+};
 
 // LNG reference series (TFDE 160k equivalent) and technology multipliers by year
 SG.LNG = {
@@ -253,11 +275,14 @@ SG.NODES = {
   GOM_W:[27.0,-93.0], US_KEYS:[24.1,-82.0], US_FLE:[25.8,-79.75], US_HAT:[35.0,-74.8], PAN_A:[9.6,-79.9], PAN_P:[8.5,-79.4],
   CA_W1:[6.8,-82.0], CA_W2:[12.0,-92.0], MX_W:[18.0,-106.0], MX_BAJ:[22.0,-111.5], MX_BAJW:[27.0,-116.0], US_LA:[33.5,-118.8],
   US_SF:[37.3,-123.3], US_JDF:[48.4,-125.0], US_JDF2:[48.3,-123.6], P_N2:[50.0,-150.0], P_N1:[47.0,170.0], P_MIDN:[32.0,-160.0],
+  // deep water from eastern Australia to Asia: Jomard Entrance, Solomon Sea, Vitiaz Strait, Bismarck Sea
+  AU_NSWE:[-31.0,154.0], AU_SANDY:[-24.0,154.6], AU_JOMARD:[-11.3,152.3], P_SOLSEA:[-8.0,150.8], P_VITIAZ:[-5.8,148.0], P_BISM:[-3.9,147.7], P_BISMN:[-1.0,148.4],
 };
-// Lanes between waypoints/ports. Tags: suez, panama, hra (Gulf of Aden / Somali basin), red (Red Sea), bsea (Black Sea), gog (Gulf of Guinea)
-SG.EDGES = `W_DOVER-W_NSEA K_MAL2-C_S0 W_NNS-W_FAIR W_FAIR-W_ROCK W_ROCK-AT_NA RTM-W_DOVER RTM-W_NSEA HAM-W_NSEA W_DOVER-W_CHAN W_CHAN-W_USHANT W_USHANT-W_FINIS W_FINIS-W_STVIN W_STVIN-W_GIB W_GIB-ALG
+// Lanes between waypoints/ports. Tags: suez, panama, hra (Gulf of Aden / Somali basin), red (Red Sea), bsea (Black Sea), gog (Gulf of Guinea),
+// and the narrow waters of SG.WAYS: torres, belt (Great Belt), bosp (Bosporus), sing (Singapore Strait)
+SG.EDGES = `W_DOVER-W_NSEA K_MAL2-C_S0:sing W_NNS-W_FAIR W_FAIR-W_ROCK W_ROCK-AT_NA RTM-W_DOVER RTM-W_NSEA HAM-W_NSEA W_DOVER-W_CHAN W_CHAN-W_USHANT W_USHANT-W_FINIS W_FINIS-W_STVIN W_STVIN-W_GIB W_GIB-ALG
 W_GIB-M_WMED M_WMED-M_SIC M_SIC-AUG M_SIC-M_ION M_ION-M_CRETE M_CRETE-M_PSD M_PSD-ALX M_ION-M_MALEA M_MALEA-M_AEGN M_AEGN-M_DARD
-M_DARD-M_MARM M_MARM-M_BOSP M_BOSP-M_BLKW:bsea M_BLKW-M_BLKE:bsea M_BLKE-NOV:bsea W_NSEA-W_SKAW W_NSEA-W_NNS W_NNS-SUL W_SKAW-W_BALT1 W_BALT1-W_BALT2
+M_DARD-M_MARM M_MARM-M_BOSP:bosp M_BOSP-M_BLKW:bsea M_BLKW-M_BLKE:bsea M_BLKE-NOV:bsea W_NSEA-W_SKAW W_NSEA-W_NNS W_NNS-SUL W_SKAW-W_BALT1:belt W_BALT1-W_BALT2
 W_BALT2-W_GOF W_GOF-PRI W_USHANT-AT_NA AT_NA-AT_NW AT_NW-US_NANT US_NANT-NYC W_FINIS-AT_AZ W_STVIN-AT_AZ AT_AZ-AT_BER AT_BER-US_FLE AT_BER-US_HAT
 AT_BER-AT_CAR AT_AZ-AT_CV W_STVIN-AT_CANW AT_CANW-AT_DAK AT_CV-AT_DAK AT_CV-AT_CAR AT_CV-AT_EQ AT_DAK-KMS AT_DAK-AT_SL AT_SL-KMS AT_SL-AT_GUIN
 AT_GUIN-AT_GOG:gog AT_GUIN-AT_EQ AT_GOG-BNY:gog AT_GOG-AT_WAFS AT_WAFS-AT_SWAF AT_SWAF-AT_CGH AT_EQ-AT_NBR AT_NBR-AT_CAR AT_NBR-AT_BRE AT_BRE-AT_ABR
@@ -268,14 +293,16 @@ MX_BAJW-US_LA US_LA-LAX US_LA-US_SF US_SF-US_JDF US_JDF-US_JDF2 US_JDF2-VAN US_J
 P_MIDN-J_E P_MIDN-J_SE US_LA-P_MIDN J_E-J_TOKS J_TOKS-TYO J_TOKS-J_KII J_KII-J_OSUMI J_KII-P_LUZE J_SE-J_TOKS J_SE-J_KII J_OSUMI-C_JEJUS J_OSUMI-C_ECS
 C_JEJUS-C_KST C_JEJUS-C_ECS C_JEJUS-C_YEL C_KST-ULS C_ECS-C_YEL C_YEL-QDO C_ECS-NGB C_ECS-SHA C_ECS-C_TW C_ECS-P_LUZE C_TW-C_HK C_HK-P_LUZ C_HK-C_S4
 P_LUZ-C_S4 P_LUZ-P_LUZE P_LUZE-P_PHE P_PHE-P_MIND P_MIND-P_CEL P_CEL-P_MAKN P_MAKN-P_MAK P_MAK-SMD P_MAK-P_LOM_N P_LOM_N-P_LOM_S P_LOM_N-P_JAVA
-P_LOM_N-P_FLORES P_FLORES-P_ARAF P_ARAF-P_TORR P_TORR-AU_GBR AU_GBR-AU_CORAL AU_CORAL-GLD AU_CORAL-NCL AU_CORAL-AU_SOLE AU_SOLE-P_NAURU P_NAURU-P_GUAM
+P_LOM_N-P_FLORES P_FLORES-P_ARAF P_ARAF-P_TORR:torres P_TORR-AU_GBR:torres AU_GBR-AU_CORAL AU_CORAL-GLD AU_CORAL-NCL AU_CORAL-AU_SOLE AU_SOLE-P_NAURU P_NAURU-P_GUAM
 P_GUAM-J_SE P_GUAM-P_PHE P_LOM_S-AU_NW AU_NW-PHE AU_NW-AU_NWC AU_NWC-AU_LEEU AU_LEEU-AU_GAB AU_GAB-AU_OTW AU_OTW-AU_BASS AU_BASS-AU_GABO AU_GABO-SYD
 SYD-NCL AU_GABO-NCL C_S4-C_S3 C_S3-C_S2 C_S2-C_S1 C_S2-BTU C_S3-BTU C_S1-C_S0 C_S0-SIN C_S1-P_KARI P_KARI-P_JAVA P_JAVA-P_SUNDAE P_SUNDAE-P_SUNDAW
 P_SUNDAW-IO_S3 P_LOM_S-IO_S3 SIN-K_MAL2 K_MAL2-K_MAL1 K_MAL1-K_ACEH K_ACEH-K_GREAT K_GREAT-I_DONDRA K_GREAT-I_BOB K_GREAT-IO_S2 K_GREAT-IO_S3 I_BOB-PDP
 I_DONDRA-I_BOB I_DONDRA-I_8DEG I_DONDRA-IO_S2 I_8DEG-A_ARAB I_8DEG-I_KHAM I_KHAM-DAH I_KHAM-I_KUTCH I_KUTCH-SIK I_KUTCH-A_ARAB I_KUTCH-A_RASH A_RASH-A_ARAB
 A_RASH-G_GOO G_GOO-FUJ G_GOO-G_HORM G_HORM-G_GULF G_GULF-RTA G_GULF-JUB G_GULF-RLF A_ARAB-A_SOC:hra A_SOC-A_GOA2:hra A_GOA2-A_ADEN:hra A_ADEN-R_BAB:hra
 R_BAB-R_RED3:red R_RED3-R_RED2:red R_RED2-JED:red R_RED2-R_RED1:red R_RED1-S_SUEZS S_SUEZS-S_SUEZN:suez S_SUEZN-M_PSD IO_SOM-A_ARAB:hra IO_SOM-A_GOA2:hra
-IO_SOM-IO_EAF:hra IO_EAF-MBA IO_EAF-IO_MOZ IO_MOZ-IO_DUR IO_DUR-RBY IO_DUR-IO_PE IO_PE-AT_CGH AT_CGH-IO_S1 IO_PE-IO_S1 IO_S1-IO_S2 IO_S2-IO_S3 IO_S1-IO_MOZ`;
+IO_SOM-IO_EAF:hra IO_EAF-MBA IO_EAF-IO_MOZ IO_MOZ-IO_DUR IO_DUR-RBY IO_DUR-IO_PE IO_PE-AT_CGH AT_CGH-IO_S1 IO_PE-IO_S1 IO_S1-IO_S2 IO_S2-IO_S3 IO_S1-IO_MOZ
+NCL-AU_NSWE AU_NSWE-AU_SANDY GLD-AU_SANDY AU_SANDY-AU_CORAL AU_SANDY-AU_JOMARD AU_CORAL-AU_JOMARD AU_JOMARD-P_SOLSEA P_SOLSEA-P_VITIAZ P_VITIAZ-P_BISM P_BISM-P_BISMN
+P_BISMN-P_GUAM P_BISMN-P_PHE P_BISMN-P_MIND P_BISMN-C_ECS`;
 
 // Trade lanes per class: [load, discharge, weight, cargo, fromYear, toYear]
 SG.LANES = {

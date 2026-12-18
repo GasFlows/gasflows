@@ -8,7 +8,12 @@
 //
 // Effects (eff), all optional. A "map" is keyed by class id, segment or '*' (class beats segment beats '*').
 //  market, ramped in and out by the monthly profile:
-//    d      map   demand / tonne-mile shock (+0.05 = 5% more ship demand)
+//    d      map   cargo volume (+0.05 = 5% more cargo)
+//    q      map   ships tied up in queues, floating storage, lay-up or slow steaming (+0.05 = 5% more ships needed for the same cargo)
+//    haul   map   longer or shorter voyages that the main trade flows do not show (+0.05 = 5% longer)
+//  Distance is worked out in js/miles.js, not typed in: 'risk' closes or restricts canals, 'lanes' shifts cargo between near and far suppliers, and both
+//  change the average haul of every ship class. shut: 1 = nobody can pass (default: part of the fleet still does); shift: how far 'lanes' carries over
+//  to world trade (default 0.4: lost suppliers are partly replaced).
 //    fuel   num   bunker price shock         spread num  high/low-sulphur spread shock
 //    scrap  num   scrap price shock          nb     map  newbuild price shock
 //    ltv    num   change in lenders' max loan-to-value
@@ -58,35 +63,35 @@ const S = (id, cat, tone, p, dur, t, x, ref, eff, extra) => L.push(Object.assign
 S('redsea', 'geo', 0, 0.8, 14, 'Militia attacks close the Red Sea',
   'Missile and drone attacks on merchant ships push most liner services and many tankers around the Cape of Good Hope. Tonne-miles jump and war-risk premiums for the few ships still transiting soar.',
   'Houthi attacks from November 2023: Suez Canal transits fell by more than half in 2024 and container spot rates more than doubled.',
-  { d: { box: 0.1, product: 0.05, crude: 0.03, lng: 0.05, lpg: 0.03, chem: 0.04, dry: 0.02 }, risk: { red: 2 }, ins: 0.08 }, { grp: 'suez' });
+  { d: { product: -0.01, LR2: -0.03 }, q: { box: 0.025, crude: 0.01, chem: 0.01, dry: 0.005 }, risk: { red: 2 }, ins: 0.08 }, { grp: 'suez' });
 S('tankerwar', 'geo', 0, 0.6, 6, 'Tanker attacks in the Gulf',
   'Limpet mines and drones damage tankers near the Strait of Hormuz and a tanker is seized. Additional war-risk premiums for Gulf calls multiply and some owners refuse the trade, briefly lifting crude freight.',
   'Gulf of Oman tanker attacks of May–June 2019 and the seizure of Stena Impero in July 2019; additional premiums rose about tenfold.',
-  { d: { crude: 0.03, product: 0.02, lpg: 0.02 }, port: { 'Arabian Gulf': 0.25 }, ins: 0.1 });
+  { q: { crude: 0.03, product: 0.02, lpg: 0.02 }, port: { 'Arabian Gulf': 0.25 }, ins: 0.1 });
 S('ukraine', 'geo', 0, 0.3, 16, 'War closes Black Sea ports',
   'An invasion halts exports from one side of the Black Sea. Grain buyers turn to the Americas and Australia, bunker prices spike and war-risk cover for the region becomes scarce.',
   'Russia’s invasion of Ukraine, February 2022: Ukrainian seaborne grain exports stopped until the corridor deal of July 2022.',
-  { d: { dry: 0.01, HANDY: 0.03, UMAX: 0.02 }, fuel: 0.25, risk: { bsea: 2 }, lanes: [['Black Sea', '*', '*', 0.25]], ins: 0.05, mac: -0.008 });
+  { d: { HANDY: -0.01, UMAX: -0.005 }, haul: { HANDY: 0.09, UMAX: 0.05, KMAX: 0.02 }, fuel: 0.25, risk: { bsea: 2 }, lanes: [['Black Sea', '*', '*', 0.25]], ins: 0.05, mac: -0.008 });
 S('oilsanctions', 'geo', 1, 0.35, 24, 'Oil embargo and price cap redraw tanker routes',
   'A major exporter’s crude and products are banned from its nearest markets. Its barrels sail to distant buyers on an ageing “shadow fleet” while importers replace them from far away. Tonne-miles rise and the compliant fleet tightens.',
   'EU embargo on Russian crude (December 2022) and products (February 2023) with the G7 price cap; Aframax and LR2 earnings were the highest since 2008.',
-  { d: { crude: 0.05, AFRA: 0.08, SUEZ: 0.06, product: 0.08 }, fleet: { crude: -0.03, product: -0.02 }, lanes: [['Baltic', 'Northwest Europe', '*', 0.2], ['Black Sea', 'Mediterranean', '*', 0.4], ['Baltic', '*', 'crude', 1.5]] }, { grp: 'oilsanc' });
+  { d: { crude: -0.005, product: -0.01 }, haul: { AFRA: 0.13, SUEZ: 0.08, VLCC: 0.03, LR2: 0.12, LR1: 0.11, MR: 0.11 }, fleet: { crude: -0.03, product: -0.02 }, lanes: [['Baltic', 'Northwest Europe', '*', 0.2], ['Black Sea', 'Mediterranean', '*', 0.4], ['Baltic', '*', 'crude', 1.5]] }, { grp: 'oilsanc' });
 S('iransanctions', 'geo', 1, 0.4, 18, 'Sanctions isolate an oil exporter',
   'Buyers and insurers abandon a Gulf producer’s crude. Its national tanker fleet ends up as floating storage and other suppliers ship further to fill the gap.',
   'EU embargo on Iranian oil in 2012 and US sanctions reimposed in November 2018; the national tanker fleet stored unsold crude.',
-  { d: { crude: 0.02 }, fleet: { VLCC: -0.03, crude: -0.015 } }, { grp: 'oilsanc' });
+  { haul: { crude: 0.015 }, q: { crude: 0.01 }, fleet: { VLCC: -0.03, crude: -0.015 } }, { grp: 'oilsanc' });
 S('ownersanction', 'geo', 1, 0.3, 3, 'Sanctions blacklist a giant tanker owner',
   'Subsidiaries of a major state tanker owner are sanctioned overnight. Charterers shun dozens of large tankers and VLCC rates spike to multi-year highs until the listing is eased.',
   'US sanctions on COSCO Shipping Tanker (Dalian) units, 25 September 2019: VLCC earnings briefly passed $300,000/day; lifted in January 2020.',
-  { d: { VLCC: 0.09, SUEZ: 0.05, crude: 0.03 }, ins: 0.03 });
+  { q: { VLCC: 0.09, SUEZ: 0.05, crude: 0.03 }, ins: 0.03 });
 S('tradewar', 'geo', -1, 0.5, 18, 'Tariff war between the two largest economies',
   'Tit-for-tat tariffs hit soybeans, LPG and manufactured goods. Buyers switch suppliers: soybeans from Brazil instead of the US Gulf, US LPG to India and Japan instead of China. Transpacific box volumes soften.',
   'US–China trade war from July 2018, including China’s 25% tariffs on US soybeans (July 2018) and LPG (August 2018).',
-  { d: { box: -0.035, lpg: -0.03, dry: -0.01 }, mac: -0.006, lanes: [['US Gulf', 'China', 'grain', 0.15], ['Brazil', 'China', 'soybeans', 1.8], ['US Gulf', 'China', 'LPG', 0.2]] });
+  { d: { box: -0.035, lpg: -0.01, dry: -0.01 }, mac: -0.006, lanes: [['US Gulf', 'China', 'grain', 0.15], ['Brazil', 'China', 'soybeans', 1.8], ['US Gulf', 'China', 'LPG', 0.2], ['US Gulf', 'Japan', 'LPG', 1.5], ['US Gulf', 'West India', 'LPG', 2]] });
 S('coalban', 'geo', 1, 0.4, 24, 'Political row blocks a coal supplier',
   'An importer informally bars coal from one exporter. Its utilities buy from further afield and the banned coal finds new homes, adding tonne-miles for Panamaxes and Capesizes.',
   'China’s unofficial ban on Australian coal from October 2020 to early 2023.',
-  { d: { KMAX: 0.035, CAPE: 0.015, UMAX: 0.01 }, lanes: [['East Australia', '*', 'coal', 0.7], ['Indonesia', 'China', 'coal', 1.3], ['South Africa', 'China', 'coal', 1.8]] });
+  { d: { KMAX: 0.015 }, haul: { KMAX: 0.03, CAPE: 0.015, UMAX: 0.01 }, lanes: [['East Australia', '*', 'coal', 0.7], ['Indonesia', 'China', 'coal', 1.3], ['South Africa', 'China', 'coal', 1.8]] });
 S('graincorridor', 'geo', 1, 0.4, 12, 'Corridor deal reopens grain ports',
   'A UN-brokered agreement lets bulk carriers load grain from blockaded ports under joint inspection. Handysize and Supramax demand recovers and war-risk premiums ease.',
   'Black Sea Grain Initiative, July 2022 to July 2023: about 33 million tonnes exported.',
@@ -94,7 +99,7 @@ S('graincorridor', 'geo', 1, 0.4, 12, 'Corridor deal reopens grain ports',
 S('civilwar', 'geo', -1, 0.35, 8, 'Civil war halts a Mediterranean exporter',
   'Fighting shuts oil terminals and well over a million barrels a day disappear from the Mediterranean. Aframaxes lose a staple cross-Med trade; refiners replace the barrels from further away.',
   'Libya’s civil war in 2011 cut exports almost to zero; blockades in 2013–14 and 2020 did the same.',
-  { d: { AFRA: -0.05, SUEZ: 0.01 }, lanes: [['Black Sea', 'Mediterranean', 'crude', 1.4], ['West Africa', '*', 'crude', 1.2]] });
+  { d: { AFRA: -0.05 }, haul: { SUEZ: 0.02 }, lanes: [['Black Sea', 'Mediterranean', 'crude', 1.4], ['West Africa', '*', 'crude', 1.2]] });
 S('piracy', 'geo', -1, 0.45, 24, 'Piracy surges off the Horn of Africa',
   'Pirate gangs hijack ships far into the Indian Ocean. Transits need armed guards, higher speeds and kidnap-and-ransom cover.',
   'Somali piracy 2008–2011: 237 attacks in 2011 alone. Industry best practice and armed guards largely ended it by 2013.',
@@ -108,19 +113,19 @@ S('kidnap', 'geo', -1, 0.4, 18, 'Kidnappings in the Gulf of Guinea',
 S('canalblock', 'chk', 0, 0.4, 1, 'Megaship blocks a canal',
   'A large container ship grounds across the Suez Canal in high winds. Hundreds of ships queue for a week; the bunched arrivals clog ports and disrupt container networks for months.',
   'Ever Given, 23–29 March 2021: about 370 ships held up and an estimated $9.6bn of trade delayed each day.',
-  { d: { box: 0.05, '*': 0.01 }, wait: { 'Northwest Europe': 1.5, 'Mediterranean': 1 } }, { act: 'suezq', grp: 'suez' });
+  { q: { box: 0.05, '*': 0.01 }, wait: { 'Northwest Europe': 1.5, 'Mediterranean': 1 } }, { act: 'suezq', grp: 'suez' });
 S('canaldrought', 'chk', 0, 0.5, 10, 'Drought restricts canal transits',
   'Low lake levels force the canal authority to cut daily transits and draughts. Ships wait weeks or pay millions at slot auctions; many LPG and LNG carriers go the long way round.',
   'Panama Canal 2023–24: daily transits cut from 36 to 22; an LPG carrier paid a record $3.98m for a slot in November 2023.',
-  { risk: { panamaDry: 2 }, d: { lpg: 0.06, lng: 0.04, box: 0.015, KMAX: 0.02 } });
+  { risk: { panamaDry: 2 }, q: { lng: 0.03, box: 0.012, KMAX: 0.015, MGC: 0.02 } });
 S('canalwar', 'chk', 1, 0.12, 12, 'War closes a canal for months',
   'Conflict closes the Suez Canal entirely. Traffic between Europe and Asia sails around Africa, adding thousands of miles; owners order larger tankers to cut costs.',
   'The Suez Canal was closed from 1967 to 1975 after the Six-Day War, which spurred the first VLCC orders.',
-  { risk: { red: 2 }, d: { crude: 0.07, product: 0.06, box: 0.08, dry: 0.03, lng: 0.06, lpg: 0.03, chem: 0.05 }, ord: { crude: 0.3 } }, { grp: 'suez' });
+  { risk: { red: 2 }, shut: 1, d: { VLCC: 0.045, SUEZ: -0.07, AFRA: -0.06, product: -0.02, LR2: -0.06, LR1: -0.06 }, q: { box: 0.01 }, ord: { crude: 0.3 } }, { grp: 'suez' });
 S('canalrebate', 'chk', 0, 0.3, 12, 'Canal cuts tolls to win back traffic',
   'With cheap bunkers making the Cape route competitive, the canal authority offers rebates on tolls. Some ships return to the shorter route.',
   'Suez Canal Authority toll rebates of 2020 for container ships and LNG carriers that were sailing via the Cape.',
-  { toll: -0.3, d: { box: -0.01, lng: -0.01 } }, { grp: 'suez' });
+  { toll: -0.3, haul: { box: -0.015, lng: -0.012 } }, { grp: 'suez' });
 S('portblast', 'chk', -1, 0.3, 4, 'Explosion devastates a major port',
   'Badly stored hazardous cargo explodes in a port warehouse. Terminals close for weeks and authorities across the region crack down on dangerous goods.',
   'Tianjin, August 2015 (173 killed) and Beirut, August 2020 (2,750 tonnes of ammonium nitrate).',
@@ -140,25 +145,25 @@ S('lowriver', 'chk', -1, 0.4, 3, 'Drought slows a grain artery',
 S('straits', 'chk', 1, 0.3, 2, 'Strait checks queue tankers',
   'A coastal state demands extra insurance letters from every tanker in its straits. Tankers queue for weeks, tying up tonnage.',
   'Turkish Straits, December 2022: about 20 tankers queued after new P&I confirmations were required for the price cap.',
-  { wait: { 'Black Sea': 4 }, d: { AFRA: 0.025, SUEZ: 0.015 } });
+  { wait: { 'Black Sea': 4 }, q: { AFRA: 0.025, SUEZ: 0.015 } });
 
 // ---------------- regulation and policy ----------------
 S('sulphurcap', 'reg', 0, 0.25, 8, 'Tighter global fuel standard',
   'A global cap on fuel sulphur pushes most ships onto expensive compliant fuel. The price gap to high-sulphur fuel widens, ships queue at yards for scrubbers and new fuel blends move by product tanker.',
   'IMO 2020: the 0.5% sulphur cap from 1 January 2020; the spread between high- and low-sulphur fuel passed $300/t that month.',
-  { spread: 1.2, fuel: 0.12, d: { '*': 0.01, product: 0.03 } }, { once: true });
+  { spread: 1.2, fuel: 0.12, d: { product: 0.02 }, q: { '*': 0.01 } }, { once: true });
 S('ets', 'reg', 0, 0.3, 24, 'Emissions trading extended to shipping',
   'Ships must surrender carbon allowances for voyages to and from a major trading bloc. Carbon prices firm, charterers pass the cost on, slow steaming spreads and thirsty older ships fall out of favour.',
   'EU ETS for shipping from January 2024: 40% of 2024 emissions, 70% in 2025 and 100% from 2026.',
-  { eua: 0.2, d: { '*': 0.01 }, demo: 0.15 }, { once: true });
+  { eua: 0.2, q: { '*': 0.01 }, demo: 0.15 }, { once: true });
 S('cii', 'reg', 1, 0.3, 24, 'Efficiency rules force slower ships',
   'New technical and operational carbon-intensity rules make owners limit engine power and slow down. Effective fleet capacity shrinks and the least efficient ships go for scrap.',
   'IMO EEXI and CII rules, in force from 1 January 2023.',
-  { d: { '*': 0.02 }, demo: 0.3 }, { once: true });
+  { q: { '*': 0.02 }, demo: 0.3 }, { once: true });
 S('singlehull', 'reg', 1, 0.25, 12, 'Accelerated single-hull tanker phase-out',
   'After a major spill, regulators bring forward the ban on single-hull tankers. Hundreds of old tankers are scrapped or converted to ore carriers.',
   'After Erika (1999) and Prestige (2002), MARPOL and the EU banned single-hull tankers by 2010; many VLCCs became ore carriers.',
-  { fleet: { crude: -0.035, product: -0.02 }, demo: { crude: 0.4, product: 0.3 }, d: { crude: 0.01 } }, { once: true });
+  { fleet: { crude: -0.035, product: -0.02 }, demo: { crude: 0.4, product: 0.3 }, q: { crude: 0.01 } }, { once: true });
 S('psccampaign', 'reg', -1, 0.7, 3, 'Port-state control crackdown',
   'Regional port-state regimes run a concentrated inspection campaign. Detentions jump for ships with weak maintenance or crew certification.',
   'Paris and Tokyo MoU concentrated inspection campaigns, for example on MARPOL Annex VI (2018) and STCW hours of rest (2022).',
@@ -170,7 +175,7 @@ S('recycling', 'reg', -1, 0.3, 18, 'Ship recycling rules tighten',
 S('portfees', 'reg', 0, 0.3, 12, 'Port fees target one nation’s ships',
   'A large importer charges per-call fees on ships built or operated by a rival, and the rival retaliates. Carriers reshuffle fleets between trades and waste capacity.',
   'US Section 301 port fees on Chinese-built and -operated ships and China’s counter-fees, both from October 2025.',
-  { port: { 'US Gulf': 0.2, 'US East Coast': 0.2, 'US West Coast': 0.2, China: 0.1 }, d: { box: 0.01, dry: 0.005 } });
+  { port: { 'US Gulf': 0.2, 'US East Coast': 0.2, 'US West Coast': 0.2, China: 0.1 }, q: { box: 0.01, dry: 0.005 } });
 S('carbonlevy', 'reg', 0, 0.3, 18, 'Global carbon levy agreed for ships',
   'The maritime regulator agrees a global fuel standard with a price on emissions. Orders for dual-fuel ships rise and older tonnage looks less attractive.',
   'The IMO Net-Zero Framework approved at MEPC 83 in April 2025 (its adoption vote was postponed in October 2025).',
@@ -180,15 +185,15 @@ S('carbonlevy', 'reg', 0, 0.3, 18, 'Global carbon levy agreed for ships',
 S('damfailure', 'cmd', -1, 0.35, 9, 'Mine dam disaster cuts iron ore exports',
   'A tailings dam collapses at a major iron ore miner. Regulators shut similar dams and seaborne ore exports drop by tens of millions of tonnes. Capesize rates slump.',
   'Vale’s Brumadinho dam, January 2019 (270 deaths), and Samarco’s Mariana dam, November 2015.',
-  { d: { CAPE: -0.06, dry: -0.01 }, lanes: [['Brazil', '*', 'iron ore', 0.5]] });
+  { d: { CAPE: -0.04, dry: -0.005 }, lanes: [['Brazil', '*', 'iron ore', 0.5]] });
 S('coalexportban', 'cmd', -1, 0.35, 3, 'Exporter bans coal shipments',
   'A leading thermal coal exporter suddenly bans exports to secure fuel for its own power plants. Loaded and waiting bulkers are stuck and Supramax demand drops.',
   'Indonesia’s coal export ban of January 2022; it also banned nickel ore exports in 2014 and 2020.',
-  { d: { UMAX: -0.04, KMAX: -0.02 }, lanes: [['Indonesia', '*', 'coal', 0.1]], wait: { Indonesia: 3 } });
+  { d: { UMAX: -0.055, KMAX: -0.058, HANDY: -0.01, CAPE: -0.008 }, lanes: [['Indonesia', '*', 'coal', 0.1]], wait: { Indonesia: 3 } });
 S('bauxite', 'cmd', 1, 0.35, 24, 'Bauxite boom on a long-haul route',
   'An importer replaces nearby ore with bauxite from West Africa. A new long-haul Capesize trade grows from almost nothing.',
   'China’s bauxite imports from Guinea rose from almost nothing in 2014 to about 50 million tonnes in 2020.',
-  { d: { CAPE: 0.04 }, lanes: [['West Africa', '*', 'bauxite', 2]] });
+  { d: { CAPE: 0.025 }, lanes: [['West Africa', '*', 'bauxite', 2]] });
 S('foodbans', 'cmd', -1, 0.45, 5, 'Food export bans',
   'Governments restrict grain, rice and vegetable-oil exports to tame food prices at home. Minor bulk and vegetable-oil cargoes vanish.',
   'India’s wheat export ban (May 2022) and rice ban (July 2023); Indonesia’s palm oil export ban (April–May 2022).',
@@ -196,47 +201,47 @@ S('foodbans', 'cmd', -1, 0.45, 5, 'Food export bans',
 S('bumpercrop', 'cmd', 1, 0.55, 6, 'Record harvest in South America',
   'A bumper soybean and corn crop floods the export corridors. Panamax and Supramax tonnage is pulled into the long haul to Asia.',
   'Brazil’s record 2023 soybean crop of about 155 million tonnes; Brazil also overtook the US as the largest corn exporter.',
-  { d: { KMAX: 0.045, UMAX: 0.02 }, lanes: [['Brazil', '*', 'soybeans', 1.8], ['Brazil', '*', 'corn', 1.8]], wait: { Brazil: 1 } }, { mo: [2, 3, 4, 5] });
+  { d: { KMAX: 0.03, UMAX: 0.015 }, lanes: [['Brazil', '*', 'soybeans', 1.8], ['Brazil', '*', 'corn', 1.8]], wait: { Brazil: 1 } }, { mo: [2, 3, 4, 5] });
 S('swinefever', 'cmd', -1, 0.3, 12, 'Swine fever slashes feed demand',
   'An epidemic kills a large share of the world’s biggest pig herd. Soybean meal demand falls and the soybean trade shrinks.',
   'African swine fever in China, 2018–2019: the pig herd fell by about 40%.',
-  { d: { KMAX: -0.03, UMAX: -0.01 }, lanes: [['*', '*', 'soybeans', 0.6]] });
+  { d: { KMAX: -0.02, UMAX: -0.008 }, lanes: [['*', '*', 'soybeans', 0.6]] });
 S('pricewar', 'cmd', 1, 0.25, 3, 'Producers flood the oil market',
   'A price war between leading producers sends exports to record highs just as demand collapses. Tankers are fixed for both transport and storage and VLCC earnings reach six figures.',
   'Saudi–Russian price war, March–April 2020: VLCC earnings passed $200,000/day.',
-  { d: { crude: 0.13, VLCC: 0.16, product: 0.06 }, fuel: -0.3 }, { grp: 'oilpx' });
+  { d: { crude: 0.05, VLCC: 0.06, product: 0.01 }, q: { crude: 0.076, VLCC: 0.095, product: 0.05 }, fuel: -0.3 }, { grp: 'oilpx' });
 S('opeccut', 'cmd', -1, 0.5, 12, 'Producers cut output',
   'Leading oil producers agree deep production cuts. Long-haul exports from the Gulf fall and large tankers lose cargoes.',
   'OPEC+ cuts of 9.7 million barrels a day in May 2020 and 2 million in October 2022.',
-  { d: { VLCC: -0.06, crude: -0.035 }, fuel: 0.1 });
+  { d: { VLCC: -0.072, crude: -0.047 }, haul: { crude: 0.015 }, fuel: 0.1 });
 S('contango', 'cmd', 1, 0.4, 4, 'Contango: oil stored at sea',
   'Oil for future delivery trades far above today’s price. Traders charter tankers to store crude and products for months, tying up fleet capacity.',
   '2008–09 and April 2020, when well over 100 million barrels were stored on tankers.',
-  { d: { crude: 0.08, product: 0.06 } });
+  { q: { crude: 0.08, product: 0.06 } });
 S('shaleexports', 'cmd', 1, 0.35, 24, 'An importer becomes an exporter',
   'A shale boom and the end of an export ban turn a major importer into a crude exporter. New long-haul routes to Asia and Europe open.',
   'The US lifted its crude export ban in December 2015; exports passed 4 million barrels a day by 2023.',
-  { d: { crude: 0.035, VLCC: 0.04, product: 0.02 }, lanes: [['US Gulf', '*', 'crude', 2]] }, { once: true });
+  { d: { crude: 0.02, VLCC: 0.025, product: 0.02 }, lanes: [['US Gulf', '*', 'crude', 2]] }, { once: true });
 S('lngwave', 'cmd', 1, 0.35, 24, 'New LNG export wave',
   'A wave of liquefaction plants starts up. New volumes on long routes to Asia and Europe need many more carriers.',
   'US LNG exports began at Sabine Pass in February 2016; the US became the largest LNG exporter in 2023.',
-  { d: { lng: 0.08 }, lanes: [['US Gulf', '*', 'LNG', 2]], ord: { lng: 0.4 } });
+  { d: { lng: 0.04 }, lanes: [['US Gulf', '*', 'LNG', 2]], ord: { lng: 0.4 } });
 S('lpgboom', 'cmd', 1, 0.35, 12, 'Petrochemical boom lifts LPG imports',
   'New propane dehydrogenation plants in Asia absorb export LPG from the US and the Gulf. VLGC earnings hit records.',
   'China’s propane dehydrogenation build-out from 2013 and growing US exports: VLGC earnings hit records in 2014–15.',
-  { d: { lpg: 0.1 }, lanes: [['US Gulf', '*', 'LPG', 1.6]] });
+  { d: { lpg: 0.065 }, lanes: [['US Gulf', '*', 'LPG', 1.6]] });
 S('powercrunch', 'cmd', 1, 0.45, 6, 'Power shortage triggers a coal buying spree',
   'Heatwaves and mine safety closures leave power plants short of coal. Importers buy every cargo they can and Panamax and Capesize rates spike.',
   'China’s power crunch of autumn 2021 (Capesize earnings above $80,000/day) and India’s coal shortages in 2022.',
-  { d: { KMAX: 0.06, CAPE: 0.045, UMAX: 0.03 }, lanes: [['*', 'China', 'coal', 1.5], ['*', 'East India', 'coal', 1.5]] });
+  { d: { KMAX: 0.068, CAPE: 0.045, UMAX: 0.033 }, lanes: [['*', 'China', 'coal', 1.5], ['*', 'East India', 'coal', 1.5]] });
 S('refineries', 'cmd', 1, 0.35, 24, 'Refinery closures lengthen product routes',
   'Old refineries close in importing regions while large export refineries start up far away. Product tankers carry more fuel over longer distances.',
   'Australian refinery closures (Kurnell 2014, Kwinana and Altona 2021) and European closures, while export refineries such as Jazan and Al-Zour started up.',
-  { d: { product: 0.05, LR2: 0.06, LR1: 0.05 } });
+  { d: { product: 0.015 }, haul: { LR2: 0.07, LR1: 0.055, MR: 0.05 } });
 S('gascrisis', 'cmd', 1, 0.25, 18, 'Pipeline gas cut drives an LNG scramble',
   'A major pipeline supplier cuts gas to its biggest customer region. Importers outbid each other for LNG, floating import terminals are chartered within months and LNG carrier rates soar.',
   'Europe in 2022: Russian pipeline flows collapsed, the Nord Stream pipelines were sabotaged in September and EU LNG imports rose by about 60%.',
-  { d: { lng: 0.12, LNG174: 0.14 }, lanes: [['*', 'Northwest Europe', 'LNG', 2.5]], fuel: 0.15 });
+  { d: { lng: 0.035 }, q: { lng: 0.075, LNG174: 0.095 }, lanes: [['*', 'Northwest Europe', 'LNG', 2.5]], fuel: 0.15 });
 
 // ---------------- macroeconomy and trade ----------------
 S('stimulus', 'mac', 1, 0.5, 10, 'Infrastructure stimulus in the largest importer',
@@ -278,7 +283,7 @@ S('frontload', 'mac', 1, 0.4, 3, 'Importers rush cargo ahead of tariffs',
 S('goodsboom', 'mac', 1, 0.25, 14, 'Stimulus-fuelled consumer goods boom',
   'Household stimulus and lockdown spending shift demand from services to goods. Ports jam, boxes run short and container ship charter rates go vertical.',
   '2021 container boom: the Shanghai container freight index topped 5,000 and Panamax boxship charters exceeded $100,000/day.',
-  { d: { box: 0.15, dry: 0.04, chem: 0.02 }, mac: 0.012, def: -0.3, wait: { 'US West Coast': 2, China: 0.7, 'Northwest Europe': 0.8 }, ord: { box: 0.8 } }, { grp: 'cycle' });
+  { d: { box: 0.08, dry: 0.03, chem: 0.02 }, q: { box: 0.065, dry: 0.01 }, mac: 0.012, def: -0.3, wait: { 'US West Coast': 2, China: 0.7, 'Northwest Europe': 0.8 }, ord: { box: 0.8 } }, { grp: 'cycle' });
 S('ratehikes', 'mac', -1, 0.35, 18, 'Central banks raise rates fast',
   'Inflation forces the fastest rate rises in decades. Floating-rate ship loans become much more expensive and asset buyers grow cautious.',
   'The US Federal Reserve raised rates by 5.25 points between March 2022 and July 2023.',
@@ -294,15 +299,15 @@ S('oilcrash', 'mac', 1, 0.3, 18, 'Oil price collapses',
 S('oilspike', 'mac', -1, 0.3, 8, 'Oil price spike',
   'Supply fears send crude prices to records. Bunker bills balloon, ships slow down and thirsty older ships become uncompetitive.',
   'Brent reached $147 a barrel in July 2008 and passed $120 again in 2022.',
-  { fuel: 0.45, d: { '*': 0.01 }, mac: -0.006 }, { grp: 'oilpx' });
+  { fuel: 0.45, q: { '*': 0.01 }, mac: -0.006 }, { grp: 'oilpx' });
 S('nearshoring', 'mac', -1, 0.35, 24, 'Nearshoring shortens supply chains',
   'Manufacturers move production closer to consumers. Long-haul container trades lose share to shorter regional routes.',
   'In 2023 Mexico overtook China as the largest source of US imports; “China plus one” investment flowed to Vietnam and India.',
-  { d: { box: -0.025 } });
+  { d: { box: -0.005 }, haul: { box: -0.035 } });
 S('indiaboom', 'mac', 1, 0.35, 18, 'South Asia’s import boom',
   'Fast growth in South Asia lifts imports of coal, crude and LPG.',
   'India’s record coal imports in 2023–24 and its rise to become the third-largest crude importer.',
-  { d: { dry: 0.02, crude: 0.015, lpg: 0.03 }, lanes: [['*', 'West India', '*', 1.4], ['*', 'East India', '*', 1.4]] });
+  { d: { dry: 0.02, crude: 0.015, lpg: 0.045 }, lanes: [['*', 'West India', '*', 1.4], ['*', 'East India', '*', 1.4]] });
 
 // ---------------- finance and capital markets ----------------
 S('bankexit', 'fin', -1, 0.3, 24, 'Shipping banks retreat',
@@ -344,7 +349,7 @@ S('greenloans', 'fin', 1, 0.35, 12, 'Banks link loan margins to emissions',
 S('consolidation', 'ind', 1, 0.3, 18, 'Liner mergers tighten capacity discipline',
   'Several carriers merge or are taken over. Fewer, larger lines manage capacity with blank sailings and pay their charter hire reliably.',
   '2016–2018: Maersk bought Hamburg Süd, Hapag-Lloyd merged with UASC, COSCO bought OOCL and the Japanese lines formed ONE.',
-  { d: { box: 0.03 }, def: -0.2 });
+  { q: { box: 0.03 }, def: -0.2 });
 S('linerbust', 'ind', 0, 0.25, 6, 'A top-ten container line goes bankrupt',
   'A major carrier files for receivership. Its ships are arrested or refused entry, cargo is stranded and chartered-in ships are returned unpaid.',
   'Hanjin Shipping, 31 August 2016: about 90 ships stranded with $14bn of cargo aboard.',
@@ -372,11 +377,11 @@ S('ecoships', 'ind', 0, 0.3, 18, 'Eco-designs make older ships obsolete',
 S('slowsteaming', 'ind', 1, 0.3, 18, 'Industry-wide slow steaming',
   'With bunkers expensive and capacity in surplus, carriers cut speeds to 12–18 knots. Each loop needs more ships, absorbing the surplus.',
   'Super-slow steaming by Maersk and others from 2009–2010.',
-  { d: { box: 0.04, '*': 0.01 }, fuel: -0.03 });
+  { q: { box: 0.04, '*': 0.01 }, fuel: -0.03 });
 S('layup', 'ind', 1, 0.3, 9, 'Mass lay-up of surplus ships',
   'Owners and carriers lay up idle tonnage. The withdrawn capacity supports rates for the ships still trading.',
   'Late 2009: about 1.5 million TEU of container ships lay idle, nearly 12% of the fleet.',
-  { d: { box: 0.05, dry: 0.01 } });
+  { q: { box: 0.05, dry: 0.01 } });
 
 // ---------------- ships, fuel and maritime services ----------------
 S('bunkerbust', 'svc', -1, 0.3, 6, 'Bunker supplier collapse',
@@ -410,25 +415,25 @@ S('pandi', 'svc', -1, 0.4, 12, 'Insurers raise premiums after big claims',
 S('boxshortage', 'svc', 1, 0.35, 6, 'Shortage of containers',
   'Empty boxes are stuck in the wrong places. Exporters cannot get containers, new box prices double and carriers reposition empties at any cost.',
   '2020–21: new 20-foot containers cost about $3,500 and Asian exporters waited weeks for boxes.',
-  { d: { box: 0.03 }, wait: { China: 0.5 } });
+  { q: { box: 0.03 }, wait: { China: 0.5 } });
 
 // ---------------- labour, health and society ----------------
 S('pandemic', 'soc', -1, 0.2, 12, 'Pandemic shuts borders',
   'A new virus spreads worldwide. Factories close and then reopen, ports stop crew changes and yards close. Crews are stranded at sea beyond their contracts.',
   'COVID-19 in 2020: at the peak about 400,000 seafarers were stuck aboard or unable to join ships.',
-  { mac: -0.02, d: { box: -0.06, dry: -0.03, crude: 0.05, product: 0.04, lng: -0.03 }, risk: { covid: 2 }, crew: 0.1, delay: { '*': 3 }, wait: { '*': 0.5 } }, { grp: 'pandemic' });
+  { mac: -0.02, d: { box: -0.06, dry: -0.03, crude: -0.04, product: -0.05, lng: -0.03 }, q: { crude: 0.094, product: 0.095 }, risk: { covid: 2 }, crew: 0.1, delay: { '*': 3 }, wait: { '*': 0.5 } }, { grp: 'pandemic' });
 S('westcoast', 'soc', 0, 0.4, 4, 'West Coast dock labour dispute',
   'Dockworkers and terminal employers fail to agree a contract. Slowdowns create long queues at the main West Coast ports.',
   'The US West Coast slowdown of November 2014–February 2015 and the 2002 lockout.',
-  { wait: { 'US West Coast': 3, 'Canada West Coast': 1 }, d: { box: 0.025 } });
+  { wait: { 'US West Coast': 3, 'Canada West Coast': 1 }, q: { box: 0.025 } });
 S('eastcoast', 'soc', 0, 0.4, 1, 'East and Gulf Coast port strike',
   'Longshoremen strike at every port from Maine to Texas. Ships anchor until a deal is struck.',
   'The ILA strike of 1–3 October 2024 at 36 US ports.',
-  { wait: { 'US East Coast': 2.5, 'US Gulf': 1.5 }, d: { box: 0.015 } });
+  { wait: { 'US East Coast': 2.5, 'US Gulf': 1.5 }, q: { box: 0.015 } });
 S('europestrike', 'soc', 0, 0.45, 2, 'Strikes at North European ports',
   'Dockers and other port workers walk out over pay. Terminals slow down and ships wait or skip calls.',
   'Felixstowe strikes of August–October 2022 and German port strikes in summer 2022.',
-  { wait: { 'Northwest Europe': 1.5 }, d: { box: 0.01 } });
+  { wait: { 'Northwest Europe': 1.5 }, q: { box: 0.01 } });
 S('canadastrike', 'soc', -1, 0.35, 2, 'Port and rail strikes in Canada',
   'Port workers and then railways stop work. Grain, potash and coal exports pile up and ships wait at anchor.',
   'The British Columbia port strike of July 2023 (13 days) and the August 2024 rail lockout.',
@@ -440,7 +445,7 @@ S('officers', 'soc', -1, 0.4, 18, 'Officer shortage pushes up wages',
 S('lockdown', 'soc', 0, 0.35, 3, 'Lockdown at a megaport',
   'A city lockdown or an outbreak among dockworkers closes terminals at one of the world’s busiest ports. Ships pile up offshore and carriers skip calls.',
   'Yantian in May–June 2021 and the Shanghai lockdown of April–May 2022.',
-  { wait: { China: 2 }, d: { box: 0.035 } });
+  { wait: { China: 2 }, q: { box: 0.035 } });
 S('migrants', 'soc', 0, 0.35, 12, 'Migrant crisis at sea',
   'Hundreds of thousands attempt the sea crossing to Europe in unseaworthy boats. Merchant ships are called to rescues.',
   '2014–2015: merchant ships rescued tens of thousands of people in the Mediterranean.',
@@ -484,11 +489,11 @@ S('darkfleet', 'gov', 0, 0.4, 18, 'Shadow fleet and sanctions evasion',
 S('antitrust', 'gov', -1, 0.3, 12, 'Regulators curb carrier cooperation',
   'Competition authorities end exemptions for liner consortia and fine carriers for price-fixing. Capacity discipline weakens.',
   'The EU let its liner consortia block exemption expire in April 2024; car carriers were fined €395m in 2018.',
-  { d: { box: -0.02 } });
+  { q: { box: -0.02 } });
 S('nocscandal', 'gov', -1, 0.25, 12, 'Corruption probe at a national oil company',
   'A bribery scandal freezes contracts at a state oil company. Tanker and offshore projects stall and local shipyards lose orders.',
   'Brazil’s “Car Wash” investigation of Petrobras from 2014.',
-  { d: { AFRA: -0.02, crude: -0.01 }, lanes: [['Brazil', '*', 'crude', 0.6]] });
+  { d: { AFRA: -0.02, crude: -0.008 }, lanes: [['Brazil', '*', 'crude', 0.6]] });
 S('deflag', 'gov', 1, 0.3, 6, 'Flag registry purges sanctioned tankers',
   'A major flag state strikes dozens of tankers linked to sanctioned trades off its register. Without flag or insurance they leave the mainstream market.',
   'Panama removed about 60 tankers linked to Iran and Syria from its register in 2019.',
@@ -502,15 +507,15 @@ S('insfraud', 'gov', -1, 0.25, 9, 'Insurance fraud scandal',
 S('tsunami', 'env', 0, 0.2, 14, 'Earthquake and tsunami hit a big importer',
   'A massive earthquake and tsunami damage ports and close nuclear power plants. The country imports far more LNG and fuel oil while its steel output dips.',
   'The Tōhoku earthquake of 11 March 2011: Japan shut its nuclear fleet and its LNG imports rose about 12% in 2011.',
-  { d: { lng: 0.1, product: 0.025, dry: -0.01 }, wait: { Japan: 1.5 }, lanes: [['*', 'Japan', 'LNG', 2]] });
+  { d: { lng: 0.08, product: 0.025, dry: -0.01 }, wait: { Japan: 1.5 }, lanes: [['*', 'Japan', 'LNG', 2]] });
 S('hurricane', 'env', 0, 0.45, 3, 'Hurricane hits the refining coast',
   'A major hurricane shuts ports, refineries and offshore platforms. Crude imports stop while product imports from Europe surge to fill shortages.',
   'Katrina and Rita (2005) and Harvey (2017), which shut about a quarter of US refining capacity.',
-  { wait: { 'US Gulf': 3 }, lanes: [['US Gulf', '*', '*', 0.4], ['*', 'US Gulf', 'crude', 0.4]], d: { MR: 0.07, product: 0.03, crude: -0.015 } }, { mo: [8, 9, 10] });
+  { wait: { 'US Gulf': 3 }, lanes: [['US Gulf', '*', '*', 0.4], ['*', 'US Gulf', 'crude', 0.4]], shift: 0.12, d: { MR: 0.075, product: 0.033, crude: -0.01 } }, { mo: [8, 9, 10] });
 S('coldwinter', 'env', 1, 0.45, 3, 'Bitter northern winter',
   'A cold snap across Asia and Europe sends gas prices to records. Traders pay almost anything for prompt LNG shipping.',
   'January 2021: Asian spot LNG passed $30/MMBtu and spot LNG carrier rates passed $300,000/day.',
-  { d: { lng: 0.13, lpg: 0.02 }, fuel: 0.05 }, { grp: 'lngwx', mo: [12, 1, 2] });
+  { d: { lng: 0.05, lpg: 0.02 }, q: { lng: 0.076 }, fuel: 0.05 }, { grp: 'lngwx', mo: [12, 1, 2] });
 S('mildwinter', 'env', -1, 0.45, 4, 'Mild winter leaves gas storage full',
   'Warm weather across the northern hemisphere leaves gas storage brimming. LNG cargoes are cancelled or kept at sea for weeks.',
   'Winter 2019–20: Asian spot LNG fell below $2/MMBtu by spring and dozens of US cargoes were cancelled.',
@@ -522,7 +527,7 @@ S('elnino', 'env', -1, 0.4, 9, 'El Niño droughts hit crops',
 S('cyclones', 'env', -1, 0.4, 2, 'Cyclones shut iron ore ports',
   'Tropical cyclones force iron ore ports to evacuate. Shipments drop by millions of tonnes and Capesizes wait at sea.',
   'Cyclone Veronica (March 2019) cost Pilbara exporters 15–20 million tonnes; Cyclone Ilsa followed in 2023.',
-  { wait: { 'West Australia': 3 }, lanes: [['West Australia', '*', 'iron ore', 0.4]], d: { CAPE: -0.04 } }, { mo: [12, 1, 2, 3, 4] });
+  { wait: { 'West Australia': 3 }, lanes: [['West Australia', '*', 'iron ore', 0.4]], d: { CAPE: -0.078, dry: -0.01 } }, { mo: [12, 1, 2, 3, 4] });
 S('oilspill', 'env', -1, 0.35, 12, 'Major tanker spill',
   'A loaded tanker breaks up and pollutes a coastline. Port states target older tankers, charterers tighten vetting and insurers raise premiums.',
   'Erika (1999), Prestige (2002) and the Sanchi collision (2018).',
@@ -534,11 +539,11 @@ S('hydrodrought', 'env', 1, 0.35, 5, 'Drought cuts hydropower',
 S('graindrought', 'env', -1, 0.35, 10, 'Drought and a grain export ban',
   'A heatwave destroys a big exporter’s wheat crop and it bans grain exports. Handysizes and Supramaxes lose cargoes.',
   'Russia’s 2010 drought and its grain export ban from August 2010 to June 2011.',
-  { d: { HANDY: -0.03, UMAX: -0.02 }, lanes: [['Black Sea', '*', 'wheat', 0.2]] });
+  { d: { HANDY: -0.034, UMAX: -0.024 }, lanes: [['Black Sea', '*', 'wheat', 0.2]] });
 S('floods', 'env', -1, 0.35, 3, 'Floods shut coal mines and railways',
   'Torrential rain floods mines and cuts rail lines to coal ports. Exports drop for months.',
   'The Queensland floods of December 2010–January 2011 and Cyclone Debbie in 2017.',
-  { lanes: [['East Australia', '*', 'coal', 0.3]], d: { KMAX: -0.02, CAPE: -0.015 } }, { mo: [12, 1, 2, 3] });
+  { lanes: [['East Australia', '*', 'coal', 0.3]], d: { KMAX: -0.022, CAPE: -0.018 } }, { mo: [12, 1, 2, 3] });
 
 // ---------------- technology and energy transition ----------------
 S('altfuels', 'tec', 0, 0.35, 18, 'Alternative-fuel ships go mainstream',
@@ -556,13 +561,13 @@ S('digitalports', 'tec', 1, 0.35, 24, 'Digital port calls cut waiting time',
 S('cyberattack', 'tec', -1, 0.35, 6, 'Cyber attack on shipping companies',
   'Malware spreading through business software cripples carriers’ and terminals’ IT systems. Bookings stop and terminals fall back on paper.',
   'NotPetya, June 2017: Maersk rebuilt 4,000 servers and 45,000 PCs at a cost of about $300m.',
-  { wait: { '*': 0.3 }, d: { box: 0.01 } }, { dec: { need: 'co', t: 'Ransomware hits your office', x: 'Attackers have encrypted your chartering and accounting systems and demand payment in cryptocurrency.', o: [
+  { wait: { '*': 0.3 }, q: { box: 0.01 } }, { dec: { need: 'co', t: 'Ransomware hits your office', x: 'Attackers have encrypted your chartering and accounting systems and demand payment in cryptocurrency.', o: [
     ['pay', 'Pay the ransom', '{cost}; 40% chance the keys fail and you rebuild anyway ({gcost}); reputation −5', { cost: 350, rep: -5, gamble: [0.4, 700, 0, 0] }],
     ['rebuild', 'Restore from backups with an incident-response firm', '{cost}; a few days of manual working', { cost: 800 }]] } });
 S('ammonia', 'tec', 1, 0.3, 24, 'Ammonia trade takes off',
   'Low-carbon ammonia projects start exporting to power plants and fertiliser makers. New gas carrier trades develop.',
   'The first blue ammonia shipment, from Saudi Arabia to Japan, in September 2020.',
-  { d: { lpg: 0.03, MGC: 0.05 }, lanes: [['*', '*', 'ammonia', 1.8]] });
+  { d: { lpg: 0.03, MGC: 0.042 }, lanes: [['*', '*', 'ammonia', 1.8]] });
 S('evs', 'tec', -1, 0.35, 24, 'Electric vehicles dent fuel demand',
   'Electric cars take more than half of new car sales in the largest car market. Gasoline and diesel demand stops growing.',
   'Electric and plug-in cars passed half of new car sales in China in 2024.',
@@ -584,15 +589,15 @@ const F = (id, cat, tone, p, dur, t, x, basis, eff, extra) => S(id, cat, tone, p
 F('islandblockade', 'geo', -1, 0.08, 6, 'Naval blockade around a manufacturing island',
   'A naval blockade cuts off one of the world’s main electronics producers. Container lines suspend calls across the region, war-risk cover is withdrawn, factories elsewhere run short of chips and world trade lurches into recession.',
   'Large military exercises around Taiwan in 2022, 2024 and 2025 rehearsed a blockade; a large share of the world’s container ships pass through the Taiwan Strait.',
-  { mac: -0.03, d: { box: -0.05, dry: -0.03, '*': -0.01 }, ins: 0.3, port: { China: 0.25, Korea: 0.1, Japan: 0.1 }, wait: { China: 2, Korea: 0.8, Japan: 0.8 }, def: 1.0, margin: 0.5, pnav: -0.1, val: { '*': -0.05 }, lanes: [['*', 'China', '*', 0.5], ['China', '*', '*', 0.5]] }, { grp: 'majorwar' });
+  { mac: -0.03, d: { box: -0.03, dry: -0.025 }, ins: 0.3, port: { China: 0.25, Korea: 0.1, Japan: 0.1 }, wait: { China: 2, Korea: 0.8, Japan: 0.8 }, def: 1.0, margin: 0.5, pnav: -0.1, val: { '*': -0.05 }, lanes: [['*', 'China', '*', 0.5], ['China', '*', '*', 0.5]] }, { grp: 'majorwar' });
 F('hormuz', 'geo', -1, 0.1, 3, 'Strait of Hormuz closed',
   'Mines and missile threats close the strait at the mouth of the Gulf. Crude, LNG and LPG exports from the region stop, oil prices spike and the remaining tankers chase replacement cargoes from the Atlantic.',
   'About a fifth of the world’s oil consumption and of its LNG trade passed through the Strait of Hormuz in 2024 (US EIA); Iran has repeatedly threatened to close it.',
-  { lanes: [['Arabian Gulf', '*', '*', 0.15]], port: { 'Arabian Gulf': 0.6 }, fuel: 0.6, ins: 0.2, mac: -0.02, d: { VLCC: -0.05, crude: -0.02, lng: -0.03, lpg: -0.02, product: 0.03 } }, { grp: 'majorwar' });
+  { lanes: [['Arabian Gulf', '*', '*', 0.15]], port: { 'Arabian Gulf': 0.6 }, fuel: 0.6, ins: 0.2, mac: -0.02, d: { VLCC: -0.125, crude: -0.055, lng: -0.015, lpg: -0.105, MGC: -0.08, product: 0.05 } }, { grp: 'majorwar' });
 F('sanctionslift', 'geo', -1, 0.3, 12, 'Peace deal lifts oil sanctions',
   'A peace settlement ends the embargo on a major oil exporter. Its barrels return to nearby markets, voyages shorten and hundreds of shadow-fleet tankers drift back into the mainstream market.',
   'Sanctions on Russian oil from 2022 sent its exports to India and China on long voyages and built a shadow fleet of several hundred tankers; lifting them would reverse both.',
-  { fleet: { crude: 0.02, product: 0.01 }, d: { crude: -0.04, AFRA: -0.06, product: -0.05 }, lanes: [['Baltic', 'Northwest Europe', '*', 2], ['Black Sea', '*', '*', 1.5]], ins: -0.05 }, { once: true, ends: ['oilsanctions', 'iransanctions', 'ukraine'] });
+  { fleet: { crude: 0.02, product: 0.01 }, d: { crude: 0.005 }, haul: { AFRA: -0.02, SUEZ: -0.02, VLCC: -0.035, product: -0.06 }, lanes: [['Baltic', 'Northwest Europe', '*', 2], ['Black Sea', '*', '*', 1.5], ['Baltic', 'West India', '*', 0.2], ['Black Sea', 'West India', '*', 0.2]], ins: -0.05 }, { once: true, ends: ['oilsanctions', 'iransanctions', 'ukraine'] });
 F('reconstruction', 'geo', 1, 0.25, 24, 'Reconstruction boom after a ceasefire',
   'A ceasefire opens the way to rebuilding a war-damaged country. Its ports reopen, grain exports recover and imports of steel, cement and machinery surge.',
   'The World Bank’s February 2025 assessment put Ukraine’s reconstruction and recovery needs at about $524bn over the following decade.',
@@ -604,43 +609,43 @@ F('oilreopens', 'geo', 1, 0.25, 18, 'A sanctioned oil giant reopens',
 F('balticstandoff', 'geo', 0, 0.25, 6, 'Naval standoff in the Baltic',
   'After more cables are cut by dragged anchors, navies escort, board and detain suspicious ships. Insurers raise premiums and Baltic loadings slow.',
   'Undersea cables and pipelines in the Baltic were damaged by ships’ anchors in 2023 and 2024; NATO launched its Baltic Sentry patrols in January 2025.',
-  { wait: { Baltic: 2 }, ins: 0.15, psc: 0.3, d: { AFRA: 0.03 }, lanes: [['Baltic', '*', '*', 0.6]] });
+  { wait: { Baltic: 2 }, ins: 0.15, psc: 0.3, q: { AFRA: 0.045, crude: 0.008, product: 0.007 }, lanes: [['Baltic', '*', '*', 0.6]] });
 F('redseareturn', 'geo', -1, 3, 6, 'Red Sea reopens to shipping',
   'A truce ends the attacks and carriers return to the Suez route. The diversion around Africa unwinds, bunched arrivals clog European ports for a few weeks and a lot of capacity is suddenly spare.',
   'Diversions around the Cape of Good Hope absorbed a significant share of container capacity in 2024–25; when Suez reopened in 1975, tonne-miles fell quickly.',
-  { d: { box: -0.06, product: -0.03, crude: -0.02, lng: -0.03, chem: -0.02 }, wait: { Mediterranean: 1, 'Northwest Europe': 1 }, ins: -0.05 }, { needs: ['redsea', 'canalwar'], ends: ['redsea', 'canalwar'] });
+  { wait: { Mediterranean: 1, 'Northwest Europe': 1 }, ins: -0.05 }, { needs: ['redsea', 'canalwar'], ends: ['redsea', 'canalwar'] });
 F('blocs', 'geo', 0, 0.3, 30, 'Trade splits into rival blocs',
   'Sanctions, export controls and “friend-shoring” split world trade into rival blocs. Efficient direct routes give way to longer, roundabout ones; manufactured trade shrinks while commodity tonne-miles grow.',
   'IMF research in 2023 estimated that severe geoeconomic fragmentation could cost up to 7% of world output in the long run.',
-  { mac: -0.01, d: { box: -0.03, dry: 0.01, crude: 0.02 } });
+  { mac: -0.01, d: { box: -0.042 }, haul: { box: 0.02, dry: 0.015, crude: 0.025 } });
 
 // ---------------- chokepoints and infrastructure ----------------
 F('arcticroute', 'chk', -1, 0.3, 6, 'Arctic route opens for summer trade',
   'Record ice melt lets ordinary ice-class ships use the Northern Sea Route for months. Some Asia–Europe cargoes take the short northern passage.',
   'Arctic September sea ice has shrunk by roughly 12% per decade since satellite records began in 1979.',
-  { d: { box: -0.01, lng: -0.02, dry: -0.01 } }, { y0: 2032, mo: [7, 8, 9] });
+  { haul: { box: -0.015, lng: -0.022, dry: -0.013 } }, { y0: 2032, mo: [7, 8, 9] });
 F('canalreservoir', 'chk', -1, 0.3, 24, 'New reservoir secures canal water',
   'A new reservoir ends the canal’s drought restrictions. Transits return to normal, but tolls rise to pay for it.',
   'Panama’s canal authority plans a Río Indio reservoir to secure the canal’s water supply, targeted for the early 2030s.',
-  { d: { lpg: -0.02, lng: -0.01 }, toll: 0.1 }, { y0: 2031, once: true });
+  { haul: { lpg: -0.024, lng: -0.012 }, toll: 0.1 }, { y0: 2031, once: true });
 F('canaltolls', 'chk', -1, 0.35, 24, 'Canals raise tolls sharply',
   'Both major canals raise tolls to fund expansion and offset lost traffic. Some owners send ships the long way round.',
   'The Suez Canal raised most tolls by 15% in 2023 and the Panama Canal introduced a new, higher toll structure the same year.',
-  { toll: 0.35, d: { lpg: 0.01, KMAX: 0.005 } });
+  { toll: 0.35, haul: { lpg: 0.012, KMAX: 0.009 } });
 F('straitcollision', 'chk', 0, 0.25, 1, 'Collision blocks a busy strait',
   'Two large ships collide in a narrow strait and a wreck blocks the deep-water lane. Ships queue for days while salvors clear it.',
   'The Singapore Strait is one of the world’s busiest waterways, and the Ever Given showed how one casualty can block a chokepoint.',
-  { wait: { 'Southeast Asia': 2 }, d: { '*': 0.01 }, ins: 0.02 });
+  { wait: { 'Southeast Asia': 2 }, q: { '*': 0.01 }, ins: 0.02 });
 
 // ---------------- regulation and policy ----------------
 F('carbonprice', 'reg', 0, 0.4, 24, 'Global carbon price on shipping takes effect',
   'Ships must pay for emissions above a tightening fuel-intensity limit. Older, thirstier ships fall out of favour, slow steaming spreads and dual-fuel orders accelerate.',
   'The IMO Net-Zero Framework approved in April 2025 would price emissions above set limits from about 2028; its adoption was postponed in October 2025.',
-  { eua: 0.3, fuel: 0.08, demo: 0.4, ord: 0.4, nb: 0.05, val: { '*': -0.04 }, d: { '*': 0.01 } }, { y0: 2028, once: true });
+  { eua: 0.3, fuel: 0.08, demo: 0.4, ord: 0.4, nb: 0.05, val: { '*': -0.04 }, q: { '*': 0.01 } }, { y0: 2028, once: true });
 F('speedlimit', 'reg', 1, 0.2, 24, 'Mandatory speed limits for ships',
   'Regulators cap ship speeds to cut emissions. Every trade needs more ships for the same cargo, absorbing surplus tonnage.',
   'France and others proposed regulating ship speeds at the IMO in 2019; slower steaming cuts fuel burn and emissions sharply.',
-  { d: { '*': 0.04, box: 0.03 }, fuel: -0.05 }, { y0: 2027, once: true });
+  { q: { '*': 0.04, box: 0.03 }, fuel: -0.05 }, { y0: 2027, once: true });
 F('globaleca', 'reg', -1, 0.3, 24, 'Emission control areas cover most coasts',
   'Strict sulphur and nitrogen limits spread to most coastal waters. Ships burn more expensive low-sulphur fuel and scrubbers pay back faster.',
   'The Mediterranean became an emission control area in May 2025, and the IMO adopted new ones for the Canadian Arctic and the Norwegian Sea in 2025.',
@@ -658,7 +663,7 @@ F('fuelmandates', 'reg', 0, 0.3, 24, 'Green fuel mandates tighten',
 F('newmine', 'cmd', 1, 0.35, 24, 'New iron ore mega-mine ramps up',
   'A giant West African iron ore project reaches full output. High-grade ore travels the long route to Asia on Capesizes.',
   'Simandou in Guinea shipped its first iron ore in late 2025 and is designed for about 120 million tonnes a year, mostly for China.',
-  { d: { CAPE: 0.05 } }, { once: true });
+  { d: { CAPE: 0.028 }, haul: { CAPE: 0.04 } }, { once: true });
 F('steelpeak', 'cmd', -1, 0.35, 30, 'Steel output peaks in the largest importer',
   'Construction shrinks and steel output falls in the world’s biggest iron ore buyer. Ore imports drop while surplus steel is exported.',
   'China’s steel exports reached about 110 million tonnes in 2024, the most since 2015, as property construction shrank.',
@@ -690,7 +695,7 @@ F('breadbaskets', 'cmd', -1, 0.25, 9, 'Simultaneous harvest failures',
 F('coalcollapse', 'cmd', -1, 0.3, 24, 'Coal imports collapse in the largest buyer',
   'Record solar and wind installations push coal out of the power mix. Seaborne thermal coal imports fall steeply.',
   'China installed record solar and wind capacity in 2024, while its coal imports also hit a record of about 540 million tonnes.',
-  { d: { KMAX: -0.05, CAPE: -0.02 }, lanes: [['*', 'China', 'coal', 0.5]] });
+  { d: { KMAX: -0.058, CAPE: -0.022 }, lanes: [['*', 'China', 'coal', 0.5]] });
 
 // ---------------- macroeconomy and trade ----------------
 F('techbust', 'mac', -1, 0.3, 12, 'Technology bubble bursts',
@@ -700,7 +705,7 @@ F('techbust', 'mac', -1, 0.3, 12, 'Technology bubble bursts',
 F('decoupling', 'mac', -1, 0.3, 30, 'Full trade decoupling between the two largest economies',
   'Tariffs and export controls cut most direct trade between the US and China. Supply chains reroute through third countries at higher cost.',
   'US export controls on advanced chips from 2022 and successive tariff rounds between 2018 and 2025.',
-  { d: { box: -0.04, lpg: -0.02 }, mac: -0.01, lanes: [['US Gulf', 'China', '*', 0.3]] });
+  { d: { box: -0.045, lpg: -0.005 }, haul: { box: 0.01 }, mac: -0.01, lanes: [['US Gulf', 'China', '*', 0.3], ['Brazil', 'China', 'soybeans', 1.5], ['US Gulf', 'Japan', 'LPG', 1.4], ['US Gulf', 'West India', 'LPG', 2]] });
 F('africatrade', 'mac', 1, 0.3, 30, 'African free trade takes off',
   'A continental free trade area starts to work in practice. Port investment and intra-African trade grow quickly.',
   'The African Continental Free Trade Area, trading since January 2021, covers almost every African country.',
@@ -708,7 +713,7 @@ F('africatrade', 'mac', 1, 0.3, 30, 'African free trade takes off',
 F('indiahub', 'mac', 1, 0.35, 30, 'India becomes a manufacturing hub',
   'Manufacturers shift production to South Asia. Container volumes, crude imports and LPG demand rise.',
   'India’s production-linked incentive schemes since 2020 and “China plus one” strategies drew electronics and other manufacturing.',
-  { d: { box: 0.02, crude: 0.01, lpg: 0.02 }, lanes: [['*', 'West India', '*', 1.3]] });
+  { d: { box: 0.02, crude: 0.012, lpg: 0.032 }, lanes: [['*', 'West India', '*', 1.3]] });
 F('debtcrisis', 'mac', -1, 0.3, 14, 'Emerging-market debt crisis',
   'Several large emerging economies cannot refinance their debts. Currencies fall, imports are cut and charterers from those countries struggle to pay.',
   'Global public debt passed $100 trillion in 2024 (IMF), and Zambia, Sri Lanka and Ghana defaulted after 2020.',
@@ -788,11 +793,11 @@ F('spareparts', 'svc', -1, 0.3, 9, 'Engine spare-parts shortage',
 F('newpandemic', 'soc', -1, 0.12, 10, 'New pandemic shuts borders',
   'A new virus spreads worldwide. Borders close, crew changes stop again and yards and factories shut for weeks.',
   'The WHO adopted a pandemic agreement in May 2025 to prepare for the next pandemic; H5N1 bird flu spread widely among animals from 2021.',
-  { mac: -0.015, d: { box: -0.04, dry: -0.02, crude: 0.03, product: 0.03, lng: -0.02 }, risk: { covid: 2 }, crew: 0.08, delay: { '*': 2 }, wait: { '*': 0.4 } }, { grp: 'pandemic' });
+  { mac: -0.015, d: { box: -0.04, dry: -0.02, crude: -0.03, product: -0.03, lng: -0.02 }, q: { crude: 0.062, product: 0.062 }, risk: { covid: 2 }, crew: 0.08, delay: { '*': 2 }, wait: { '*': 0.4 } }, { grp: 'pandemic' });
 F('automationstrike', 'soc', 0, 0.3, 1, 'Global dockworker strike against automation',
   'Dockworkers’ unions in several countries strike together against terminal automation. Ports across the world slow to a crawl.',
   'Automation was a central issue in the 2024 strike at US East and Gulf Coast ports.',
-  { wait: { '*': 1.5 }, d: { box: 0.02 } });
+  { wait: { '*': 1.5 }, q: { box: 0.02 } });
 F('heatstress', 'soc', -1, 0.35, 3, 'Extreme heat limits port work',
   'Record heatwaves force ports to stop outdoor work in the hottest hours. Loading and discharging slows across the Gulf and South Asia.',
   'Gulf states ban outdoor work at midday in summer, and heatwaves are becoming more frequent and intense.',
@@ -834,7 +839,7 @@ F('stormsurge', 'env', -1, 0.35, 3, 'Storm surge floods a megaport',
 F('megadrought', 'env', -1, 0.2, 6, 'Megadrought hits rivers and a canal',
   'A continent-wide drought lowers rivers and the canal’s lakes at the same time. Barges stop, canal transits are cut and grain and energy flows reroute.',
   'Between 2022 and 2023 droughts hit the Rhine, the Mississippi, the Yangtze and the Panama Canal.',
-  { risk: { panamaDry: 2 }, wait: { 'Northwest Europe': 1 }, lanes: [['US Gulf', '*', 'grain', 0.5]], d: { lpg: 0.05, lng: 0.03, product: 0.015 } }, { y0: 2028 });
+  { risk: { panamaDry: 2 }, wait: { 'Northwest Europe': 1 }, lanes: [['US Gulf', '*', 'grain', 0.5]], q: { lng: 0.02, product: 0.015 } }, { y0: 2028 });
 F('sealevel', 'env', -1, 0.2, 36, 'Sea-level rise forces port rebuilding',
   'Ports raise quays, breakwaters and storage yards against higher seas and storms. The cost is passed on in port dues and works slow operations.',
   'The IPCC’s Sixth Assessment Report projects global sea-level rise of roughly 0.3 to 1 metre by 2100, depending on emissions.',
@@ -842,7 +847,7 @@ F('sealevel', 'env', -1, 0.2, 36, 'Sea-level rise forces port rebuilding',
 F('highseas', 'env', 0, 0.25, 24, 'Protected areas on the high seas',
   'New marine protected areas close some ocean areas to shipping or impose speed limits. A few routes get slightly longer.',
   'The High Seas Treaty (BBNJ) reached 60 ratifications in September 2025 and enters into force in January 2026.',
-  { d: { '*': 0.005 } });
+  { haul: { '*': 0.007 } });
 F('climatepremium', 'env', -1, 0.3, 12, 'Insurers price in climate risk',
   'After a run of costly storms and floods, hull and cargo insurers raise premiums and tighten terms for exposed regions.',
   'Insured losses from natural catastrophes have exceeded $100bn a year since 2020 (Swiss Re).',
@@ -878,7 +883,7 @@ F('gpsspoofing', 'tec', -1, 0.3, 12, 'GPS spoofing spreads to busy waters',
 F('ammoniatrade', 'cmd', 1, 0.3, 24, 'Clean ammonia export trade takes off',
   'Low-carbon ammonia plants in the US Gulf and the Middle East start exporting to Europe and Asia as fertiliser, fuel and a way to carry hydrogen. Gas carriers gain a new long-haul trade.',
   'Large blue and green ammonia projects in the US Gulf, Saudi Arabia and Oman were under construction in 2024–25, aimed at buyers in Japan, Korea and Europe.',
-  { d: { MGC: 0.06, VLGC: 0.02 }, lanes: [['*', '*', 'ammonia', 2]] }, { y0: 2028 });
+  { d: { MGC: 0.05, VLGC: 0.018 }, lanes: [['*', '*', 'ammonia', 2]] }, { y0: 2028 });
 F('yardcrunch', 'ind', 1, 0.3, 24, 'Shipyard slots sell out',
   'Yards are booked four years ahead. Newbuilding prices climb, ships ordered now arrive late and existing ships become more valuable.',
   'By 2024 the main Chinese and Korean yards had berths booked into 2028, and newbuilding prices reached their highest level since 2008.',
@@ -890,7 +895,7 @@ F('recovery', 'mac', 1, 0.3, 18, 'Synchronised global upswing',
 F('grandbargain', 'mac', 1, 0.25, 24, 'Grand trade bargain between the two largest economies',
   'The US and China agree to cut tariffs and buy more of each other’s goods. Farm and energy exports to China jump and container trade recovers.',
   'The US–China Phase One deal of January 2020 committed China to buy $200bn of additional US goods; tariff truces followed in 2025.',
-  { d: { box: 0.02, lpg: 0.02 }, lanes: [['US Gulf', 'China', '*', 1.8]], mac: 0.005 }, { ends: ['tradewar', 'tariffs', 'decoupling'] });
+  { d: { box: 0.02 }, lanes: [['US Gulf', 'China', '*', 1.8]], mac: 0.005 }, { ends: ['tradewar', 'tariffs', 'decoupling'] });
 F('lngasia', 'cmd', 1, 0.3, 24, 'South and Southeast Asia switch to imported gas',
   'Cheaper LNG lets power producers in South and Southeast Asia replace coal and oil. New import terminals open and long-haul LNG demand rises.',
   'Vietnam and the Philippines received their first LNG cargoes in 2023; India aims to raise the share of gas in its energy mix to 15% by 2030.',
@@ -906,11 +911,11 @@ F('greeniron', 'cmd', 0, 0.25, 24, 'Green iron trade begins',
 F('eastafricalng', 'cmd', 1, 0.25, 24, 'New LNG exporters in East Africa',
   'Long-delayed liquefaction projects in East Africa start up, adding long-haul LNG cargoes to Asia and Europe.',
   'TotalEnergies’ Mozambique LNG project, halted by an insurgency in 2021, moved to restart in 2025.',
-  { d: { lng: 0.03 } }, { once: true });
+  { d: { lng: 0.02 }, haul: { lng: 0.012 } }, { once: true });
 F('widersanctions', 'geo', 1, 0.3, 18, 'Sanctions widen to more oil producers',
   'Sanctions hit the largest oil companies of a major exporter. Buyers look for cargoes further away, tonne-miles rise and more tankers sail outside the mainstream market.',
   'The US sanctioned Rosneft and Lukoil in October 2025, after the EU and UK had listed hundreds of shadow-fleet tankers.',
-  { d: { crude: 0.03, product: 0.02 }, fleet: { crude: -0.01 }, psc: 0.1, ins: 0.03 });
+  { haul: { crude: 0.04, product: 0.028 }, fleet: { crude: -0.01 }, psc: 0.1, ins: 0.03 });
 F('carbontariff', 'reg', 0, 0.3, 24, 'Carbon border tax reshapes commodity trade',
   'Importers into Europe pay for the carbon in steel, aluminium, cement and fertiliser. Low-carbon suppliers win sales and trade routes shift.',
   'The EU Carbon Border Adjustment Mechanism moves from reporting to payments in 2026.',
@@ -929,9 +934,15 @@ SG.scenEffects = sc => {
   const f = sc.eff, out = [], pct = x => (x > 0 ? '+' : '−') + Math.round(Math.abs(x) * 100) + '%';
   const nm = k => k === '*' ? 'all segments' : SG.CLASS[k] ? SG.CLASS[k].name : (SG.SEGMENTS[k] ? SG.SEGMENTS[k].short : k);
   const mapTxt = (m, what) => { if (m == null) return; if (typeof m === 'number') { out.push(`${what} ${pct(m)}`); return; } for (const [k, x] of Object.entries(m)) if (x) out.push(`${what}, ${nm(k)} ${pct(x)}`); };
-  if (f.d) for (const [k, x] of Object.entries(f.d)) out.push(`Ship demand, ${nm(k)} ${pct(x)}`);
+  // distance first: worked out from today's trade pattern, as a range over the ship sizes of a segment
+  const dec = x => (x > 0 ? '+' : '−') + Math.abs(x * 100).toFixed(Math.abs(x) < 0.0995 ? 1 : 0) + '%';
+  const haul = (e, sign) => { for (const [seg, v] of Object.entries(SG.SEGMENTS)) { const a = SG.Miles.keys(seg).map(k => sign > 0 ? e.haul[k] : 1 / (1 + e.haul[k]) - 1), lo = Math.min(...a), hi = Math.max(...a); if (Math.max(-lo, hi) >= 0.005) out.push(`Average haul, ${v.short} ${hi - lo < 0.006 ? dec((hi + lo) / 2) : Math.abs(lo) < 0.0005 ? 'up to ' + dec(hi) : Math.abs(hi) < 0.0005 ? 'up to ' + dec(lo) : `${dec(lo)} to ${dec(hi)}`}`); } };
+  const tm = SG.Miles; if (tm && tm.moves(sc)) haul(tm.effect(sc), 1);
+  if (tm && sc.ends && sc.ends.includes('redsea')) haul(tm.effect(SG.SCEN.redsea), -1);
+  if (typeof f.d === 'object') for (const [k, x] of Object.entries(f.d)) out.push(`Cargo volume, ${nm(k)} ${dec(x)}`);
+  if (f.q) for (const [k, x] of Object.entries(f.q)) out.push(x > 0 ? `Ships held up (queues, storage, slower sailing), ${nm(k)} ${dec(x)}` : `Ships released by faster turnarounds, ${nm(k)} ${dec(x)}`);
   if (f.mac) out.push(f.mac > 0 ? 'World economy stronger' : 'World economy weaker');
-  if (f.risk) for (const k of Object.keys(f.risk)) out.push({ red: 'Red Sea and Suez avoided', hra: 'Piracy high-risk area, Indian Ocean', gog: 'Piracy risk, Gulf of Guinea', bsea: 'Black Sea war zone', covid: 'Crew changes blocked', panamaDry: 'Panama Canal restricted' }[k] || k);
+  if (f.risk) for (const k of Object.keys(f.risk)) out.push({ red: f.shut ? 'Suez Canal closed' : 'Red Sea and Suez avoided by most ships', hra: 'Piracy high-risk area, Indian Ocean', gog: 'Piracy risk, Gulf of Guinea', bsea: 'Black Sea war zone', covid: 'Crew changes blocked', panamaDry: 'Panama Canal restricted' }[k] || k);
   if (f.fuel) out.push(`Bunker prices ${pct(f.fuel)}`);
   if (f.spread) out.push(`High/low-sulphur spread ${pct(f.spread)}`);
   if (f.eua) out.push(`Carbon price ${pct(f.eua)}`);

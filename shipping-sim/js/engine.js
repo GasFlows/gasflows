@@ -149,14 +149,15 @@ E.nextDock = (G, s) => s.lastDock + ((E.age(G, s) >= 15 ? 2.5 : 5) * YR);
 
 // ---------- voyages ----------
 // A voyage is a list of legs: {k:'sea', from,to, nm, v, laden, d0, days, route} or {k:'port', at, op, d0, days}
-E.routeFor = (G, s, from, to, laden, avoid) => {
-  const c = E.cls(s);
-  const opts = { suez: laden ? c.suez : true, panama: E.panamaOk(G, c), avoid: new Set(avoid || []) };
-  return SG.route(from, to, opts) || SG.route(from, to, { suez: true, panama: true });
-};
+// The way a ship of class c sails: the canals her trade uses, the risks avoided, and what fits through the narrow waters (SG.passage).
+// f: share of a full cargo on board; laden without f, she loads less where that is cheaper than the long way round.
+E.passage = (G, c, from, to, laden, avoid, f) => SG.passage(c, from, to, { suez: laden ? c.suez : true, panama: E.panamaOk(G, c), avoid: avoid || [], m: G.mk.cur.m, dry: E.risk(G, 'panamaDry') > 0, laden, f: laden ? f : null });
+// a port the ship can reach in ballast without passing waters she is too big for
+E.canReach = (G, s, port) => s.port === port || E.passage(G, E.cls(s), s.port, port, false, []).ok;
+E.routeFor = (G, s, from, to, laden, avoid, f) => E.passage(G, E.cls(s), from, to, laden, avoid, f).rt;
 E.defaultAvoid = G => { const a = []; if (E.risk(G, 'red') >= 2) a.push('red', 'suez'); if (E.risk(G, 'bsea') >= 2) a.push('bsea'); return a; };
-E.seaLeg = (G, s, from, to, laden, speedKey, avoid) => {
-  const rt = E.routeFor(G, s, from, to, laden, avoid);
+E.seaLeg = (G, s, from, to, laden, speedKey, avoid, f) => {
+  const rt = E.routeFor(G, s, from, to, laden, avoid, f);
   const v = E.speeds(G, s)[speedKey || s.speed] + (laden ? 0 : 0.5);
   let days = rt.nm / (v * 24) * 1.04;
   for (const t of rt.tags) if (t === 'suez' || t === 'panama') days += 1 + (t === 'panama' && E.risk(G, 'panamaDry') ? 4 : 0.3);

@@ -35,10 +35,10 @@ E.ballastRatio = (G, cls) => {
 };
 // Standard "market ship" voyage economics used to price cargoes
 E.marketVoyage = (G, cls, load, disch) => {
-  const c = SG.CLASS[cls], av = E.defaultAvoid(G);
-  const rt = SG.route(load, disch, { suez: c.suez, panama: E.panamaOk(G, c), avoid: new Set(av) }) || SG.route(load, disch, { suez: true, panama: true });
+  // a market ship loads less where a canal or strait is too shallow for a full cargo and that is cheaper than going round (f < 1)
+  const c = SG.CLASS[cls], av = E.defaultAvoid(G), ps = E.passage(G, c, load, disch, true, av), rt = ps.rt;
   const br = E.ballastRatio(G, cls), L = rt.nm, B = L * br, v = c.speed;
-  const ops = E.cargoOps(c, c.cap * 0.95);
+  const ops = E.cargoOps(c, c.cap * 0.95 * ps.f);
   let canalD = 0, canal = 0;
   for (const t of rt.tags) if (t === 'suez' || t === 'panama') { canalD += 1.3; canal += E.canalToll(G, c, t, true) * (1 + br * 0.8); }
   const seaL = L / (v * 24) * 1.04, seaB = B / ((v + 0.5) * 24) * 1.04;
@@ -48,7 +48,7 @@ E.marketVoyage = (G, cls, load, disch) => {
   const fuel = fuelT * G.mk.cur.comp;
   const pc = c.port * E.idx(G) * ((SG.PORT_COST[SG.PORTS[load].region] || 1) + (SG.PORT_COST[SG.PORTS[disch].region] || 1));
   const ets = fuelT * 3.114 * G.mk.cur.eua * E.etsShare(G, load, disch) * (seaL / (seaL + seaB));
-  return { rt, L, B, days, seaL, seaB, port, fuelT, costs: fuel + pc + canal + ets, ballastDays: seaB };
+  return { rt, L, B, days, seaL, seaB, port, fuelT, costs: fuel + pc + canal + ets, ballastDays: seaB, f: ps.f, by: ps.by, lim: ps.lim };
 };
 
 // ---------- market lists ----------
@@ -62,8 +62,8 @@ E.mkOrder = (G, cls, opts = {}) => {
   const lanes = E.lanes(G, cls); if (!lanes.length) return null;
   const ln = opts.lane || SG.wpick(G, lanes, l => M.laneW(G, l));
   const ch = opts.ch || E.chartererFor(G, c);
-  const qty = Math.round(c.cap * (c.basis === 'ws' ? 1 : 0.9 + 0.1 * r(G)) / 1000) * 1000;
   const mv = E.marketVoyage(G, cls, ln[0], ln[1]);
+  const qty = Math.min(Math.round(c.cap * (c.basis === 'ws' ? 1 : 0.9 + 0.1 * r(G)) / 1000), Math.floor(c.cap * mv.f / 1000)) * 1000;
   const q = G.mk.cur[cls], ops = E.cargoOps(c, qty), comm = COMM[c.basis];
   let mkt, bb = 0; const tce = q.spot * K * SG.Routes.dev(G, cls, ln[0], ln[1]); // the world rate, with the premium or discount of the loading region
   if (c.basis === 'trip') { mkt = tce; bb = Math.round(mv.ballastDays * (mkt + c.cons * 0.82 * G.mk.cur.comp * 0.75) * 0.9 / 1000) * 1000; }
@@ -76,7 +76,7 @@ E.mkOrder = (G, cls, opts = {}) => {
   const dem = Math.round(q.spot * K * (c.seg === 'dry' ? 1.0 : 1.05) / 500) * 500;
   const o = { id: E.uid(G), cls, ch: ch.name, rating: ch.rating, kind: ch.kind, load: ln[0], disch: ln[1], cargo: ln[3], qty, basis: c.basis, mkt, bb,
     lc0, lc1, exp: G.day + Math.round(opts.exp ?? (3 + 8 * r(G))), lay: ops.lay * 24, dem, despatch: !!ops.despatch, terms: ops.terms, wibon: true, comm,
-    ask: mkt * (0.9 + 0.05 * r(G)), lim: mkt * clamp(1.03 + 0.045 * rn(G), 0.94, 1.16), rounds: 0, counter: null, coa: opts.coa || null, nm: mv.L };
+    ask: mkt * (0.9 + 0.05 * r(G)), lim: mkt * clamp(1.03 + 0.045 * rn(G), 0.94, 1.16), rounds: 0, counter: null, coa: opts.coa || null, nm: mv.L, dl: mv.f < 1 ? mv.by : null };
   if (c.basis === 'ws') { o.flat = E.flatRate(G, mv.L); }
   return o;
 };
@@ -188,7 +188,7 @@ E.estimate = (G, s, o, speedKey, opts = {}) => {
   const avoid = opts.avoid ?? E.defaultAvoid(G);
   const ops = E.cargoOps(c, o.qty);
   const bal = pos.port === o.load ? null : E.seaLeg(G, s, pos.port, o.load, false, speedKey, avoid);
-  const lad = E.seaLeg(G, s, o.load, o.disch, true, speedKey, avoid);
+  const lad = E.seaLeg(G, s, o.load, o.disch, true, speedKey, avoid, o.qty / c.cap);
   const eta = pos.day + (bal ? bal.days : 0);
   const wait = (SG.CONGESTION[o.load] || 0.6) * 0.8 + (SG.CONGESTION[o.disch] || 0.6) * 0.8 + M.wait(G, o.load) + M.wait(G, o.disch);
   const portDays = ops.load * 1.1 + ops.disch * 1.1 + wait + 0.7;
@@ -316,7 +316,7 @@ E.startFixture = (G, s, p) => {
   if (pos !== o.load) legs.push(E.seaLeg(G, s, pos, o.load, false, p.speedKey, avoid));
   const trip = o.basis === 'trip';
   legs.push({ k: 'port', at: o.load, op: 'load', ops: ops.load, chCost: trip });
-  const lad = E.seaLeg(G, s, o.load, o.disch, true, p.speedKey, avoid); lad.chCost = trip; lad.chFuel = trip; legs.push(lad);
+  const lad = E.seaLeg(G, s, o.load, o.disch, true, p.speedKey, avoid, o.qty / c.cap); lad.chCost = trip; lad.chFuel = trip; legs.push(lad);
   legs.push({ k: 'port', at: o.disch, op: 'disch', ops: ops.disch, chCost: trip, chFuel: trip });
   if (trip) legs[legs.length - 3].chFuel = true;
   const freight = trip ? 0 : (o.basis === 'ws' ? p.rate / 100 * o.flat * o.qty : p.rate * o.qty);
@@ -387,7 +387,7 @@ E.autoFix = (G, s) => {
 };
 
 E.reposition = (G, s, port, speedKey) => {
-  if (s.voy || s.st !== 'idle' || s.port === port) return false;
+  if (s.voy || s.st !== 'idle' || s.port === port || !E.canReach(G, s, port)) return false;
   const L = E.seaLeg(G, s, s.port, port, false, speedKey || 'eco', E.defaultAvoid(G));
   E.startVoyage(G, s, { kind: 'ballast', legs: [L, { k: 'port', at: port, op: 'wait', days: 0.2 }] });
   s.emp = null; E.news(G, `${s.name} ballasting to ${SG.PORTS[port].name}`, `Repositioning ${Math.round(L.nm).toLocaleString('en-US')} nm (${L.days.toFixed(0)} days) to be closer to cargoes.`, 'co', s.id);

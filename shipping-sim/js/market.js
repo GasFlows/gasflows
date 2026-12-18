@@ -1,4 +1,5 @@
 // Market engine: historical replay + fundamentals-driven simulation (fleet supply vs demand).
+// Ship demand is cargo volume x ship-days per tonne (js/miles.js: distance, empty voyage, port time) x ships tied up in queues, storage or slow steaming.
 (function () {
 const SG = window.SG;
 const NM = (SG.Y1 - SG.Y0 + 1) * 12; // months of history
@@ -83,7 +84,7 @@ const GLOBALS = ['hsfo', 'vlsfo', 'scrap', 'libor', 'margin', 'opexIdx', 'maxLtv
 M.init = (G, startDay, mode) => {
   const sm = mode === 'hist' ? Math.max(NM, SG.monthIdx(startDay)) : SG.monthIdx(startDay);
   G.mk = { simStart: sm, sim: { cls: {}, g: {} }, fund: {}, macro: 0, segShock: {}, events: [], noise: {}, gx: { b: 0, s: 0, sp: 0 }, cur: {}, evLog: [], seen: [] };
-  for (const c of SG.CLASSES) { G.mk.sim.cls[c.id] = { spot: [], tc1: [], nb: [], u: [], fleet: [], ob: [] }; G.mk.noise[c.id] = { s: 0, t: 0 }; }
+  for (const c of SG.CLASSES) { G.mk.sim.cls[c.id] = { spot: [], tc1: [], nb: [], u: [], fleet: [], ob: [], v: [], t: [] }; G.mk.noise[c.id] = { s: 0, t: 0 }; }
   for (const k of GLOBALS) G.mk.sim.g[k] = [];
   for (const s of Object.keys(SG.SEGMENTS)) G.mk.segShock[s] = 0;
   M.ensure(G, SG.monthIdx(startDay) + 1);
@@ -114,10 +115,22 @@ const seaIn = (G, c, m) => m < seaFrom(G) ? 1 : seaOf(c, m, rateOf(G.mk.sim.cls[
 // what the calendar does to a class, for display: [month index, change vs the yearly average] at the long-run rate
 M.season = c => { const a = SG.SEASON[c.seg]; if (!a) return null; const mu = mean(a), hi = Math.max(...a), lo = Math.min(...a), at = v => a.map((x, i) => x === v ? i : -1).filter(i => i >= 0); return { hi: hi / mu - 1, lo: lo / mu - 1, hiM: at(hi), loM: at(lo) }; };
 
+// utilisation in month m: simulated, or implied by the replayed rate
+M.rateOf = rateOf;
+M.uOf = (G, id, m) => m >= G.mk.simStart ? G.mk.sim.cls[id].u[m - G.mk.simStart] : 0.88 + Math.log(Math.max(Math.min(M.P.cap - .05, M.c(G, id, 'spot', m) / M.lr(G, id, m)) - .25, .03) / .75) / M.P.beta;
 M.ensure = (G, m) => { while (G.mk.simStart + G.mk.sim.g.hsfo.length <= m) simStep(G); };
 
+// The Red Sea was closed to most ships when the replayed history ends (and from late 2023): a simulation that starts then inherits the closure,
+// with its detours, until it ends some months later. The length depends on the game's seed only.
+function inherit(G) {
+  const m0 = G.mk.simStart; if (m0 < 288 || G.mk.events.some(e => e.id === 'redsea')) return;
+  const rest = clamp(Math.round((m0 < 300 ? 16 : 10) + 5 * SG.Routes.gauss(SG.Routes.seed(G), 'redsea', 0)), 5, 28);
+  const e = { id: 'redsea', m: m0 - 2, a: 1, dur: rest + 2, d: SG.dayOf(2023, 10, 19), end: SG.dayOf(SG.Y0 + Math.floor(m0 / 12), m0 % 12, 1) + Math.round(rest * 30.4), on: 1 };
+  M.evHist(G).push(past(e)); G.mk.events.push(e); (G.mk.seen || (G.mk.seen = [])).push(e.id);
+}
 function initFund(G) {
   const m0 = G.mk.simStart, y = SG.Y0 + Math.floor(m0 / 12);
+  inherit(G);
   for (const c of SG.CLASSES) {
     const prevSpot = M.c(G, c.id, 'spot', m0 - 1), lr = SG.CLASS[c.id].lrBase * histG('opexIdx', m0 - 1);
     const r = Math.min(unSea(c, m0 - 1, prevSpot / lr), M.P.cap - 0.05), u = 0.88 + Math.log(Math.max(r - 0.25, 0.03) / 0.75) / M.P.beta;
@@ -130,7 +143,9 @@ function initFund(G) {
     // deliveries, scrapping and speed response: otherwise the hand-over from history jumps
     const P = M.P, avg6 = mean(hist.slice(-6)), speedUp = 1 + P.speed * Math.tanh(Math.log(Math.max(avg6, 0.05)));
     const scr0 = (0.028 / 12) * clamp(Math.pow(1 / Math.max(avg6, 0.05), P.scrExp), 0.45, P.scrCap), S1 = 1 + pipe[0] - scr0;
-    G.mk.fund[c.id] = { D: u * S1 * speedUp / Math.exp(SG.SEGMENTS[c.seg].g / 12), S: 1, pipe, x: 0, hist, nb: M.c(G, c.id, 'nb', m0 - 1) };
+    // w0: ship-days per tonne at the hand-over; from then on longer or shorter hauls move the demand for ships
+    const D = u * S1 * speedUp / Math.exp(SG.SEGMENTS[c.seg].g / 12) / (scenF(G, m0, 'd', c) * scenF(G, m0, 'q', c));
+    G.mk.fund[c.id] = { D, d0: D, w0: SG.Miles.days(G, c.id, m0), S: 1, pipe, x: 0, hist, nb: M.c(G, c.id, 'nb', m0 - 1) };
   }
   void y;
   G.mk.gx = { b: 0, s: 0, sp: 0 };
@@ -210,6 +225,7 @@ M.forceScenario = (G, id) => {
 function simStep(G) {
   const k = G.mk.sim.g.hsfo.length, m = G.mk.simStart + k;
   if (k === 0) initFund(G);
+  if (G.mk.mi0 == null) G.mk.mi0 = m; // first month with stored cargo volumes (later than simStart in saves from before tonne-miles)
   if (G.mk.seaFrom == null) G.mk.seaFrom = m;
   const S = G.mk.sim, rn = () => SG.randn(G);
   const prev = key => M.g(G, key, m - 1);
@@ -264,7 +280,10 @@ function simStep(G) {
     const lead = Math.round(P.lead0 + P.leadK * clamp(globalOb - 0.1, 0, 0.6));
     for (let j = -3; j <= 3; j++) f.pipe[clamp(lead + j, 1, 59)] += f.S * orderRate / 7;
     const speedUp = 1 + P.speed * Math.tanh(Math.log(Math.max(avg6, 0.05)));
-    const u = f.D * evMult(G, c, m) / (f.S * speedUp);
+    // demand for ships: cargo (its trend and cycle x events) x ship-days per tonne against the reference x ships tied up
+    if (f.w0 == null) { f.w0 = SG.Miles.days(G, c.id, m, true); f.d0 = f.D; } // saves from before tonne-miles: today's hauls without events are the reference
+    const vol = evMult(G, c, m), u = f.D * vol * scenF(G, m, 'q', c) * SG.Miles.days(G, c.id, m) / f.w0 / (f.S * speedUp);
+    (cs.v || (cs.v = [])).push(+(f.D / f.d0 * vol).toFixed(5)); (cs.t || (cs.t = [])).push(+(f.D / f.d0).toFixed(5));
     const ratio = rateOf(u), target = lr * Math.min(P.cap, ratio);
     f.x = 0.55 * f.x + sg.vol * P.volK * rn();
     let spot = target * Math.exp(f.x);

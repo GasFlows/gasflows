@@ -81,10 +81,27 @@ T.find = (G, id) => T.get(G).all.find(s => s.id === id);
 // ---------- routes ----------
 // which canals and detours are open today, as bits kept with each passage: 1 Suez, 2 Panama, 4 avoid the Red Sea, 8 avoid the Black Sea
 const AV = [0, 1, 2, 3].map(k => [...(k & 1 ? ['red', 'suez'] : []), ...(k & 2 ? ['bsea'] : [])]);
-const flagsFor = (G, c, laden) => (!laden || c.suez ? 1 : 0) | (E.panamaOk(G, c) ? 2 : 0) | (E.risk(G, 'red') >= 2 ? 4 : 0) | (E.risk(G, 'bsea') >= 2 ? 8 : 0);
+// (when the Red Sea is under attack, the same share of each segment goes round the Cape as in the tonne-mile model; the others still take the risk)
+const rk = { G: null, d: -1 }, risks = G => { if (rk.G !== G || rk.d !== G.day) { rk.G = G; rk.d = G.day; rk.red = E.risk(G, 'red') >= 2; rk.bsea = E.risk(G, 'bsea') >= 2; rk.dry = E.risk(G, 'panamaDry') > 0; } return rk; }; // risks change at most daily
+const shunsRed = (G, c, s) => risks(G).red && (!s || !SG.Miles || G.mk.events.some(e => e.id && SG.SCEN[e.id] && SG.SCEN[e.id].eff.shut && G.day >= e.d && G.day <= e.end) || T.hash(s, 11) < SG.Miles.AVOID[c.seg]);
+// narrow waters the ship is too big or too deep for (SG.WAYS) close the canal bits, or set a bit from 16 up. Laden from a to b, she loads less where
+// a shallow passage is cheaper than going round, as the market ships do, and her cargo (s.q) shrinks to what fits.
+const WB = ['torres', 'belt', 'bosp', 'sing'], avoidOf = fl => [...AV[(fl >> 2) & 3], ...WB.filter((t, i) => fl & (16 << i))];
+const fmemo = new Map();
+const flagsFor = (G, c, laden, s, a, b) => {
+  const k = risks(G), m = G.mk.cur.m, lane = laden && a && b && a !== b, fl = (!laden || c.suez ? 1 : 0) | (E.panamaOk(G, c) ? 2 : 0) | (shunsRed(G, c, s) ? 4 : 0) | (k.bsea ? 8 : 0);
+  const key = c.id + (lane ? a + b : laden ? '+' : '-') + fl + '|' + m + (k.dry ? 'd' : ''); let x = fmemo.get(key);
+  if (!x) {
+    const f = lane ? SG.passage(c, a, b, { suez: !!(fl & 1), panama: !!(fl & 2), avoid: avoidOf(fl), m, dry: k.dry, laden: true }).f : laden ? 1 : null; let g = fl;
+    for (const t of SG.shut(c, m, SG.draftOf(c, f), k.dry)) { if (t === 'suez') g &= ~1; else if (t === 'panama') g &= ~2; else g |= 16 << WB.indexOf(t); }
+    if (fmemo.size > 20000) fmemo.clear(); fmemo.set(key, x = { f, fl: g });
+  }
+  if (s && lane && x.f < 1) s.q = Math.min(s.q, Math.floor(63 * x.f));
+  return x.fl;
+};
 T.flags = flagsFor;
 const rtc = new Map();
-T.route = (a, b, fl) => { const k = a + b + fl; let r = rtc.get(k); if (r === undefined) { r = a === b ? null : SG.route(a, b, { suez: !!(fl & 1), panama: !!(fl & 2), avoid: new Set(AV[fl >> 2]) }) || SG.route(a, b, { suez: true, panama: true }); rtc.set(k, r); } return r; };
+T.route = (a, b, fl) => { const k = a + b + fl; let r = rtc.get(k); if (r === undefined) { r = a === b ? null : SG.route(a, b, { suez: !!(fl & 1), panama: !!(fl & 2), avoid: new Set(avoidOf(fl)) }) || SG.route(a, b, { suez: !!(fl & 1), panama: !!(fl & 2), avoid: new Set(avoidOf(fl & ~12)) }) || SG.route(a, b, { suez: true, panama: true }); rtc.set(k, r); } return r; };
 const days = (G, s, rt, laden) => { let d = rt.nm / (T.speed(G, s, laden) * 24) * 1.04; for (const t of rt.tags) if (t === 'suez' || t === 'panama') d += 1 + (t === 'panama' && E.risk(G, 'panamaDry') ? 4 : 0.3); return d; };
 // ships sail faster in strong markets; container lines have steamed slowly since 2009
 T.speed = (G, s, laden) => { const c = SG.CLASS[s.c], q = G.mk.cur[s.c], x = clamp(q.spot / q.lr, 0.4, 2.5); return c.speed * clamp(0.95 + 0.06 * Math.log(x), 0.86, 1.01) * (c.seg === 'box' ? (SG.yearOf(G.day) < 2009 ? 1 : 0.83) : c.seg === 'lng' ? 0.94 : 1) * (0.97 + 0.06 * T.hash(s, 2)) + (laden ? 0 : 0.4); };
@@ -120,7 +137,7 @@ const period = (G, sh, s, t, init) => {
 };
 const lanes = (G, sh, c) => { let a = sh.ln[c]; if (!a) a = sh.ln[c] = E.lanes(G, c).map(l => [l, M.laneW(G, l)]); return a; };
 // the next cargo: the busier the lane and the nearer its loading port, the more likely
-const nextLane = (G, sh, s, from) => { const fl = flagsFor(G, SG.CLASS[s.c], false); return SG.wpick(sh, lanes(G, sh, s.c), ([l, w]) => { const dv = SG.Routes ? SG.Routes.dev(G, s.c, l[0], l[1]) : 1; const rt = from === l[0] ? null : T.route(from, l[0], fl); return w * dv * dv * Math.exp(-(rt ? rt.nm : 0) / 16000); })[0]; };
+const nextLane = (G, sh, s, from) => { const fl = flagsFor(G, SG.CLASS[s.c], false, s); return SG.wpick(sh, lanes(G, sh, s.c), ([l, w]) => { const dv = SG.Routes ? SG.Routes.dev(G, s.c, l[0], l[1]) : 1; const rt = from === l[0] ? null : T.route(from, l[0], fl); return w * dv * dv * Math.exp(-(rt ? rt.nm : 0) / 16000); })[0]; };
 const DOCKS = new Set(['SHA', 'NGB', 'QDO', 'ULS', 'TYO', 'SIN', 'ALG', 'HAM', 'RTM', 'DAH', 'JUB', 'AUG', 'HOU']);
 const go = (s, st, t, d) => { s.st = st; s.pt = null; s.d0 = t; s.d1 = t + Math.max(0.05, d); };
 // the ship is free at port s.a on day t
@@ -139,7 +156,7 @@ const employ = (G, sh, s, t) => {
   const n = s.nx, lane = n ? null : nextLane(G, sh, s, s.a);
   s.l = n ? n.l : lane[0]; s.d = n ? n.d : lane[1]; s.q = n ? n.q : 56 + Math.floor(8 * rd(sh)); s.w = n ? n.w : s.tc ? s.tc.w : shipper(G, sh, s, lane, 0); if (n && n.r) s.fr = { r: n.r, b: n.b }; s.nx = null;
   if (s.a === s.l) return go(s, S.LOAD, t, portDays(G, s, s.l, true));
-  s.fl = flagsFor(G, c, false); go(s, S.BAL, t, days(G, s, T.route(s.a, s.l, s.fl), false));
+  s.fl = flagsFor(G, c, false, s); go(s, S.BAL, t, days(G, s, T.route(s.a, s.l, s.fl), false));
 };
 // container ships follow the rotation of a liner service
 const liner = (G, sh, s, t) => {
@@ -147,13 +164,13 @@ const liner = (G, sh, s, t) => {
   if (!s.sv || rd(sh) < 0.015 || !SERVICES[s.sv - 1]) { s.sv = 1 + SERVICES.indexOf(SG.wpick(sh, SERVICES, v => v[k] * (v[1].includes(s.a) ? 3 : 1))); const p = SERVICES[s.sv - 1][1]; s.i = p.includes(s.a) ? p.indexOf(s.a) : 0; if (p[s.i] === s.a) s.i = (s.i + 1) % p.length; } else s.i = (s.i + 1) % SERVICES[s.sv - 1][1].length;
   const p = SERVICES[s.sv - 1][1]; if (p[s.i] === s.a) s.i = (s.i + 1) % p.length;
   s.l = s.a; s.d = p[s.i]; s.q = Math.floor(63 * (!FAR.has(s.a) && FAR.has(s.d) ? 0.42 + 0.25 * rd(sh) : 0.68 + 0.28 * rd(sh)));
-  s.fl = flagsFor(G, c, true); go(s, S.LINER, t, days(G, s, T.route(s.a, s.d, s.fl), true));
+  s.fl = flagsFor(G, c, true, s, s.a, s.d); go(s, S.LINER, t, days(G, s, T.route(s.a, s.d, s.fl), true));
 };
 const advance = (G, sh, s) => {
   const t = s.d1;
   switch (s.st) {
     case S.BAL: s.a = s.l; return go(s, S.LOAD, t, portDays(G, s, s.l, true));
-    case S.LOAD: s.a = s.l; s.fl = flagsFor(G, SG.CLASS[s.c], true); return go(s, S.LADEN, t, days(G, s, T.route(s.l, s.d, s.fl), true));
+    case S.LOAD: s.a = s.l; s.fl = flagsFor(G, SG.CLASS[s.c], true, s, s.l, s.d); return go(s, S.LADEN, t, days(G, s, T.route(s.l, s.d, s.fl), true));
     case S.LADEN: s.a = s.d; return go(s, S.DISCH, t, portDays(G, s, s.d, false));
     case S.LINER: s.a = s.d; return go(s, S.CALL, t, 0.8 + 1.4 * rd(sh) + M.wait(G, s.d) * rd(sh));
     default: return employ(G, sh, s, t);
@@ -168,8 +185,8 @@ const midway = (G, sh, s) => {
   } else {
     if (rd(sh) < st.cov) s.tc = period(G, sh, s, t, true);
     const from = SG.wpick(sh, lanes(G, sh, s.c), x => x[1])[0][1], l = nextLane(G, sh, s, from); s.a = from; s.l = l[0]; s.d = l[1]; s.q = 56 + Math.floor(8 * rd(sh)); s.w = s.tc ? s.tc.w : shipper(G, sh, s, l, 0);
-    const legs = []; if (from !== l[0]) { const fl = flagsFor(G, c, false); legs.push([S.BAL, days(G, s, T.route(from, l[0], fl), false), from, fl]); }
-    const fl = flagsFor(G, c, true); legs.push([S.LOAD, portDays(G, s, l[0], true), l[0], fl], [S.LADEN, days(G, s, T.route(l[0], l[1], fl), true), l[0], fl], [S.DISCH, portDays(G, s, l[1], false), l[1], fl]);
+    const legs = []; if (from !== l[0]) { const fl = flagsFor(G, c, false, s); legs.push([S.BAL, days(G, s, T.route(from, l[0], fl), false), from, fl]); }
+    const fl = flagsFor(G, c, true, s, l[0], l[1]); legs.push([S.LOAD, portDays(G, s, l[0], true), l[0], fl], [S.LADEN, days(G, s, T.route(l[0], l[1], fl), true), l[0], fl], [S.DISCH, portDays(G, s, l[1], false), l[1], fl]);
     let u = rd(sh) * legs.reduce((a, b) => a + b[1], 0); for (const g of legs) { if (u <= g[1] || g === legs[legs.length - 1]) { s.pt = null; s.st = g[0]; s.a = g[2]; s.fl = g[3]; s.d0 = t - Math.min(u, g[1] - 0.05); s.d1 = s.d0 + g[1]; return; } u -= g[1]; }
   }
   const len = s.d1 - s.d0, f = rd(sh); s.d0 = t - f * len; s.d1 = s.d0 + len;
@@ -285,7 +302,7 @@ T.pos = (s, t, o) => {
 T.where = (s, t) => { const rt = T.rt(s), f = rt ? clamp((t - s.d0) / (s.d1 - s.d0), 0, 1) : null; return { rt, f, nm: rt ? rt.nm : 0, left: rt ? rt.nm * (1 - f) : 0 }; };
 // expected dates of the rest of the voyage
 T.plan = (G, s) => {
-  const c = SG.CLASS[s.c], o = E.cargoOps(c, c.cap * s.q / 63), fl = flagsFor(G, c, true), sea = () => days(G, s, T.route(s.l, s.d, s.st === S.LADEN ? s.fl : fl), true); let t = s.d1; const out = [];
+  const c = SG.CLASS[s.c], o = E.cargoOps(c, c.cap * s.q / 63), fl = flagsFor(G, c, true, s, s.l, s.d), sea = () => days(G, s, T.route(s.l, s.d, s.st === S.LADEN ? s.fl : fl), true); let t = s.d1; const out = [];
   if (s.st === S.BAL) { out.push(['load', s.l, t]); t += o.load + 1.5; } else if (s.st === S.LOAD) out.push(['sail', s.l, t]);
   if (s.st === S.BAL || s.st === S.LOAD) { t += sea(); out.push(['disch', s.d, t]); } else if (s.st === S.LADEN) out.push(['disch', s.d, t]); else if (s.st === S.DISCH) out.push(['done', s.d, t]);
   return out;

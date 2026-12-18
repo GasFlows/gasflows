@@ -72,7 +72,7 @@ const apply = () => {
   m.off = f.off; m.co = f.co; m.flt = f.co || !(r || f.reg) ? null : s => X.match(s, f.reg, r);
   m.line = r && !f.co ? SG.MAP.lineOf(routeOf(g, r)) : null; m.mark = f.co ? null : r ? p => p === r.load || p === r.disch : f.reg ? p => X.regOf(p) === f.reg : null; m.frev++;
 };
-const routeOf = (g, r) => { const c = SG.CLASS[r.cls]; return SG.route(r.load, r.disch, { suez: c.suez, panama: E.panamaOk(g, c), avoid: new Set(E.defaultAvoid(g)) }) || SG.route(r.load, r.disch, { suez: true, panama: true }); };
+const routeOf = (g, r) => E.passage(g, SG.CLASS[r.cls], r.load, r.disch, true, E.defaultAvoid(g)).rt;
 const shown = g => { const f = U.mf, r = f.rt && X.get(g, f.rt); let n = 0; for (const s of T.get(g).all) if (!s.hid && !f.off.has(SG.CLASS[s.c].seg) && X.match(s, f.reg, r)) n++; return n; };
 U.mapFilter = () => {
   const el = $('#mapflt'), g = G(); if (!el) return; const f = U.mf; if (f.co && !R.co(g, f.co)) f.co = null; if (f.rt && !X.get(g, f.rt)) f.rt = ''; apply();
