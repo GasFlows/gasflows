@@ -577,6 +577,80 @@ S('coalexit', 'tec', -1, 0.35, 24, 'Coal power phase-out speeds up',
   'The UK closed its last coal power station in September 2024; EU coal imports fell sharply in 2023.',
   { d: { KMAX: -0.03, CAPE: -0.01 }, lanes: [['*', 'Northwest Europe', 'coal', 0.4]] });
 
+// ---------------- more precedents from maritime history ----------------
+S('oilembargo', 'geo', -1, 0.12, 6, 'Oil producers embargo the West',
+  'Gulf producers cut output and embargo oil sales to countries that back their enemy. Crude prices quadruple, importers ration fuel and the world economy slides into recession. Tankers ordered in the boom find no cargo.',
+  'The Arab oil embargo of October 1973 on the US and the Netherlands: oil prices quadrupled and large-tanker spot rates fell by more than three quarters between October and December 1973.',
+  { fuel: 0.6, mac: -0.02, d: { VLCC: -0.07, crude: -0.05, product: -0.015 }, lanes: [['Arabian Gulf', 'US Gulf', 'crude', 0.3], ['Arabian Gulf', 'Northwest Europe', 'crude', 0.6]] }, { grp: 'oilpx' });
+S('gulfwar', 'geo', 0, 0.15, 7, 'Invasion of a Gulf oil producer',
+  'One Gulf state invades its neighbour and a UN embargo stops both countries’ oil exports. Other producers pump flat out to fill the gap, oil prices double, war-risk premiums for Gulf calls soar and charterers keep tankers waiting.',
+  'Iraq invaded Kuwait on 2 August 1990; about 4 million barrels a day were lost and oil prices more than doubled by October, until the Gulf War of January–February 1991.',
+  { fuel: 0.4, mac: -0.012, ins: 0.1, port: { 'Arabian Gulf': 0.3 }, q: { crude: 0.015 }, lanes: [['Arabian Gulf', '*', 'crude', 0.85]] }, { grp: 'majorwar' });
+S('gulfrift', 'geo', 0, 0.3, 24, 'Gulf neighbours blockade a member state',
+  'Neighbouring states cut ties with a Gulf country and close their ports to its ships and to cargo bound for it. Containers are stranded at the regional hub, feeder services are rebuilt through other ports and calls take longer.',
+  'In June 2017 Saudi Arabia, the UAE and Bahrain closed their ports to Qatar-bound ships; Qatar rerouted its container trade through Sohar and Salalah in Oman until January 2021.',
+  { wait: { 'Arabian Gulf': 0.6 }, port: { 'Arabian Gulf': 0.05 }, q: { FEED: 0.03, box: 0.005 } });
+S('terror', 'geo', -1, 0.25, 12, 'Terror attacks bring a maritime security clampdown',
+  'Terror attacks shake the largest economy and a tanker is bombed at anchor. Governments impose new port security rules and advance cargo checks, war-risk premiums jump and consumers hold back for a while.',
+  'The attacks of 11 September 2001 led to the ISPS Code (in force July 2004) and US advance-manifest rules; after the tanker Limburg was bombed off Yemen in October 2002, war-risk premiums for Yemeni calls rose sharply and port traffic there halved.',
+  { mac: -0.008, d: { box: -0.015 }, ins: 0.06, psc: 0.2, port: { '*': 0.03 }, wait: { 'US East Coast': 0.5, 'US West Coast': 0.5 } });
+S('deltamilitants', 'geo', -1, 0.35, 9, 'Militants sabotage West African oil',
+  'Militant groups blow up pipelines and export terminals in a big West African producer. Exports fall by a third, terminals declare force majeure and Suezmaxes lose a staple trade to Europe and Asia.',
+  'Attacks by the Niger Delta Avengers cut Nigeria’s oil output to about 1.4 million barrels a day in May 2016, close to a 30-year low; the Forcados terminal was shut for most of the year.',
+  { lanes: [['West Africa', '*', 'crude', 0.7]], d: { SUEZ: -0.02 }, port: { 'West Africa': 0.1 }, ins: 0.02 });
+S('exportqueue', 'chk', 1, 0.35, 8, 'Coal terminal bottleneck queues bulkers',
+  'Coal demand outgrows the rail and terminal capacity of a major export region. Dozens of bulkers wait weeks at anchor to load, tying up a slice of the Panamax and Capesize fleet.',
+  'In 2007 the queue off Newcastle, Australia, reached about 70 ships against an average of 23 in 2006, and Dalrymple Bay averaged 38 ships waiting.',
+  { wait: { 'East Australia': 5 }, q: { KMAX: 0.025, CAPE: 0.02 } });
+S('ballastwater', 'reg', 1, 0.25, 24, 'Ballast water treatment becomes mandatory',
+  'A convention requires every ship to fit an approved ballast water treatment system at its next renewal survey. Retrofits cost up to several million dollars, so owners send many older ships to scrap rather than refit them.',
+  'The IMO Ballast Water Management Convention entered into force on 8 September 2017; existing ships had to fit treatment systems at their survey from 2019 to 2024.',
+  { demo: { dry: 0.4, '*': 0.3 }, opex: 0.005, nb: 0.02, q: { '*': 0.005 } }, { once: true });
+S('mlc', 'reg', -1, 0.3, 18, 'Seafarers’ labour charter enters into force',
+  'A binding labour convention sets minimum standards for seafarers’ contracts, wages, hours of rest, food and repatriation. Port states inspect working and living conditions and detain ships that fall short.',
+  'The ILO Maritime Labour Convention 2006 entered into force on 20 August 2013 and became the fourth pillar of maritime law beside SOLAS, MARPOL and STCW.',
+  { crew: 0.03, psc: 0.25 }, { once: true });
+S('oreexportban', 'cmd', -1, 0.3, 18, 'Exporter bans unprocessed ore',
+  'A big mining country bans exports of raw nickel ore and bauxite to force miners to build smelters at home. Minor-bulk cargoes for Supramaxes and Handysizes disappear until the smelters run.',
+  'Indonesia banned exports of unprocessed nickel ore and bauxite on 12 January 2014; its exports of metal ores fell by about 70% in a month. It eased the ban in 2017 and banned nickel ore again from 2020.',
+  { d: { UMAX: -0.025, HANDY: -0.02, KMAX: -0.005 } });
+S('wtojoin', 'mac', 1, 0.15, 36, 'A giant economy joins the world trading system',
+  'A populous, fast-growing country joins the world trade rules. Factories built for export pour out goods, raw material imports climb and container trades grow by double digits a year.',
+  'China joined the World Trade Organization in December 2001; its exports grew more than fivefold by 2008 and Chinese ports became the world’s busiest.',
+  { mac: 0.012, d: { box: 0.04, dry: 0.025, chem: 0.01 }, ord: { box: 0.3 } }, { once: true });
+S('deliverywave', 'ind', -1, 0.3, 12, 'Postponed newbuildings all deliver at once',
+  'Ships ordered at the top of the boom, then postponed, leave the yards in a flood. The bulk carrier fleet grows by a tenth in a year, rates sink and values follow; owners scrap older ships to make room.',
+  'The dry bulk fleet grew by more than 10% a year in 2010–2012, with a record 12 million dwt delivered in January 2012; the Baltic Dry Index fell to 647 in February 2012.',
+  { fleet: { dry: 0.03 }, val: { dry: -0.06 }, nb: { dry: -0.03 }, demo: { dry: 0.3 } });
+S('tankerorders', 'ind', -1, 0.3, 12, 'Tanker ordering boom',
+  'Record tanker earnings set off an ordering spree. The orderbook swells to a large share of the fleet, yard slots for every ship type fill up and the new tonnage arrives just as the market turns.',
+  'More tanker tonnage was on order in 1973 than at any other time, mostly VLCCs; after the oil shock, new ships went straight into lay-up and by 1976 almost a fifth of the fleet was idle.',
+  { ord: { crude: 1.0, product: 0.5 }, nb: { crude: 0.08, '*': 0.03 } });
+S('epidemic', 'soc', -1, 0.3, 5, 'Regional epidemic in Asia',
+  'A new respiratory disease spreads through southern China and Southeast Asia. Ports screen crews and quarantine ships, crew changes are restricted and factories slow down for a few months.',
+  'SARS in 2003 spread from southern China to Hong Kong, Singapore and beyond; ports in the region imposed health checks and quarantine on crews.',
+  { mac: -0.005, d: { box: -0.015 }, crew: 0.02, wait: { China: 0.4, 'Southeast Asia': 0.2 } }, { grp: 'pandemic' });
+S('balticice', 'env', 0, 0.35, 2, 'Severe ice in the Baltic',
+  'A hard winter freezes the Gulf of Finland and the northern Baltic. Only ice-class ships may enter, convoys wait for icebreakers and tankers are delayed for days at loading ports.',
+  'The winters of 2009–10 and 2010–11 brought the worst Baltic ice in decades; ships waited days for icebreakers in the Gulf of Finland.',
+  { wait: { Baltic: 1.5 }, q: { AFRA: 0.015 }, ins: 0.02 }, { mo: [1, 2, 3] });
+S('gulffreeze', 'env', 0, 0.3, 1, 'Deep freeze shuts the US Gulf Coast',
+  'An Arctic blast freezes wells, power plants and pipelines across the US Gulf Coast. Refineries and petrochemical plants shut, exports stop for days and fuel cargoes are rushed in from Europe.',
+  'Winter Storm Uri, February 2021: Gulf Coast refinery runs fell by 28% in a week and more than 60 petrochemical plants reported outages.',
+  { wait: { 'US Gulf': 1.5 }, lanes: [['US Gulf', '*', '*', 0.5]], shift: 0.12, d: { MR: 0.04, product: 0.015 } }, { mo: [12, 1, 2] });
+S('liquefaction', 'svc', -1, 0.3, 6, 'Wet ore cargoes sink bulk carriers',
+  'Several bulk carriers capsize within weeks after their nickel ore cargoes liquefy in heavy seas. Insurers and flag states tighten moisture testing and masters are urged to refuse doubtful cargoes.',
+  'Three bulk carriers loaded with Indonesian nickel ore sank between October and December 2010 with the loss of 44 seafarers; Bulk Jupiter sank with a bauxite cargo in January 2015.',
+  { psc: 0.1, ins: 0.02 }, { dec: { need: 'ship', segs: 'dry', t: 'Doubtful moisture certificate', x: 'A shipper offers {ship} a cargo of ore. Its moisture certificate looks old and the crew’s can test suggests the cargo is wet.', o: [
+    ['test', 'Stop loading and have the cargo tested independently', '{cost} and 3 days lost; reputation +1', { cost: 40, off: 3, rep: 1 }],
+    ['load', 'Load on the shipper’s certificate', 'No cost now; 8% chance the cargo shifts at sea: {gcost}, 20 days lost and reputation −10', { gamble: [0.08, 2500, -10, 20], sz: 1 }]] } });
+S('boxfire', 'svc', -1, 0.3, 6, 'Fires on container ships',
+  'A string of fires on large container ships, many started by undeclared dangerous goods, kills crew and destroys cargo. Insurers raise premiums and carriers tighten cargo screening.',
+  'Maersk Honam (March 2018, five crew died) and X-Press Pearl, which burned and sank off Sri Lanka in May–June 2021.',
+  { ins: 0.04 }, { dec: { need: 'ship', segs: 'box', t: 'Smoke in a cargo hold', x: 'Smoke is detected in a hold of {ship}. The manifest shows nothing dangerous in that bay.', o: [
+    ['divert', 'Flood the hold with CO₂ and divert to the nearest port', '{cost} and 5 days lost', { cost: 250, off: 5, sz: 1 }],
+    ['continue', 'Fight it with the crew and keep to the schedule', 'No cost now; 25% chance the fire spreads: {gcost}, 25 days lost and reputation −8', { gamble: [0.25, 2500, -8, 25], sz: 1 }]] } });
+
 // =====================================================================================================
 // Hypothetical future scenarios. Not history: plausible shocks for the simulated years from 2026, each
 // explained by the real trend or risk it extrapolates (its basis, stored in ref). They never fire before
