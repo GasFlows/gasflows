@@ -404,7 +404,7 @@ E.inspect = (G, o) => { const c = 15 * K * E.idx(G); E.book(G, 'ga', -c); o.insp
 E.buyShip = (G, o, price) => {
   G.snp = G.snp.filter(x => x !== o);
   const dep = price * 0.1; E.ensureCash(G, dep); E.cash(G, 'ships', -dep);
-  const deal = { id: E.uid(G), o, price, dep, deliv: G.day + Math.round(20 + 25 * r(G)) };
+  const deal = { id: E.uid(G), o, price, dep, depM: G.led.m, deliv: G.day + Math.round(20 + 25 * r(G)) };
   (G.snpDeals = G.snpDeals || []).push(deal); SG.Rivals.soldToPlayer(G, o, price);
   E.news(G, 'Memorandum of Agreement signed', `${SG.CLASS[o.cls].name}, built ${SG.yearOf(o.built)} (${o.yard}), bought from ${o.seller} for $${(price / MIL).toFixed(1)}m. 10% deposit paid; delivery around ${SG.fmtDate(deal.deliv)}.`, 'co');
   return deal;
@@ -414,6 +414,8 @@ E.snpDeliver = (G, d) => {
   E.ensureCash(G, d.price - d.dep); E.cash(G, 'ships', -(d.price - d.dep)); if (SG.Inv) SG.Inv.cover(G);
   const s = E.makeShip(G, { cls: o.cls, built: o.built, yard: o.yard, eco: o.ext.eco, scrubber: o.ext.scrubber, bwts: o.ext.bwts, cond: o.cond, flag: G.co.flag, port: o.port, cost: d.price, bv: d.price, lastDock: o.built + Math.floor(o.age / 5) * 5 * YR });
   if (E.age(G, s) >= 15) s.lastDock = G.day - YR * (r(G) * 2);
+  s.sl = { from: d.depM ?? G.led.m, cur: { cf_ships: -(d.price - d.dep) }, hist: [] };
+  if (d.depM != null && d.depM < G.led.m) s.sl.hist.push({ m: d.depM, cf_ships: -Math.round(d.dep) }); else s.sl.cur.cf_ships -= d.dep; // the deposit was paid in an earlier month
   G.ships.push(s);
   E.alert(G, `${s.name} delivered`, `Second-hand ${SG.CLASS[o.cls].name} taken over at ${SG.PORTS[o.port].name}, renamed and reflagged to ${SG.FLAG[G.co.flag].name}. Condition ${Math.round(o.cond)}%.`, s.id, true);
   if (G.co.cash < 0) E.alert(G, 'Cash overdrawn after delivery', 'Arrange financing (Finance tab, Debt and financing) against the new ship.', null, true);
@@ -438,10 +440,10 @@ E.saleDay = (G, s) => {
 E.completeSale = (G, s) => {
   if (s.voy && s.voy.kind !== 'trade') { s.saleDay = G.day + 3; return; }
   const price = s.salePrice, comm = price * 0.01;
-  E.cash(G, 'sales', price - comm);
-  E.pl(G, 'gain', price - comm - s.bv);
+  E.cash(G, 'sales', price - comm); E.sl(G, s, 'cf_sales', price - comm);
+  E.pl(G, 'gain', price - comm - s.bv); E.sl(G, s, 'gain', price - comm - s.bv);
   E.releaseCollateral(G, s);
-  G.ships = G.ships.filter(x => x !== s);
+  E.retire(G, s); G.ships = G.ships.filter(x => x !== s);
   SG.Rivals.boughtFromPlayer(G, s);
   E.news(G, `${s.name} delivered to ${s.buyer ? SG.Rivals.name(G, s.buyer) : 'buyers'}`, `Proceeds $${(price / MIL).toFixed(1)}m; book ${price - comm - s.bv >= 0 ? 'gain' : 'loss'} $${(Math.abs(price - comm - s.bv) / MIL).toFixed(1)}m.`, 'co');
 };
@@ -453,17 +455,17 @@ E.scrapShip = (G, s, green) => {
   return null;
 };
 E.completeScrap = (G, s) => {
-  E.cash(G, 'sales', s.salePrice); E.pl(G, 'gain', s.salePrice - s.bv);
+  E.cash(G, 'sales', s.salePrice); E.pl(G, 'gain', s.salePrice - s.bv); E.sl(G, s, 'cf_sales', s.salePrice); E.sl(G, s, 'gain', s.salePrice - s.bv);
   G.co.rep = clamp(G.co.rep + (s.green ? 1.5 : -4), 0, 100);
   E.releaseCollateral(G, s);
-  G.ships = G.ships.filter(x => x !== s);
+  E.retire(G, s); G.ships = G.ships.filter(x => x !== s);
   E.news(G, `${s.name} recycled`, s.green ? 'Responsible recycling noted by charterers and banks.' : 'NGOs criticise beaching practices; reputation suffers.', s.green ? 'co' : 'bad');
 };
 E.releaseCollateral = (G, s) => {
   for (const l of G.loans.filter(l => l.ships && l.ships.includes(s.id))) {
     const share = l.ships.length === 1 ? 1 : (E.value(G, s) / Math.max(1, l.ships.reduce((a, id) => { const x = E.ship(G, id); return a + (x ? E.value(G, x) : 0); }, 0)));
     const pay = Math.min(l.bal, l.bal * share * 1.0);
-    E.cash(G, 'debt', -pay); if (l.kind === 'lease') E.book(G, 'fin', -pay * 0.01); // lessors charge 1% to end a lease early
+    E.cash(G, 'debt', -pay); E.sl(G, s, 'cf_debt_out', -pay); if (l.kind === 'lease') { E.book(G, 'fin', -pay * 0.01); E.sl(G, s, 'fin', -pay * 0.01); } // lessors charge 1% to end a lease early
     l.bal -= pay; l.amortQ *= (1 - share); l.ships = l.ships.filter(id => id !== s.id);
     if (l.bal < 1000) G.loans = G.loans.filter(x => x !== l);
     E.news(G, `${l.lender}: loan prepaid`, `$${(pay / MIL).toFixed(1)}m mandatory prepayment on sale of ${s.name}.`, 'co');
@@ -536,7 +538,7 @@ E.takeLoan = (G, o, amt) => {
   const a = Math.min(amt || o.amt, o.amt);
   const l = { id: E.uid(G), kind: o.kind, lender: o.lender, amt: a, bal: a, margin: o.margin, start: G.day, end: Math.round(G.day + o.termY * YR), amortQ: a / (o.profileY * 4), nextQ: G.day + 91, ships: o.ships.slice(), vmc: o.vmc, coupon: o.coupon || null };
   G.loans.push(l);
-  E.cash(G, 'debt', a); E.book(G, 'fin', -a * o.fee);
+  E.cash(G, 'debt', a); E.book(G, 'fin', -a * o.fee); E.slLoan(G, l, 'cf_debt_in', a); E.slLoan(G, l, 'fin', -a * o.fee);
   E.news(G, `${o.lender}: ${o.kind === 'lease' ? 'sale & leaseback' : o.kind === 'eca' ? 'ECA-backed loan' : 'term loan'} drawn`, `$${(a / MIL).toFixed(1)}m at LIBOR + ${o.margin.toFixed(2)}%, ${o.termY}-year term, ${o.profileY}-year profile${o.termY < o.profileY ? ' (balloon at maturity)' : ''}.`, 'co');
   return l;
 };
@@ -555,7 +557,7 @@ E.issueBond = (G, o, amt) => {
   E.news(G, 'Senior unsecured bond issued', `$${(amt / MIL).toFixed(0)}m, ${o.coupon.toFixed(2)}% fixed coupon, ${o.termY}-year bullet. Covenants: liquidity ≥ $20m or 5% of debt, equity ratio ≥ 30%.`, 'co');
   return l;
 };
-E.prepay = (G, l, amt) => { const a = Math.min(amt, l.bal, Math.max(0, G.co.cash)); E.cash(G, 'debt', -a); l.bal -= a; l.amortQ = Math.min(l.amortQ, l.bal); if (l.kind === 'bond' && a > 0) E.book(G, 'fin', -a * 0.02); if (l.bal < 1000) G.loans = G.loans.filter(x => x !== l); return a; };
+E.prepay = (G, l, amt) => { const a = Math.min(amt, l.bal, Math.max(0, G.co.cash)); E.cash(G, 'debt', -a); E.slLoan(G, l, 'cf_debt_out', -a); l.bal -= a; l.amortQ = Math.min(l.amortQ, l.bal); if (l.kind === 'bond' && a > 0) E.book(G, 'fin', -a * 0.02); if (l.bal < 1000) G.loans = G.loans.filter(x => x !== l); return a; };
 E.loanRate = (G, l) => l.coupon != null ? l.coupon : G.mk.cur.libor + l.margin;
 
 // ---------- equity (Ch.7 equity finance: private equity, IPO, preferred equity) ----------
@@ -634,13 +636,13 @@ E.closeHedge = (G, h) => { E.hedgeMark(G); E.book(G, 'hedge', h.mtm - Math.abs(h
 E.financeDay = G => {
   for (const l of G.loans.slice()) {
     if (G.day >= l.nextQ) {
-      const int = l.bal * E.loanRate(G, l) / 100 / 4; E.book(G, 'interest', -int);
-      const am = Math.min(l.bal, l.amortQ); if (am > 0) { E.cash(G, 'debt', -am); l.bal -= am; }
+      const int = l.bal * E.loanRate(G, l) / 100 / 4; E.book(G, 'interest', -int); E.slLoan(G, l, 'interest', -int);
+      const am = Math.min(l.bal, l.amortQ); if (am > 0) { E.cash(G, 'debt', -am); E.slLoan(G, l, 'cf_debt_out', -am); l.bal -= am; }
       l.nextQ += 91;
     }
     if (G.day >= l.end) {
       if (l.bal > 0) {
-        if (E.ensureCash(G, l.bal)) { E.cash(G, 'debt', -l.bal); E.news(G, `${l.lender}: ${l.kind === 'bond' ? 'bond redeemed' : 'balloon repaid'}`, `$${(l.bal / MIL).toFixed(1)}m repaid at maturity.`, 'co'); l.bal = 0; }
+        if (E.ensureCash(G, l.bal)) { E.cash(G, 'debt', -l.bal); E.slLoan(G, l, 'cf_debt_out', -l.bal); E.news(G, `${l.lender}: ${l.kind === 'bond' ? 'bond redeemed' : 'balloon repaid'}`, `$${(l.bal / MIL).toFixed(1)}m repaid at maturity.`, 'co'); l.bal = 0; }
         else if (!l.warned) { l.warned = true; l.end = G.day + 60; E.alert(G, `${l.lender}: maturity`, `$${(l.bal / MIL).toFixed(1)}m falls due and cash is short. Refinance (Finance tab, Debt and financing) or sell assets within 60 days.`, null, true); continue; }
         else { G.over = { reason: `Payment default: the ${l.kind} from ${l.lender} could not be repaid at maturity.` }; return; }
       }
@@ -679,23 +681,23 @@ E.financeMonth = G => {
 E.covenantResolve = (G, p, opt) => {
   const l = G.loans.find(x => x.id === p.loan); if (!l) return;
   if (opt === 'prepay') { const a = E.prepay(G, l, p.cure); if (a < p.cure * 0.99) E.alert(G, 'Covenant cure incomplete', 'Not enough cash to restore the ratio.', null, false); }
-  else if (opt === 'waiver') { if (r(G) < (G.co.rep > 55 ? 0.8 : 0.5)) { E.book(G, 'fin', -l.bal * 0.005); l.margin += 0.5; l.waiverTill = G.day + 365; E.news(G, `${l.lender} grants a waiver`, 'Covenant waived for 12 months; margin increased by 0.5%.', 'co'); } else { E.alert(G, `${l.lender} refuses a waiver`, 'The bank will enforce: cure or sell collateral.', null, true); E.forceSale(G, l); } }
+  else if (opt === 'waiver') { if (r(G) < (G.co.rep > 55 ? 0.8 : 0.5)) { E.book(G, 'fin', -l.bal * 0.005); E.slLoan(G, l, 'fin', -l.bal * 0.005); l.margin += 0.5; l.waiverTill = G.day + 365; E.news(G, `${l.lender} grants a waiver`, 'Covenant waived for 12 months; margin increased by 0.5%.', 'co'); } else { E.alert(G, `${l.lender} refuses a waiver`, 'The bank will enforce: cure or sell collateral.', null, true); E.forceSale(G, l); } }
   else E.forceSale(G, l);
 };
 E.forceSale = (G, l) => {
   const ships = l.ships.map(id => E.ship(G, id)).filter(Boolean).sort((a, b) => E.value(G, a) - E.value(G, b));
   const s = ships[0]; if (!s) return;
   const price = E.value(G, s) * 0.85;
-  E.cash(G, 'sales', price); E.pl(G, 'gain', price - s.bv);
-  const pay = Math.min(l.bal, price); E.cash(G, 'debt', -pay); l.bal -= pay; l.ships = l.ships.filter(id => id !== s.id);
+  E.cash(G, 'sales', price); E.pl(G, 'gain', price - s.bv); E.sl(G, s, 'cf_sales', price); E.sl(G, s, 'gain', price - s.bv);
+  const pay = Math.min(l.bal, price); E.cash(G, 'debt', -pay); E.sl(G, s, 'cf_debt_out', -pay); l.bal -= pay; l.ships = l.ships.filter(id => id !== s.id);
   if (l.bal < 1000) G.loans = G.loans.filter(x => x !== l);
-  G.ships = G.ships.filter(x => x !== s); G.co.rep = clamp(G.co.rep - 5, 0, 100);
+  E.retire(G, s); G.ships = G.ships.filter(x => x !== s); G.co.rep = clamp(G.co.rep - 5, 0, 100);
   E.news(G, `${l.lender} forces the sale of ${s.name}`, `Distressed sale at $${(price / MIL).toFixed(1)}m (15% below market). Reputation with banks suffers.`, 'bad');
 };
 E.unpaidResolve = (G, s, p, opt) => {
   if (!s || !s.emp) return;
   if (opt === 'withdraw') { E.news(G, `${s.name} withdrawn from ${p.ch}`, 'Notice of withdrawal served; the ship is free to trade.', 'co', s.id); s.emp.end = G.day; E.redeliver(G, s); }
-  else { if (r(G) < 0.55) { s.emp.def = false; E.book(G, 'hire', s.emp.rate * 7.5); E.news(G, `${p.ch} pays`, 'Outstanding hire received.', 'co', s.id); } else { E.alert(G, `${p.ch} defaults`, 'Charterers are insolvent; the charter is terminated.', s.id, true); s.emp.end = G.day; E.redeliver(G, s); } }
+  else { if (r(G) < 0.55) { s.emp.def = false; E.book(G, 'hire', s.emp.rate * 7.5); E.sl(G, s, 'hire', s.emp.rate * 7.5); E.news(G, `${p.ch} pays`, 'Outstanding hire received.', 'co', s.id); } else { E.alert(G, `${p.ch} defaults`, 'Charterers are insolvent; the charter is terminated.', s.id, true); s.emp.end = G.day; E.redeliver(G, s); } }
 };
 
 // ---------- company policies (Ch.1, 2, 4, 5, 6, 8, 9, 10) ----------
@@ -726,7 +728,7 @@ E.starter = (G, seg) => {
     const v = M.value(G, cls, age, 82, { eco: E.year(G) - age >= 2013 }) * MIL;
     const built = Math.round(G.day - age * YR);
     const s = E.makeShip(G, { cls, built, cond: 84 - age * 0.6, eco: E.year(G) - age >= 2013, bwts: E.year(G) - age >= 2017, port: SG.pick(G, ports), cost: v, bv: v, lastDock: built + Math.floor(age / 5) * 5 * YR, yard: age > 8 ? 'JP' : 'KR' });
-    E.cash(G, 'ships', -v); G.ships.push(s); ids.push(s.id);
+    E.cash(G, 'ships', -v); E.sl(G, s, 'cf_ships', -v); G.ships.push(s); ids.push(s.id);
   }
   void c;
   const off = E.loanOffer(G, 'bank', ids);

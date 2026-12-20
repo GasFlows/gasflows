@@ -114,7 +114,7 @@ const PL = [['Revenue', [['Freight', 'freight'], ['Demurrage', 'dem'], ['Time-ch
 U.views.finance = () => {
   const g = G(), co = g.co, fv = E.fleetValue(g), debt = E.debt(g), nbv = E.nbValue(g), hm = E.hedgeMtm(g), pref = g.prefs.reduce((a, p) => a + p.amt, 0), nav = E.nav(g);
   const stake = co.playerShares / co.shares;
-  const tabs = [['overview', 'Overview'], ['accounts', 'Accounts'], ['debt', 'Debt and financing', g.loans.length + g.prefs.length], ['hedging', 'Hedging', g.hedges.length], ['invest', 'Investments', SG.Inv.KEYS.filter(k => SG.Inv.val(g, k) > 0).length]], cur = U.subOf('finance', tabs);
+  const tabs = [['overview', 'Overview'], ['accounts', 'Accounts'], ['debt', 'Debt and financing', g.loans.length + g.prefs.length], ['hedging', 'Hedging', g.hedges.length], ['vessels', 'By vessel', g.ships.length], ['invest', 'Investments', SG.Inv.KEYS.filter(k => SG.Inv.val(g, k) > 0).length]], cur = U.subOf('finance', tabs);
   let h = `<section class="head"><h1>Finance</h1><p class="mute">Balance sheet at market values, profit and loss, debt, equity and hedging (Ch.7).</p></section>${U.subNav('finance', tabs, cur, 'Finance')}`;
   if (cur === 'overview') h += `<div class="kpis five"><div><span>Cash</span><b class="${co.cash < 0 ? 'neg' : ''}">${F.m(co.cash)}</b></div>${SG.Inv.total(g) ? `<div><span>Investments</span><b>${F.m(SG.Inv.total(g))}</b></div>` : ''}<div><span>Fleet at market</span><b>${F.m(fv)}</b></div><div><span>Debt</span><b>${F.m(debt)}</b></div><div><span>Loan-to-value</span><b>${fv ? F.p(debt / fv) : '–'}</b></div><div><span>Net asset value</span><b>${F.m(nav)}</b></div><div><span>Your stake</span><b>${(stake * 100).toFixed(1)}%</b></div><div><span>Your wealth</span><b>${F.m(E.wealth(g))}</b></div>${co.listed ? `<div><span>Share price / NAV</span><b>${F.p(SG.SM.pnav(g))}</b></div><div><span>Market cap</span><b>${F.m(E.marketCap(g))}</b></div>` : ''}</div>
   ${SG.FH ? SG.FH.panel(g) : ''}
@@ -122,6 +122,7 @@ U.views.finance = () => {
   if (cur === 'accounts') h += `<div class="grid2"><div class="panel"><h3>Balance sheet</h3><table class="mini fin"><tbody><tr><td>Cash</td><td>${F.m(co.cash)}</td></tr>${SG.Inv.total(g) ? `<tr><td>Investments at market value</td><td>${F.m(SG.Inv.total(g))}</td></tr>` : ''}<tr><td>Ships at market value</td><td>${F.m(fv)}</td></tr><tr><td>Newbuilding contracts</td><td>${F.m(nbv)}</td></tr><tr><td>Hedges at market</td><td>${F.m(hm)}</td></tr><tr class="tot"><td>Total assets</td><td>${F.m(co.cash + SG.Inv.total(g) + fv + nbv + hm)}</td></tr>${['bank', 'eca', 'lease', 'bond'].map(k => { const v = g.loans.filter(l => l.kind === k).reduce((a, l) => a + l.bal, 0); return v ? `<tr><td>${{ bank: 'Bank loans', eca: 'ECA loans', lease: 'Sale & leaseback', bond: 'Bonds' }[k]}</td><td>−${F.m(v)}</td></tr>` : ''; }).join('')}${pref ? `<tr><td>Preferred equity</td><td>−${F.m(pref)}</td></tr>` : ''}<tr class="tot"><td>Net asset value</td><td>${F.m(nav)}</td></tr></tbody></table></div>
   <div class="panel"><h3>Profit and loss</h3>${plTable(g)}</div></div>
   <div class="panel"><h3>Cash flow statement</h3>${cfTable(g)}</div>`;
+  if (cur === 'vessels') h += vesselView(g);
   if (cur === 'invest') h += U.invView(g);
   if (cur === 'debt') {
   // loans
@@ -181,6 +182,105 @@ const pePanel = g => {
   if (H.length) h += `<h4>Past investors</h4>${H.map(x => `<div class="li"><span><b>${esc(x.fund)}</b><small>${F.m(x.amt)} from ${SG.yearOf(x.day)} to ${SG.yearOf(x.exit)}: ${esc(x.how)}, ${F.m(x.value)} back, ${F.p(x.irr)} a year</small></span></div>`).join('')}`;
   return h + '</div>';
 };
+// ---------- earnings and cash flow of each ship (E.sl: the ship ledger) ----------
+// months: 0 = this month so far, 12 = the last 12 months, anything larger = everything recorded
+U.slSum = (L, months) => {
+  const a = {}; if (!L) return a;
+  const rows = (months > 0 ? L.hist.slice(-months) : []).concat([L.cur]); if (months > L.hist.length && L.old) rows.unshift(L.old);
+  for (const r of rows) for (const k in r) if (k !== 'm') a[k] = (a[k] || 0) + r[k];
+  return a;
+};
+const SV = (L, ks) => ks.reduce((a, k) => a + (L[k] || 0), 0);
+const SL_REV = ['freight', 'dem', 'hire', 'pool'], SL_VOY = ['bunkers', 'ports', 'canal', 'comm', 'ets', 'war'], SL_RUN = ['opex', 'mgmt', 'ins', 'flag', 'dd', 'claims'];
+const SL_INV = ['cf_ships', 'cf_nb', 'cf_upgr', 'cf_sales'], SL_FIN = ['cf_debt_in', 'cf_debt_out', 'interest', 'fin', 'invinc'];
+// the figures every view needs from a ship's ledger
+U.slCalc = L => {
+  const rev = SV(L, SL_REV), voy = SV(L, SL_VOY), tcin = L.tcin || 0, run = SV(L, SL_RUN), ebitda = rev + voy + tcin + run;
+  const inv = SV(L, SL_INV), fin = SV(L, SL_FIN);
+  return { rev, voy, tcin, net: rev + voy, tce: rev + voy + tcin, run, ebitda, dep: L.dep || 0, int: L.interest || 0, fees: L.fin || 0, gain: L.gain || 0,
+    result: ebitda + (L.dep || 0) + (L.interest || 0) + (L.fin || 0) + (L.gain || 0) + (L.invinc || 0), inv, fin, cash: ebitda + inv + fin };
+};
+// days the ship was in the fleet during the period (for $/day figures)
+const monthStart = m => SG.dayOf(SG.Y0 + Math.floor(m / 12), m % 12, 1);
+U.slDays = (g, s, L, months) => {
+  const m0 = months > 0 ? Math.max(L.from, g.led.m - Math.min(months, L.hist.length)) : months === 0 ? g.led.m : L.from;
+  return Math.max(1, g.day - Math.max(monthStart(m0), s.acq ?? 0));
+};
+const slTd = (v, tone) => `<td class="${v < -500 ? 'neg' : tone && v > 500 ? 'pos' : ''}">${Math.abs(v) < 500 ? '–' : Math.abs(v) < 1e5 ? F.k(v) : F.m(v)}</td>`;
+U.shipEarn = s => {
+  const g = G(), L = s.sl;
+  let h = '<section class="ms"><h3>Earnings and cash flow</h3>';
+  if (!L) return h + '<p class="mute small">Figures start with her first earnings or costs.</p></section>';
+  const since = L.from > SG.monthIdx(s.acq ?? 0) ? `Since ${SG.fmtMonth(L.from)}` : s.own === 'tcin' ? 'Since chartered in' : 'Since she joined';
+  const cols = [['This month', 0], ['Last 12 months', 12], [since, 1e5]].map(([l, n]) => { const S = U.slSum(L, n); return { l, n, S, c: U.slCalc(S), days: U.slDays(g, s, L, n) }; });
+  const row = (l, f, cls, tone) => { const v = cols.map(f); return cls === 'opt' && v.every(x => Math.abs(x) < 500) ? '' : `<tr class="${cls || ''}"><td>${l}</td>${v.map(x => slTd(x, tone)).join('')}</tr>`; };
+  const lines = (keys, names) => keys.map((k, i) => row(names[i], c => c.S[k] || 0, 'opt')).join('');
+  const pd = (l, f) => `<tr><td>${l}</td>${cols.map(c => `<td>${c.days >= 28 ? F.d(f(c) / c.days) : '–'}</td>`).join('')}</tr>`; // a few days of lumpy freight say little
+  h += `<p class="mute small">How she earns her money: freight or hire, less voyage costs, gives her net earnings (the time-charter equivalent); less running costs, her operating result. Depreciation and interest on her loans give her net result. Shore overheads, hedges and unsecured debt stay with the company.</p>
+  <div class="tablewrap"><table class="mini fin pl cfs"><thead><tr><th></th>${cols.map(c => `<th>${c.l}</th>`).join('')}</tr></thead><tbody>
+  <tr class="grp"><td colspan="4">Earnings calculation</td></tr>
+  ${lines(SL_REV, ['Freight', 'Demurrage', 'Time-charter hire', 'Pool earnings'])}${row('Revenue', c => c.c.rev, 'cfsum')}
+  ${lines(SL_VOY, ['Bunkers', 'Port costs', 'Canal tolls', 'Commissions', 'EU ETS', 'War risk and security'])}${row('Net voyage earnings', c => c.c.net, 'cfsum', true)}
+  ${row('Charter-in hire paid', c => c.c.tcin, 'opt')}
+  ${lines(SL_RUN, ['Operating expenses', 'Management fees', 'Insurance', 'Flag and tonnage tax', 'Dry docking', 'Claims and incidents'])}
+  ${row('Operating result (EBITDA)', c => c.c.ebitda, 'cfsum', true)}
+  ${row('Depreciation', c => c.c.dep, 'opt')}${row('Interest on her loans', c => c.c.int, 'opt')}${row('Loan fees', c => c.c.fees, 'opt')}${row('Gain on sale', c => c.c.gain, 'opt')}${row('Refund interest', c => c.S.invinc || 0, 'opt')}
+  <tr class="tot"><td>Net result</td>${cols.map(c => slTd(c.c.result, true)).join('')}</tr>
+  <tr class="grp"><td colspan="4">Per day in the fleet</td></tr>
+  <tr><td>Days</td>${cols.map(c => `<td>${Math.round(c.days)}</td>`).join('')}</tr>
+  ${pd('Net earnings (TCE) per day', c => c.c.tce)}${pd('Running costs per day, with dry docking', c => -c.c.run)}
+  ${pd('Cash breakeven per day: running costs, interest and loan repayments', c => -(c.c.run + c.c.int + c.c.fees + (c.S.cf_debt_out || 0)))}
+  <tr class="grp"><td colspan="4">Cash flow</td></tr>
+  ${row('Cash from operations (EBITDA)', c => c.c.ebitda, '', true)}
+  ${row('Bought', c => c.S.cf_ships || 0, 'opt')}${row('Newbuilding instalments', c => c.S.cf_nb || 0, 'opt')}${row('Retrofits and life extension', c => c.S.cf_upgr || 0, 'opt')}${row('Sold or recycled', c => c.S.cf_sales || 0, 'opt')}
+  ${row('Loans drawn on her', c => c.S.cf_debt_in || 0, 'opt')}${row('Interest and loan fees', c => c.c.int + c.c.fees, 'opt')}${row('Loans repaid', c => c.S.cf_debt_out || 0, 'opt')}
+  <tr class="tot"><td>Net cash flow</td>${cols.map(c => slTd(c.c.cash, true)).join('')}</tr>
+  </tbody></table></div>`;
+  // monthly bars: cash from operations and net cash flow, last 24 months
+  const rows = L.hist.slice(-23).concat([Object.assign({ m: g.led.m }, L.cur)]);
+  if (rows.length > 1) {
+    const vals = rows.map(r => ({ m: r.m, op: U.slCalc(r).ebitda, cash: U.slCalc(r).cash })), mx = Math.max(1, ...vals.map(v => Math.max(Math.abs(v.op), Math.abs(v.cash))));
+    const W = 480, H = 120, bw = W / 24, y0 = H / 2, sc = (H / 2 - 6) / mx;
+    h += `<h4>Month by month</h4><svg class="slbars" viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="Monthly cash from operations and net cash flow">
+      <line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="currentColor" stroke-opacity=".3"/>
+      ${vals.map((v, i) => { const x = i * bw; return `<rect x="${x + 2}" width="${bw * 0.45}" y="${v.op >= 0 ? y0 - v.op * sc : y0}" height="${Math.max(0.5, Math.abs(v.op) * sc)}" class="b-op"><title>${SG.fmtMonth(v.m)}: operations ${F.m(v.op)}</title></rect><rect x="${x + 2 + bw * 0.45}" width="${bw * 0.45}" y="${v.cash >= 0 ? y0 - v.cash * sc : y0}" height="${Math.max(0.5, Math.abs(v.cash) * sc)}" class="b-cash"><title>${SG.fmtMonth(v.m)}: net cash ${F.m(v.cash)}</title></rect>`; }).join('')}
+      <text x="0" y="${H + 12}" class="ax">${SG.fmtMonth(vals[0].m)}</text><text x="${W}" y="${H + 12}" text-anchor="end" class="ax">${SG.fmtMonth(vals[vals.length - 1].m)}</text></svg>
+      <p class="mute small"><span class="sw b-op"></span> Cash from operations <span class="sw b-cash"></span> Net cash flow after purchases, sales and her loans. Largest bar ${F.m(mx)}.</p>`;
+  }
+  if (L.from > SG.monthIdx(s.acq ?? 0)) h += `<p class="mute small">This game was saved before ship accounts were kept, so her figures start in ${SG.fmtMonth(L.from)}. Her result since delivery is ${F.m(s.pnl.rev - s.pnl.cost)} (voyage and running costs only).</p>`;
+  return h + '</section>';
+};
+// Finance > By vessel: every ship's earnings and cash flow side by side, reconciled to the company's change in cash
+const VES_PER = [['0', 'This month'], ['12', 'Last 12 months'], ['100000', 'Since founding']];
+const vesselView = g => {
+  const per = +(U.vesPer ?? 12), cash = L => Object.entries(L).filter(([k]) => !['dep', 'gain', 'invgain'].includes(k) && !k.startsWith('cf_nc_')).reduce((a, [, v]) => a + v, 0);
+  const items = g.ships.map(s => ({ s, name: s.name, cls: s.cls, sub: s.own === 'tcin' ? 'chartered in' : s.st === 'sold' ? 'sold, awaiting delivery' : '', L: s.sl }))
+    .concat(g.nbs.filter(n => n.sl).map(n => ({ name: n.name || SG.CLASS[n.cls].name + ' newbuilding', cls: n.cls, sub: 'on order, delivery ' + SG.fmtMonth(SG.monthIdx(n.deliv)), L: n.sl })));
+  const gone = (g.slGone || []).filter(x => per > 12 || x.left >= monthStart(g.led.m - per));
+  const calc = L => { const S = U.slSum(L, per); return { S, c: U.slCalc(S) }; };
+  const tot = { rev: 0, tce: 0, run: 0, ebitda: 0, inv: 0, fin: 0, cash: 0, result: 0 };
+  const line = (it, extra) => {
+    const { c } = calc(it.L); for (const k in tot) tot[k] += c[k];
+    if (['rev', 'ebitda', 'inv', 'fin', 'cash'].every(k => Math.abs(c[k]) < 500) && !it.s) return '';
+    const days = it.s && it.L ? U.slDays(g, it.s, it.L, per) : 0;
+    return `<tr><td>${it.s ? `<button class="link" data-a="ship" data-id="${it.s.id}">${esc(it.name)}</button>` : esc(it.name)}<small class="mute"> ${esc(F.cls(it.cls))}${it.sub ? ', ' + esc(it.sub) : ''}${extra || ''}</small></td>${slTd(c.rev)}${slTd(c.tce, true)}<td>${days >= 28 && Math.abs(c.tce) >= 500 ? F.d(c.tce / days) : '–'}</td>${slTd(c.run)}${slTd(c.ebitda, true)}${slTd(c.inv)}${slTd(c.fin)}${slTd(c.cash, true)}${slTd(c.result, true)}</tr>`;
+  };
+  let body = items.map(it => line(it)).join('');
+  const goneRows = gone.map(x => line({ name: x.name, cls: x.cls, sub: x.own === 'tcin' ? 'chartered in' : '', L: x.sl }, `, left the fleet ${SG.fmtMonth(SG.monthIdx(x.left))}`)).join('');
+  if (per > 12 && g.slGoneOld) { const c = U.slCalc(g.slGoneOld); for (const k in tot) tot[k] += c[k]; }
+  const co = U.cfSum(per), coCash = cash(co), rest = coCash - tot.cash;
+  const head = `<tr><th>Ship</th><th>Revenue</th><th>Net earnings</th><th>TCE $/day</th><th>Running costs</th><th>Cash from operations</th><th>Bought, built and sold</th><th>Her loans</th><th>Net cash flow</th><th>Net result</th></tr>`;
+  const started = g.slStart != null && g.slStart > 0 && per > 12 && g.slStart > (g.ledHist[0] ? g.ledHist[0].m : g.led.m);
+  return `<div class="panel"><h3>Earnings and cash flow by vessel</h3><p class="mute small">What each ship earned and the cash she generated. Net earnings are freight and hire less voyage costs (and less hire paid for chartered-in ships). Cash from operations takes off her running costs; then come the purchase, newbuilding instalments, retrofits and sale, and her share of the loans secured on her (drawn, repaid, interest and fees). Open a ship for the full calculation.</p>
+    <div class="row wrap"><label>Period ${sel('vesper', VES_PER, String(per), 'data-c="vesper"')}</label></div>
+    <div class="tablewrap"><table class="mini fin cfs ves"><thead>${head}</thead><tbody>${body || '<tr><td colspan="10" class="mute">No ships yet.</td></tr>'}
+    ${goneRows ? `<tr class="grp"><td colspan="10">Ships that left the fleet</td></tr>${goneRows}` : ''}${per > 12 && g.slGoneOld ? `<tr><td>Earlier departures</td>${['rev', 'tce', null, 'run', 'ebitda', 'inv', 'fin', 'cash', 'result'].map(k => k ? slTd(U.slCalc(g.slGoneOld)[k]) : '<td>–</td>').join('')}</tr>` : ''}
+    <tr class="tot"><td>All ships</td>${slTd(tot.rev)}${slTd(tot.tce, true)}<td></td>${slTd(tot.run)}${slTd(tot.ebitda, true)}${slTd(tot.inv)}${slTd(tot.fin)}${slTd(tot.cash, true)}${slTd(tot.result, true)}</tr>
+    <tr class="memo"><td colspan="8">Company level: shore overheads, hedges, investments, unsecured bonds, shares and dividends${started ? ', and everything before ship accounts were kept' : ''}</td>${slTd(rest, true)}<td></td></tr>
+    <tr class="cfsum"><td colspan="8">Change in company cash</td>${slTd(coCash, true)}<td></td></tr></tbody></table></div></div>`;
+};
+C.vesper = el => { U.vesPer = el.value; U.render(true); };
+
 // Cash flow statement (indirect method). Every change in cash is booked in the ledger, so the three sections add up
 // exactly to the change in cash. Older saves kept loans, shares and investments as one net figure a month: those are
 // split by sign here.

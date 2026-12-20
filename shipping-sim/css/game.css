@@ -266,3 +266,7 @@ label.chk.off{color:var(--mute)}
 /* stock market and investments */
 table.num tr.me td{background:color-mix(in srgb,var(--acc) 12%,transparent)}table.inv td .row{flex-wrap:nowrap;gap:6px}@media(max-width:600px){table.inv td .row{flex-wrap:wrap}}table.inv td{vertical-align:top}
 table.inv input.sm{width:5em}table.inv button{white-space:nowrap}
+/* earnings and cash flow per ship */
+.slbars{display:block;width:100%;max-width:560px;height:auto;color:var(--mute)}.slbars .b-op{fill:var(--wave)}.slbars .b-cash{fill:var(--acc)}.slbars .ax{font:11px var(--f2);fill:var(--mute)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}.sw.b-op{background:var(--wave)}.sw.b-cash{background:var(--acc)}
+table.ves td:first-child{min-width:150px}table.ves td small{display:block}table.ves td button.link{text-align:left;font-weight:600;color:var(--ink)}

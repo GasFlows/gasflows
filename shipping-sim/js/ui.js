@@ -298,6 +298,7 @@ const shipHtml = s => {
   h += `</div><label class="chk"><input type="checkbox" id="auto-${s.id}" data-c="auto" data-id="${s.id}" ${s.auto ? 'checked' : ''}> Let the chartering department employ her automatically when open</label>`;
   if (!busy && s.st === 'idle' && !s.voy) h += `<div class="row wrap"><label>Reposition in ballast to ${sel('repo', Object.values(SG.PORTS).filter(p => E.canReach(G, s, p.id)).sort((a, b) => a.name.localeCompare(b.name)).map(p => [p.id, p.name]), s.port)}</label><button class="ghost" data-a="repo" data-id="${s.id}">Sail</button></div>`;
   h += `</section>`;
+  if (U.shipEarn) h += U.shipEarn(s);
   h += `<section class="ms"><h3>Speed (own voyages)</h3><div class="row wrap">${['eco', 'service', 'full'].map(k => `<label class="radio"><input type="radio" name="spd-${s.id}" data-c="speed" data-id="${s.id}" value="${k}" ${s.speed === k ? 'checked' : ''}> ${k === 'eco' ? 'Slow steaming' : k === 'service' ? 'Service speed' : 'Full speed'}: ${sp[k].toFixed(1)} kn, ${E.consAt(G, s, sp[k], true).toFixed(0)} t/day</label>`).join('')}</div><p class="mute small">Speed is the main lever on fuel cost, CII rating and voyage time (Ch.8).</p></section>`;
   if (own) {
     h += `<section class="ms"><h3>Technical management</h3><div class="grid2">

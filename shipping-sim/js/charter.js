@@ -305,7 +305,7 @@ E.renegResolve = (G, s, p, opt) => {
   const ch = SG.Rivals.client(G, p.ch), keep = p.hhw ? 0.92 : (KEEP[ch ? ch.rating : 'BB'] ?? 0.5);
   if (r(G) < keep) { E.news(G, `${p.ch} keeps paying`, `${s.name}'s charter continues on the agreed terms.`, 'co', s.id); return; }
   const award = (p.hhw ? 0.5 : 0.25) * Math.max(0, p.rate - p.mkt) * Math.max(0, e.end - G.day);
-  E.book(G, 'hire', award); s.pnl.rev += award;
+  E.book(G, 'hire', award); s.pnl.rev += award; E.sl(G, s, 'hire', award);
   E.alert(G, `${p.ch} redelivers ${s.name} early`, `The charterer walked away. ${p.hhw ? 'Under the hell-and-high-water clause' : 'In arbitration'} you recover ${award >= 1e6 ? '$' + (award / 1e6).toFixed(1) + 'm' : usd(award / 1e3) + 'k'} in damages.`, s.id, true);
   e.end = G.day; E.redeliver(G, s);
 };

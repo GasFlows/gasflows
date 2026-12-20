@@ -51,7 +51,32 @@ E.cash = (G, k, v) => { G.co.cash += v; const key = 'cf_' + k + (SPLIT[k] ? (v >
 E.noncash = (G, k, v) => { const key = 'cf_nc_' + k; G.led.cur[key] = (G.led.cur[key] || 0) + v; };
 E.book = (G, k, v) => { G.co.cash += v; G.led.cur[k] = (G.led.cur[k] || 0) + v; };
 E.year = G => SG.yearOf(G.day);
-E.vc = (G, s, k, v) => { E.book(G, k, -v); s.pnl.cost += v; if (s.voy && s.voy.fix) s.voy.fix.vc = (s.voy.fix.vc || 0) + v; };
+E.vc = (G, s, k, v) => { E.book(G, k, -v); s.pnl.cost += v; E.sl(G, s, k, -v); if (s.voy && s.voy.fix) s.voy.fix.vc = (s.voy.fix.vc || 0) + v; };
+// Ship ledger: each ship's own share of the company ledger, with the same keys and signs (freight, opex, dep, interest,
+// cf_ships, cf_debt_out ...), closed monthly like the company ledger. Shore overheads, hedges, investments and unsecured
+// debt stay with the company. Games saved before it existed start it when it is first needed.
+E.SL_KEEP = 60; // months kept one by one; older months are summed
+E.sl = (G, s, k, v) => { if (!s || !v) return; if (G.slStart == null) G.slStart = G.led.m; const L = s.sl || (s.sl = { from: G.led.m, cur: {}, hist: [] }); L.cur[k] = (L.cur[k] || 0) + v; };
+// a loan's interest, fees and principal, split over the ships it is secured on by their value
+E.slLoan = (G, l, k, v) => {
+  const ss = (l.ships || []).map(id => E.ship(G, id)).filter(Boolean); if (!ss.length || !v) return;
+  const w = ss.map(s => Math.max(1, E.value(G, s))), t = w.reduce((a, b) => a + b, 0);
+  ss.forEach((s, i) => E.sl(G, s, k, v * w[i] / t));
+};
+const slRow = (L, m) => { const row = { m }; for (const k in L.cur) row[k] = Math.round(L.cur[k]); L.cur = {}; return row; };
+E.slClose = (G, L, m) => {
+  if (!L) return; L.hist.push(slRow(L, m));
+  while (L.hist.length > E.SL_KEEP) { const o = L.hist.shift(), t = L.old || (L.old = {}); for (const k in o) if (k !== 'm') t[k] = (t[k] || 0) + o[k]; }
+};
+// a ship leaves the fleet (sold, recycled, redelivered): its ledger is kept for the company's figures
+E.retire = (G, s) => {
+  const L = s.sl; if (!L) return;
+  if (Object.keys(L.cur).length) L.hist.push(slRow(L, G.led.m));
+  const t = Object.assign({}, L.old || {}); for (const r of L.hist.slice(0, -24)) for (const k in r) if (k !== 'm') t[k] = (t[k] || 0) + r[k];
+  const gone = G.slGone || (G.slGone = []);
+  gone.unshift({ id: s.id, name: s.name, cls: s.cls, own: s.own, acq: s.acq, left: G.day, sl: { from: L.from, cur: {}, hist: L.hist.slice(-24), old: t } });
+  if (gone.length > 40) { const o = gone.pop(), x = G.slGoneOld || (G.slGoneOld = {}); for (const r of [o.sl.old, ...o.sl.hist]) for (const k in r) if (k !== 'm') x[k] = (x[k] || 0) + r[k]; }
+};
 E.mi = G => SG.monthIdx(G.day);
 E.after = (G, iso) => G.day >= SG.dayOf(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +(iso.slice(8, 10) || 1));
 E.panamaOk = (G, c) => c.panama === 'old' || (c.panama === 'neo' && E.after(G, '2016-06-26'));
@@ -217,22 +242,22 @@ E.legDone = (G, s, L) => {
   if (L.k === 'port' && voy.fix && (L.op === 'load' || L.op === 'disch')) {
     const f = voy.fix;
     f.used = (f.used || 0) + L.opsDays * 24 + (f.wibon ? L.wait * 24 : 0);
-    if (L.op === 'load' && f.freight) { const amt = f.freight * 0.95; f.paid = amt; E.book(G, 'freight', amt); s.pnl.rev += amt; }
-    if (L.op === 'load' && f.trip && f.bb) { E.book(G, 'hire', f.bb); s.pnl.rev += f.bb; }
+    if (L.op === 'load' && f.freight) { const amt = f.freight * 0.95; f.paid = amt; E.book(G, 'freight', amt); s.pnl.rev += amt; E.sl(G, s, 'freight', amt); }
+    if (L.op === 'load' && f.trip && f.bb) { E.book(G, 'hire', f.bb); s.pnl.rev += f.bb; E.sl(G, s, 'hire', f.bb); }
     if (L.op === 'disch') E.settleVoyage(G, s);
   }
   if (L.k === 'port' && L.op === 'dock') E.finishDock(G, s);
 };
 E.settleVoyage = (G, s) => {
   const f = s.voy.fix; if (!f || f.settled) return; f.settled = true;
-  if (f.freight) { const bal = f.freight - (f.paid || 0); E.book(G, 'freight', bal); s.pnl.rev += bal; }
-  if (f.trip) { const hire = f.rate * Math.max(1, G.day - (f.deliv || f.d0)); f.freightGross = hire + (f.bb || 0); E.book(G, 'hire', hire); s.pnl.rev += hire; }
+  if (f.freight) { const bal = f.freight - (f.paid || 0); E.book(G, 'freight', bal); s.pnl.rev += bal; E.sl(G, s, 'freight', bal); }
+  if (f.trip) { const hire = f.rate * Math.max(1, G.day - (f.deliv || f.d0)); f.freightGross = hire + (f.bb || 0); E.book(G, 'hire', hire); s.pnl.rev += hire; E.sl(G, s, 'hire', hire); }
   const comm = (f.freightGross || 0) * f.comm; if (comm) E.vc(G, s, 'comm', comm);
   if (f.layHours) {
     const over = f.used - f.layHours;
     let dem = over > 0 ? over / 24 * f.dem : (f.despatch ? over / 24 * f.dem / 2 : 0);
     if (dem > 0 && r(G) < 0.35 * Math.max(0, 1 - E.cov(G, 'operations'))) { E.news(G, 'Demurrage claim time-barred', `${s.name}: $${(dem / K).toFixed(0)}k demurrage lost — documents not submitted in time (operations understaffed).`, 'co', s.id); dem = 0; }
-    if (dem) { E.book(G, 'dem', dem); s.pnl.rev += dem; f.demAmt = dem; }
+    if (dem) { E.book(G, 'dem', dem); s.pnl.rev += dem; E.sl(G, s, 'dem', dem); f.demAmt = dem; }
   }
   if (f.etsCost) E.vc(G, s, 'ets', f.etsCost);
   if (f.coa) { const coa = G.coas.find(c => c.id === f.coa); if (coa) coa.done++; }
@@ -365,8 +390,8 @@ E.shipDay = (G, s) => {
   const c = E.cls(s);
   // running costs
   const ox = E.opexDay(G, s), mf = E.mgmtFeeDay(G, s);
-  if (ox) { E.book(G, 'opex', -ox); s.pnl.cost += ox; }
-  if (mf) { E.book(G, 'mgmt', -mf); s.pnl.cost += mf; }
+  if (ox) { E.book(G, 'opex', -ox); s.pnl.cost += ox; E.sl(G, s, 'opex', -ox); }
+  if (mf) { E.book(G, 'mgmt', -mf); s.pnl.cost += mf; E.sl(G, s, 'mgmt', -mf); }
   G.co.kpi.shipDays++;
   // condition decay
   if (s.own !== 'tcin') {
@@ -410,7 +435,7 @@ E.portCall = (G, s, port) => {
   if (r(G) < Math.min(0.35, 0.025 * f * f) * M.fx(G).psc + (s.mlcBreach ? 0.25 : 0)) {
     k.det++; s.lastDet = G.day; const days = 2 + Math.round(5 * r(G));
     const cost = (60 + 120 * r(G)) * K * E.idx(G);
-    E.book(G, 'claims', -cost); s.pnl.cost += cost; E.delay(G, s, days, 'detention');
+    E.book(G, 'claims', -cost); s.pnl.cost += cost; E.sl(G, s, 'claims', -cost); E.delay(G, s, days, 'detention');
     E.news(G, `${s.name} detained by Port State Control`, `${defs} deficiencies at ${SG.PORTS[port].name}${s.mlcBreach ? ' including MLC crew contract breaches' : ''}. ${days} days lost and $${Math.round(cost / K)}k in rectification.`, 'bad', s.id);
   }
 };
@@ -418,13 +443,13 @@ E.delay = (G, s, days, why) => {
   if (s.voy) { const L = s.voy.legs[s.voy.i]; if (L) L.days += days; }
   s.offUntil = Math.max(s.offUntil || 0, G.day) + days;
   // time-charter off-hire (none under a hell-and-high-water clause: hire runs whatever happens)
-  if (s.emp && s.emp.type === 'tc' && why !== 'weather' && !(s.emp.t && s.emp.t.hhw)) { const ded = s.emp.rate * days; E.book(G, 'hire', -ded); s.pnl.rev -= ded; E.lohClaim(G, s, days, s.emp.rate); }
+  if (s.emp && s.emp.type === 'tc' && why !== 'weather' && !(s.emp.t && s.emp.t.hhw)) { const ded = s.emp.rate * days; E.book(G, 'hire', -ded); s.pnl.rev -= ded; E.sl(G, s, 'hire', -ded); E.lohClaim(G, s, days, s.emp.rate); }
   else if (s.emp && s.emp.type === 'pool') { s.emp.acc = (s.emp.acc || 0) - G.mk.cur[s.cls].spot * K * days; }
 };
 E.lohClaim = (G, s, days, rate) => {
   if (!G.co.ins.loh) return;
   s.lohDays = (s.lohDays || 0) + days;
-  if (s.lohDays > 14) { const pay = Math.min(s.lohDays - 14, days) * rate; if (pay > 0) { E.book(G, 'claims', pay); E.news(G, 'Loss-of-hire claim paid', `${s.name}: underwriters pay $${Math.round(pay / K)}k for off-hire beyond the 14-day deductible.`, 'co', s.id); } }
+  if (s.lohDays > 14) { const pay = Math.min(s.lohDays - 14, days) * rate; if (pay > 0) { E.book(G, 'claims', pay); E.sl(G, s, 'claims', pay); E.news(G, 'Loss-of-hire claim paid', `${s.name}: underwriters pay $${Math.round(pay / K)}k for off-hire beyond the 14-day deductible.`, 'co', s.id); } }
 };
 E.seaIncidents = (G, s) => {
   if (s.own === 'tcin') return;
@@ -521,35 +546,35 @@ E.resolve = (G, id, opt, auto) => {
     case 'breakdown': {
       let cost = p.cost, days = p.days;
       if (opt === 'fix') { cost *= 0.45; days = Math.ceil(days / 2); s.cond = Math.max(5, s.cond - 6); }
-      const rec = s.classSusp ? 0 : Math.max(0, cost - ded); E.book(G, 'claims', -(cost - rec)); s.pnl.cost += cost - rec;
+      const rec = s.classSusp ? 0 : Math.max(0, cost - ded); E.book(G, 'claims', -(cost - rec)); s.pnl.cost += cost - rec; E.sl(G, s, 'claims', -(cost - rec));
       E.delay(G, s, days, 'breakdown'); G.co.kpi.offhire += days;
       say(`${s.name} repaired`, `${days} days off-hire; net cost after H&M $${Math.round((cost - rec) / K)}k.`); break; }
     case 'collision': {
       const net = opt === 'ert' ? Math.min(p.cost, ded) + 60 * K * idx : p.cost * 0.35 + (p.spill ? 2 * MIL : 0);
-      E.book(G, 'claims', -net); s.pnl.cost += net; E.delay(G, s, p.days, 'collision');
+      E.book(G, 'claims', -net); s.pnl.cost += net; E.sl(G, s, 'claims', -net); E.delay(G, s, p.days, 'collision');
       if (p.spill) { G.co.kpi.spills++; G.co.rep -= opt === 'ert' ? 4 : 12; }
       if (opt !== 'ert') G.co.rep -= 4;
-      if (G.co.ins.pandi === 'fixed' && p.spill) { const x = 3 * MIL * r(G); E.book(G, 'claims', -x); say('Fixed-premium P&I limit exceeded', `Spill liabilities above the policy limit cost an extra $${(x / MIL).toFixed(1)}m.`, 'bad'); }
+      if (G.co.ins.pandi === 'fixed' && p.spill) { const x = 3 * MIL * r(G); E.book(G, 'claims', -x); E.sl(G, s, 'claims', -x); say('Fixed-premium P&I limit exceeded', `Spill liabilities above the policy limit cost an extra $${(x / MIL).toFixed(1)}m.`, 'bad'); }
       say(`${s.name}: casualty handled`, `Net cost $${(net / MIL).toFixed(2)}m after insurance.`, 'bad'); break; }
-    case 'medevac': { const c = (opt === 'dev' ? 40 : 90) * K * idx; E.book(G, 'claims', -c); if (opt === 'dev') E.delay(G, s, 1.5, 'deviation'); break; }
+    case 'medevac': { const c = (opt === 'dev' ? 40 : 90) * K * idx; E.book(G, 'claims', -c); E.sl(G, s, 'claims', -c); if (opt === 'dev') E.delay(G, s, 1.5, 'deviation'); break; }
     case 'crewChange': s.pendingCrew = false;
-      if (opt === 'dev') { E.book(G, 'claims', -85 * K * idx); E.delay(G, s, 3, 'deviation'); s.lastCrewChange = G.day; s.mlcBreach = false; }
+      if (opt === 'dev') { E.book(G, 'claims', -85 * K * idx); E.sl(G, s, 'claims', -85 * K * idx); E.delay(G, s, 3, 'deviation'); s.lastCrewChange = G.day; s.mlcBreach = false; }
       else { s.mlcBreach = true; G.co.kpi.mlc++; G.co.kpi.crewLate++; s.lastCrewChange = G.day - 60; } break;
     case 'piracy': {
       const cost = { guards: (p.tag === 'hra' ? 45 : 30) * K, bmp: 8 * K, none: 0 }[opt];
-      if (cost) E.book(G, 'war', -cost);
+      if (cost) { E.book(G, 'war', -cost); E.sl(G, s, 'war', -cost); }
       const base = (p.tag === 'hra' ? 0.012 : 0.006) * (p.lvl >= 2 ? 1 : 0.35);
       const pr = base * { guards: 0.02, bmp: 0.35, none: 1 }[opt];
       if (r(G) < pr) {
         G.co.kpi.piracy++; const days = 60 + Math.round(150 * r(G)); const ransom = (3 + 6 * r(G)) * MIL;
-        const paid = G.co.ins.kr ? ransom * 0.1 : ransom; E.book(G, 'claims', -paid); E.delay(G, s, days, 'piracy'); G.co.rep -= 6;
+        const paid = G.co.ins.kr ? ransom * 0.1 : ransom; E.book(G, 'claims', -paid); E.sl(G, s, 'claims', -paid); E.delay(G, s, days, 'piracy'); G.co.rep -= 6;
         say(`${s.name} HIJACKED`, `Pirates hold the ship and crew for ${days} days. Ransom $${(ransom / MIL).toFixed(1)}m${G.co.ins.kr ? ', mostly covered by K&R insurance' : ''}.`, 'bad');
       } break; }
-    case 'attack': { const net = Math.min(p.cost, 0.2 * p.cost + ded); E.book(G, 'claims', -net); E.delay(G, s, p.days, 'attack'); G.co.kpi.coll++; break; }
-    case 'cargoClaim': { const c = opt === 'settle' ? p.amt * 0.6 : Math.min(p.amt, 25 * K) + (r(G) < 0.3 ? p.amt * 0.2 : 0); E.book(G, 'claims', -c); G.co.kpi.claims++; break; }
-    case 'loi': if (opt === 'wait') { E.delay(G, s, 2 + 3 * r(G), 'weather'); } else if (r(G) < 0.04) { const c = (1 + 3 * r(G)) * MIL; E.book(G, 'claims', -c); say(`${s.name}: misdelivery claim`, `The cargo was delivered to the wrong party; the LOI only partly responds. Cost $${(c / MIL).toFixed(1)}m.`, 'bad'); } break;
-    case 'speedClaim': if (opt === 'clean') { E.book(G, 'opex', -60 * K * idx); s.cond = Math.min(100, s.cond + 3); } else E.book(G, 'hire', -p.amt); break;
-    case 'offspec': if (opt === 'debunker') { E.book(G, 'bunkers', -120 * K * idx); E.delay(G, s, 2, 'weather'); } else if (r(G) < 0.3) E.decide(G, s, 'breakdown', { cost: E.cls(s).dd * 500 * K * idx, days: 8 }); break;
+    case 'attack': { const net = Math.min(p.cost, 0.2 * p.cost + ded); E.book(G, 'claims', -net); E.sl(G, s, 'claims', -net); E.delay(G, s, p.days, 'attack'); G.co.kpi.coll++; break; }
+    case 'cargoClaim': { const c = opt === 'settle' ? p.amt * 0.6 : Math.min(p.amt, 25 * K) + (r(G) < 0.3 ? p.amt * 0.2 : 0); E.book(G, 'claims', -c); E.sl(G, s, 'claims', -c); G.co.kpi.claims++; break; }
+    case 'loi': if (opt === 'wait') { E.delay(G, s, 2 + 3 * r(G), 'weather'); } else if (r(G) < 0.04) { const c = (1 + 3 * r(G)) * MIL; E.book(G, 'claims', -c); E.sl(G, s, 'claims', -c); say(`${s.name}: misdelivery claim`, `The cargo was delivered to the wrong party; the LOI only partly responds. Cost $${(c / MIL).toFixed(1)}m.`, 'bad'); } break;
+    case 'speedClaim': if (opt === 'clean') { E.book(G, 'opex', -60 * K * idx); E.sl(G, s, 'opex', -60 * K * idx); s.cond = Math.min(100, s.cond + 3); } else { E.book(G, 'hire', -p.amt); E.sl(G, s, 'hire', -p.amt); } break;
+    case 'offspec': if (opt === 'debunker') { E.book(G, 'bunkers', -120 * K * idx); E.sl(G, s, 'bunkers', -120 * K * idx); E.delay(G, s, 2, 'weather'); } else if (r(G) < 0.3) E.decide(G, s, 'breakdown', { cost: E.cls(s).dd * 500 * K * idx, days: 8 }); break;
     case 'unpaid': if (E.unpaidResolve) E.unpaidResolve(G, s, p, opt); break;
     case 'reneg': E.renegResolve(G, s, p, opt); break;
     case 'cinOpt': E.cinOptResolve(G, s, p, opt); break;
@@ -559,14 +584,14 @@ E.resolve = (G, id, opt, auto) => {
     case 'scen': {
       const sc = SG.SCEN[p.sid], o = sc && (sc.dec.o.find(x => x[0] === opt) || sc.dec.o[sc.dec.o.length - 1]); if (!o) break;
       const f = o[3], cost = E.scenCost(G, s, f, 'cost'), gain = E.scenCost(G, s, f, 'gain'); let txt = o[1] + '.';
-      if (cost) { E.book(G, 'claims', -cost); if (s) s.pnl.cost += cost; }
-      if (gain) { E.book(G, 'freight', gain); if (s) s.pnl.rev += gain; }
+      if (cost) { E.book(G, 'claims', -cost); if (s) s.pnl.cost += cost; E.sl(G, s, 'claims', -cost); }
+      if (gain) { E.book(G, 'freight', gain); if (s) s.pnl.rev += gain; E.sl(G, s, 'freight', gain); }
       if (f.rep) G.co.rep = clamp(G.co.rep + f.rep, 0, 100);
       if (f.off && s) E.delay(G, s, f.off, 'deviation');
       if (f.margin) for (const l of G.loans) if (l.coupon == null) l.margin = Math.max(0.5, l.margin + f.margin);
       if (f.gamble && r(G) < f.gamble[0]) {
         const [, gc, grep, gdays] = f.gamble, c2 = E.scenCost(G, s, f, 'gcost');
-        if (c2) { E.book(G, 'claims', -c2); if (s) s.pnl.cost += c2; }
+        if (c2) { E.book(G, 'claims', -c2); if (s) s.pnl.cost += c2; E.sl(G, s, 'claims', -c2); }
         if (grep) G.co.rep = clamp(G.co.rep + grep, 0, 100);
         if (gdays && s) E.delay(G, s, gdays, 'deviation');
         void gc; say(`${sc.dec.t}: it went wrong`, `${o[1]}: ${c2 ? fmtUsd(c2) + ' lost' : 'no direct cost'}${gdays ? `, ${gdays} days lost` : ''}${grep ? `, reputation ${grep}` : ''}.`, 'bad');
@@ -587,19 +612,19 @@ E.contractsDay = G => {
         e.rate = SG.CP.hireNow(G, s.cls, e); // fixed, index-linked, floor/ceiling or profit share; running costs indexed yearly
         const days = Math.min(15, e.end - day), gross = e.rate * days, comm = gross * (e.comm || 0);
         if (e.def) continue;
-        E.book(G, 'hire', gross); E.book(G, 'comm', -comm); s.pnl.rev += gross - comm; e.nextPay = day + 15;
+        E.book(G, 'hire', gross); E.book(G, 'comm', -comm); s.pnl.rev += gross - comm; E.sl(G, s, 'hire', gross); E.sl(G, s, 'comm', -comm); e.nextPay = day + 15;
         // counterparty risk (Ch.3 collection of hire)
         const ch = SG.Rivals.client(G, e.ch);
         const stress = (G.mk.cur[s.cls].spot < 0.6 * G.mk.cur[s.cls].lr ? 1.6 : 1) * M.fx(G).def * SG.Rivals.credit(G, e.ch) * SG.CP.strain(G, s, e);
-        if (ch && r(G) < SG.RATING_PD[ch.rating] * stress * 15 / 365) { e.def = true; E.book(G, 'hire', -gross * 0.5); E.decide(G, s, 'unpaid', { ch: e.ch, mkt: M.tc(G, s.cls, 1) * K }); }
+        if (ch && r(G) < SG.RATING_PD[ch.rating] * stress * 15 / 365) { e.def = true; E.book(G, 'hire', -gross * 0.5); E.sl(G, s, 'hire', -gross * 0.5); E.decide(G, s, 'unpaid', { ch: e.ch, mkt: M.tc(G, s.cls, 1) * K }); }
       }
       if (day >= e.end && (!s.voy || s.voy.kind === 'trade')) E.redeliver(G, s);
     }
-    if (e && e.type === 'pool' && SG.ymd(day).day === 1 && e.acc) { const v = e.acc; e.acc = 0; E.book(G, 'pool', v); s.pnl.rev += v; }
-    if (e && e.type === 'pool' && e.end && day >= e.end && (!s.voy || s.voy.kind === 'trade')) { if (e.acc) { E.book(G, 'pool', e.acc); s.pnl.rev += e.acc; } E.redeliver(G, s); }
+    if (e && e.type === 'pool' && SG.ymd(day).day === 1 && e.acc) { const v = e.acc; e.acc = 0; E.book(G, 'pool', v); s.pnl.rev += v; E.sl(G, s, 'pool', v); }
+    if (e && e.type === 'pool' && e.end && day >= e.end && (!s.voy || s.voy.kind === 'trade')) { if (e.acc) { E.book(G, 'pool', e.acc); s.pnl.rev += e.acc; E.sl(G, s, 'pool', e.acc); } E.redeliver(G, s); }
     if (s.own === 'tcin') {
       SG.CP.inDay(G, s);
-      if (day >= s.hire.nextPay && day < s.hire.end + 30) { s.hire.rate = SG.CP.hireNow(G, s.cls, s.hire); const v = s.hire.rate * 15; E.book(G, 'tcin', -v); s.pnl.cost += v; s.hire.nextPay = day + 15; }
+      if (day >= s.hire.nextPay && day < s.hire.end + 30) { s.hire.rate = SG.CP.hireNow(G, s.cls, s.hire); const v = s.hire.rate * 15; E.book(G, 'tcin', -v); s.pnl.cost += v; E.sl(G, s, 'tcin', -v); s.hire.nextPay = day + 15; }
       if (day >= s.hire.end && s.st === 'idle') E.redeliverIn(G, s);
     }
   }
@@ -612,10 +637,10 @@ E.redeliver = (G, s) => {
   if (e.type === 'bb') s.cond = Math.max(5, s.cond - 3);
   E.open(G, s);
 };
-E.redeliverIn = (G, s) => { G.ships = G.ships.filter(x => x !== s); if (SG.Traffic) SG.Traffic.returned(G, s); E.news(G, `${s.name} redelivered to owners`, 'Chartered-in vessel returned at the end of the period.', 'co'); };
+E.redeliverIn = (G, s) => { E.retire(G, s); G.ships = G.ships.filter(x => x !== s); if (SG.Traffic) SG.Traffic.returned(G, s); E.news(G, `${s.name} redelivered to owners`, 'Chartered-in vessel returned at the end of the period.', 'co'); };
 E.charterDefault = (G, chName) => {
   for (const s of G.ships) if (s.emp && s.emp.ch === chName) {
-    E.book(G, 'hire', -s.emp.rate * 45); E.news(G, `${chName} collapses`, `${s.name}'s charter is terminated; two months' hire is unrecoverable.`, 'bad', s.id);
+    E.book(G, 'hire', -s.emp.rate * 45); E.sl(G, s, 'hire', -s.emp.rate * 45); E.news(G, `${chName} collapses`, `${s.name}'s charter is terminated; two months' hire is unrecoverable.`, 'bad', s.id);
     s.emp.end = G.day; s.emp.def = true;
   }
 };
@@ -624,7 +649,7 @@ E.charterDefault = (G, chName) => {
 E.nbDay = G => {
   for (const n of G.nbs.slice()) {
     for (const ins of n.sched) if (!ins.paid && G.day >= ins.d) {
-      ins.paid = true; const v = n.price * ins.pct; E.cash(G, 'nb', -v); n.paid += v;
+      ins.paid = true; const v = n.price * ins.pct; E.cash(G, 'nb', -v); E.sl(G, n, 'cf_nb', -v); n.paid += v;
       if (ins.label !== 'Delivery') E.news(G, `${n.cls} newbuilding: ${ins.label}`, `Installment of $${(v / MIL).toFixed(1)}m paid to the ${SG.YARDS[n.yard].name} yard.`, 'co');
     }
     if (!n.delayChecked && G.day > n.sched[1].d) {
@@ -637,7 +662,7 @@ E.nbDay = G => {
 };
 E.yardResolve = (G, p, opt) => {
   const n = G.nbs.find(x => x.id === p.nb); if (!n) return;
-  if (opt === 'cancel') { E.cash(G, 'nb', n.paid); E.book(G, 'invinc', n.paid * 0.05); /* the refund guarantee repays the instalments with interest */ G.nbs = G.nbs.filter(x => x !== n); E.news(G, 'Newbuilding contract cancelled', `Refund guarantee called: $${(n.paid * 1.05 / MIL).toFixed(1)}m returned.`, 'co'); return; }
+  if (opt === 'cancel') { E.cash(G, 'nb', n.paid); E.sl(G, n, 'cf_nb', n.paid); E.sl(G, n, 'invinc', n.paid * 0.05); E.retire(G, Object.assign(n, { name: (n.name || SG.CLASS[n.cls].name + ' newbuilding') + ' (cancelled)' })); E.book(G, 'invinc', n.paid * 0.05); /* the refund guarantee repays the instalments with interest */ G.nbs = G.nbs.filter(x => x !== n); E.news(G, 'Newbuilding contract cancelled', `Refund guarantee called: $${(n.paid * 1.05 / MIL).toFixed(1)}m returned.`, 'co'); return; }
   const add = p.months * 30; n.deliv += add; n.sched.forEach(x => { if (!x.paid) x.d += add; }); n.ld = (n.ld || 0) + p.months * 30 * 8 * K;
 };
 E.deliverNb = (G, n) => {
@@ -647,7 +672,8 @@ E.deliverNb = (G, n) => {
   const s = E.makeShip(G, { cls: n.cls, built: G.day, yard: n.yard, eco: E.year(G) >= 2013, scrubber: n.scrubber, df: n.df, bwts: E.year(G) >= 2012, cond: 90 + 6 * yard.quality * (n.supervision === 'premium' ? 1 : 0.6), port, cost: n.price, bv: n.price, name: n.name || undefined });
   if (!s.name) s.name = E.shipName(G);
   G.ships.push(s);
-  if (n.ld) E.book(G, 'claims', n.ld);
+  if (n.sl) { s.sl = n.sl; s.sl.from = n.sl.from; } // the instalments paid to the yard become the ship's first cash flows
+  if (n.ld) { E.book(G, 'claims', n.ld); E.sl(G, s, 'claims', n.ld); }
   if (E.deliveryFinance) E.deliveryFinance(G, n, s);
   E.alert(G, `${s.name} delivered`, `${SG.CLASS[n.cls].name} newbuilding delivered at ${SG.PORTS[port].name}.`, s.id, true);
   E.news(G, `${s.name} delivered`, `New ${SG.CLASS[n.cls].name} (${SG.CLASS[n.cls].size}) joins the fleet.`, 'co', s.id);
@@ -730,14 +756,14 @@ E.finishDock = (G, s) => {
   // a life-extension refit is capitalised and adds years of useful life
   const L = s.lifex && E.LIFEX[s.lifex] && !E.lifexBlock(G, s) ? E.LIFEX[s.lifex] : null, lx = L ? E.lifexCost(G, s, s.lifex, dock) : null;
   if (L) { rc += lx.total; s.ext = (s.ext || 0) + L.yrs; s.rejuv = (s.rejuv || 0) + L.rejuv; s.lifexDay = G.day; s.cap = L.cap || s.cap; (s.lifexHist = s.lifexHist || []).push({ d: G.day, k: s.lifex, cost: lx.total }); }
-  E.book(G, 'dd', -cost); s.pnl.cost += cost; if (rc) { E.cash(G, 'upgr', -rc); s.bv += rc; }
+  E.book(G, 'dd', -cost); s.pnl.cost += cost; E.sl(G, s, 'dd', -cost); if (rc) { E.cash(G, 'upgr', -rc); E.sl(G, s, 'cf_upgr', -rc); s.bv += rc; }
   s.cond = E.dockCond(G, s, L);
   s.lifex = null;
   s.lastDock = G.day; s.classSusp = false; s.retro = []; s.lohDays = 0;
   E.news(G, `${s.name} leaves dry dock`, `Special survey passed at ${E.DOCKS[dock].name}. Cost $${(cost / MIL).toFixed(2)}m${rc ? ' plus $' + (rc / MIL).toFixed(1) + 'm retrofits' : ''}.${L ? ` ${L.name} completed: useful life extended by ${L.yrs} years to ${E.lifeOf(s)} years.` : ''}`, 'co', s.id);
 };
 E.layup = (G, s, kind) => { s.st = 'layup'; s.layup = kind; s.emp = null; E.news(G, `${s.name} laid up`, `${kind === 'cold' ? 'Cold' : 'Warm'} lay-up at ${SG.PORTS[s.port].name}.`, 'co', s.id); };
-E.reactivate = (G, s) => { const c = (s.layup === 'cold' ? 1.2 : 0.2) * E.cls(s).dd * MIL * E.idx(G); E.book(G, 'dd', -c); s.cond = Math.max(5, s.cond - (s.layup === 'cold' ? 4 : 0)); s.st = 'idle'; s.offUntil = G.day + (s.layup === 'cold' ? 60 : 14); s.layup = null; E.news(G, `${s.name} reactivated`, `Reactivation cost $${(c / MIL).toFixed(2)}m.`, 'co', s.id); };
+E.reactivate = (G, s) => { const c = (s.layup === 'cold' ? 1.2 : 0.2) * E.cls(s).dd * MIL * E.idx(G); E.book(G, 'dd', -c); E.sl(G, s, 'dd', -c); s.cond = Math.max(5, s.cond - (s.layup === 'cold' ? 4 : 0)); s.st = 'idle'; s.offUntil = G.day + (s.layup === 'cold' ? 60 : 14); s.layup = null; E.news(G, `${s.name} reactivated`, `Reactivation cost $${(c / MIL).toFixed(2)}m.`, 'co', s.id); };
 
 // ---------- month and year end ----------
 E.monthEnd = G => {
@@ -745,7 +771,8 @@ E.monthEnd = G => {
   // shore organisation (Ch.2, Ch.5)
   let staff = 0; for (const [k, v] of Object.entries(co.depts)) staff += v * SG.DEPTS[k].salary * K;
   E.book(G, 'ga', -(staff * 1.25 + 300 * K) * idx / 12);
-  E.book(G, 'opex', -E.crewExtraYear(G) / 12);
+  const cx = E.crewExtraYear(G) / 12; E.book(G, 'opex', -cx);
+  { const ih = G.ships.filter(s => s.own !== 'tcin' && s.mgmt === 'inhouse'); for (const s of ih) E.sl(G, s, 'opex', -cx / ih.length); }
   // SEEMP programme, TMSA programme
   const own = G.ships.filter(s => s.own !== 'tcin');
   E.book(G, 'ga', -SG.SEEMP[co.seemp].cost * K * own.length * idx / 12);
@@ -756,19 +783,21 @@ E.monthEnd = G => {
     const v = E.value(G, s), fl = SG.FLAG[s.flag];
     const claimsLoad = 1 + Math.max(0, (co.kpi.brk + co.kpi.coll * 3) / Math.max(1, own.length) - 0.3) * 0.5;
     const mkt = M.fx(G).ins;
+    const h0 = hm + pi + loh, f0 = flag;
     hm += v * SG.DEDUCT[co.ins.ded] * fl.ins * (s.soc === 'non' ? 1.15 : 1) * claimsLoad * mkt / 12;
     pi += E.cls(s).gt * SG.PANDI[co.ins.pandi].rate * idx * fl.ins * mkt / 12 * (E.pastLife(G, s) > 0 ? 1.2 : 1);
     if (co.ins.loh) loh += (s.emp && s.emp.rate ? s.emp.rate : G.mk.cur[s.cls].tc1 * K) * 90 * 0.035 / 12;
     flag += fl.fee * K * idx / 12;
+    E.sl(G, s, 'ins', -(hm + pi + loh - h0)); E.sl(G, s, 'flag', -(flag - f0));
   }
-  if (co.ins.kr) hm += own.length * 15 * K / 12;
+  if (co.ins.kr) { hm += own.length * 15 * K / 12; for (const s of own) E.sl(G, s, 'ins', -15 * K / 12); }
   E.book(G, 'ins', -(hm + pi + loh)); E.book(G, 'flag', -flag);
   // depreciation (straight line to scrap value)
   for (const s of own) {
     const life = E.lifeOf(s), left = life - E.age(G, s);
     if (left < 2 && (s.lifeWarn || 0) < life && s.st !== 'sold' && s.st !== 'scrapping') { s.lifeWarn = life; E.alert(G, `${s.name}: ${left > 0 ? 'nearing the end of her useful life' : 'past her useful life'}`, `${left > 0 ? `She reaches ${life} years in ${SG.fmtMonth(SG.monthIdx(s.built + life * YR))}` : `She is ${E.age(G, s).toFixed(0)} years old`}. Older ships wear faster, cost more to run and charterers pay less for them. Sell or recycle her, or book a life-extension refit with her next dry dock (ship window, Technical management).`, s.id, false, 'life'); }
   }
-  for (const s of own) { const c = E.cls(s), rem = Math.max(1, (E.lifeOf(s) - E.age(G, s)) * 12), sv = c.ldt * 300; const dep = Math.max(0, (s.bv - sv) / rem); s.bv -= dep; E.pl(G, 'dep', -dep); }
+  for (const s of own) { const c = E.cls(s), rem = Math.max(1, (E.lifeOf(s) - E.age(G, s)) * 12), sv = c.ldt * 300; const dep = Math.max(0, (s.bv - sv) / rem); s.bv -= dep; E.pl(G, 'dep', -dep); E.sl(G, s, 'dep', -dep); }
   // reputation from SPIs (Ch.1 KPI framework)
   E.updateSpi(G);
   if (co.tmsaUntil && G.day >= co.tmsaUntil) { co.tmsa++; co.tmsaUntil = null; E.news(G, `TMSA stage ${co.tmsa} achieved`, 'Oil major vetting departments recognise the improved safety management system.', 'co'); }
@@ -776,6 +805,8 @@ E.monthEnd = G => {
   const row = Object.assign({ m: G.led.m }, G.led.cur);
   G.ledHist.push(row);
   if (G.ledHist.length > 360) { const old = G.ledHist.shift(), t = G.ledOld = G.ledOld || {}; for (const k in old) if (k !== 'm') t[k] = (t[k] || 0) + old[k]; }
+  for (const s of G.ships) if (s.sl) E.slClose(G, s.sl, G.led.m);
+  for (const n of G.nbs) if (n.sl) E.slClose(G, n.sl, G.led.m);
   G.led = { m: E.mi(G), cur: {} };
   if (E.financeMonth) E.financeMonth(G);
   E.recordNav(G);
