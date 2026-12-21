@@ -7,7 +7,7 @@ const r = G => SG.rand(G), rn = G => SG.randn(G);
 E.K = K; E.MIL = MIL;
 
 // ---------- game creation ----------
-E.newGame = ({ name, year, mode, capital, seed, evRate }) => {
+E.newGame = ({ name, year, mode, capital, seed, evRate, hq }) => {
   const startDay = SG.dayOf(year, 0, 1);
   const G = { v: 3, rng: (seed >>> 0) || 1, seed: (seed >>> 0) || 1, name, mode, evRate: evRate ?? 1, startDay, day: startDay, nextId: 1, nameIdx: Math.floor(Math.abs(seed) % 37),
     co: { cash: capital, capital, shares: 100, playerShares: 100, playerCash: 0, listed: false, listDay: null, founded: startDay,
@@ -15,13 +15,13 @@ E.newGame = ({ name, year, mode, capital, seed, evRate }) => {
       crew: { src: 'asia', wage: 0, training: 3, cadets: 1, scheme: 'full' }, seemp: 'basic', tmsa: 1, tmsaUntil: null,
       depts: { chartering: 1, operations: 1, technical: 1, crewing: 0, hsqe: 1, finance: 1 },
       ins: { ded: 300, pandi: 'ig', loh: false, kr: false },
-      autoDock: 'CN', rep: 60, spi: {}, kpi: E.kpi0(), kpiHist: [], margin: 0 },
+      hq: SG.HQ[hq] ? hq : null, autoDock: 'CN', rep: 60, spi: {}, kpi: E.kpi0(), kpiHist: [], margin: 0 },
     ships: [], nbs: [], loans: [], prefs: [], hedges: [], coas: [], pool: {},
     orders: [], tcEnq: [], snp: [], cin: [], snpDeals: [], decisions: [], news: [], alerts: [],
     led: { m: SG.monthIdx(startDay), cur: {} }, ledHist: [], navHist: [], flags: {}, histIdx: 0, lastNews: {} };
   M.init(G, startDay, mode);
   E.refreshMarkets(G, true);
-  E.news(G, 'Company founded', `${name} opens its doors with $${(capital / MIL).toFixed(0)}m of founders' capital.`, 'co');
+  E.news(G, 'Company founded', `${name} opens its doors${SG.HQ[hq] ? ' in ' + SG.HQ[hq].name : ''} with $${(capital / MIL).toFixed(0)}m of founders' capital.`, 'co');
   for (const e of SG.EVENTS) if (SG.dayOf(+e[0].slice(0, 4), +e[0].slice(5, 7) - 1, +e[0].slice(8, 10)) < startDay) G.histIdx++; else break;
   E.recordNav(G);
   return G;
@@ -113,14 +113,18 @@ E.required = G => {
     finance: Math.max(1, (n + G.loans.length) / 14),
   };
 };
-E.coverage = G => { const req = E.required(G), out = {}; for (const k of Object.keys(SG.DEPTS)) out[k] = req[k] <= 0.01 ? 1.2 : clamp(G.co.depts[k] / req[k], 0, 1.3); return out; };
+// headquarters: companies from older saves have none, which changes nothing
+E.hq = G => SG.HQ[G.co.hq] || null;
+E.hqCost = G => { const h = E.hq(G); return h ? h.cost : 1; };
+E.hqGood = (G, k) => { const h = E.hq(G); return !!h && h.good.includes(k); };
+E.coverage = G => { const req = E.required(G), out = {}; for (const k of Object.keys(SG.DEPTS)) out[k] = req[k] <= 0.01 ? 1.2 : clamp(G.co.depts[k] * (E.hqGood(G, k) ? 1.15 : 1) / req[k], 0, 1.3); return out; };
 E.cov = (G, k) => { if (!G._cov || G._covDay !== G.day) { G._cov = E.coverage(G); G._covDay = G.day; } return G._cov[k]; };
 E.crewComp = (G, s) => {
   if (s.own === 'tcin') return 1;
   if (s.mgmt !== 'inhouse') return { budget: 0.86, standard: 1.0, premium: 1.1 }[s.mgmt];
   const c = G.co.crew;
   const scheme = c.scheme === 'inhouse' ? 0.93 + 0.1 * Math.min(1, E.cov(G, 'crewing')) : c.scheme === 'full' ? 1.02 : 0.95;
-  return SG.CREW_SRC[c.src].comp * scheme * (1 + c.wage * 0.4) * (0.95 + 0.011 * c.training) * (1 + 0.012 * Math.min(3, c.cadets));
+  return SG.CREW_SRC[c.src].comp * (E.hqGood(G, 'crewing') ? 1.02 : 1) * scheme * (1 + c.wage * 0.4) * (0.95 + 0.011 * c.training) * (1 + 0.012 * Math.min(3, c.cadets));
 };
 E.mgmtQ = (G, s) => s.mgmt === 'inhouse' ? clamp(0.8 + 0.22 * Math.min(1.1, E.cov(G, 'technical')), 0.7, 1.08) : SG.MGMT[s.mgmt].q;
 E.retention = G => clamp(0.86 + G.co.crew.wage * 0.8 + (G.co.crew.scheme === 'inhouse' ? 0.02 : 0) + 0.01 * Math.min(3, G.co.crew.cadets) + (G.co.crew.src === 'budget' ? -0.08 : 0), 0.55, 0.98);
@@ -770,7 +774,7 @@ E.monthEnd = G => {
   const co = G.co, idx = E.idx(G);
   // shore organisation (Ch.2, Ch.5)
   let staff = 0; for (const [k, v] of Object.entries(co.depts)) staff += v * SG.DEPTS[k].salary * K;
-  E.book(G, 'ga', -(staff * 1.25 + 300 * K) * idx / 12);
+  E.book(G, 'ga', -(staff * 1.25 + 300 * K) * E.hqCost(G) * idx / 12);
   const cx = E.crewExtraYear(G) / 12; E.book(G, 'opex', -cx);
   { const ih = G.ships.filter(s => s.own !== 'tcin' && s.mgmt === 'inhouse'); for (const s of ih) E.sl(G, s, 'opex', -cx / ih.length); }
   // SEEMP programme, TMSA programme

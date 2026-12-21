@@ -52,7 +52,7 @@ U.showSetup = () => {
 };
 U.setupPreview = () => {
   const yr = +$('#syear').value, seg = $('#sstart').value, cap = +$('#scap').value * 1e6;
-  $('#syearv').textContent = yr;
+  $('#syearv').textContent = yr; $('#shqnote').textContent = SG.hqText(SG.HQ[$('#shq').value]);
   const mode = document.querySelector('input[name=smode]:checked').value;
   const ev = SG.EVENTS.filter(e => +e[0].slice(0, 4) >= yr).slice(0, 3).map(e => esc(e[0].slice(0, 4) + ': ' + e[1])).join(' · ');
   $('#snote').innerHTML = mode === 'hist' ? `Markets replay the real cycle from ${yr} ${ev ? `(${ev})` : ''}, then develop freely from 2026.` : `Booms, busts and world events are different in every game.`;
@@ -65,7 +65,7 @@ U.setupPreview = () => {
 U.newGame = () => {
   const name = ($('#cname').value || 'Bluewater Shipping').trim().slice(0, 40);
   const yr = +$('#syear').value, mode = document.querySelector('input[name=smode]:checked').value, cap = +$('#scap').value * 1e6, seed = (+$('#sseed').value || Math.floor(Math.random() * 1e9)) >>> 0;
-  G = E.newGame({ name, year: yr, mode, capital: cap, seed, evRate: +$('#sev').value });
+  G = E.newGame({ name, year: yr, mode, capital: cap, seed, evRate: +$('#sev').value, hq: $('#shq').value });
   LK.set(G, LK.ed.look, LK.ed.logo);
   const seg = $('#sstart').value, got = seg !== 'none' && E.starter(G, seg);
   U.enter(); U.toast('Welcome aboard', got ? `Your ${G.ships.length === 1 ? 'ship is' : 'ships are'} open for employment: fix ${G.ships.length === 1 ? 'her' : 'them'} in Chartering, then press play.` : 'Buy ships in S&P, charter some in, or order newbuildings. Press play when ready.');
@@ -605,7 +605,8 @@ const spd0 = U.setSpeed; U.setSpeed = s => { if (s) U.lastSpeed = s; spd0(s); };
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !U.neg) U.close(); });
 LK.wire(U);
 $('#cname').addEventListener('input', () => { const n = $('#cname').value.trim().slice(0, 40); LK.ed.name = n; if (!LK.ed.own) LK.ed.logo.txt = LK.initials(n); LK.redraw(); });
-['syear', 'sstart', 'scap'].forEach(id => { $('#' + id).addEventListener('input', U.setupPreview); $('#' + id).addEventListener('change', U.setupPreview); });
+$('#shq').innerHTML = SG.HQS.map(h => `<option value="${h.id}" ${h.id === 'PIR' ? 'selected' : ''}>${esc(h.full)}</option>`).join('');
+['syear', 'sstart', 'scap', 'shq'].forEach(id => { $('#' + id).addEventListener('input', U.setupPreview); $('#' + id).addEventListener('change', U.setupPreview); });
 document.querySelectorAll('input[name=smode]').forEach(r => r.addEventListener('change', U.setupPreview));
 $('#setupform').addEventListener('submit', e => { e.preventDefault(); U.newGame(); });
 $('#continue').addEventListener('click', () => { try { G = JSON.parse(SG.reviveSave(U.store.get(KEY))); U.enter(); } catch (err) { U.toast('Could not load', 'The saved game is damaged.'); } });

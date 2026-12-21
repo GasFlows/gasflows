@@ -741,7 +741,7 @@ E.unpaidResolve = (G, s, p, opt) => {
 };
 
 // ---------- company policies (Ch.1, 2, 4, 5, 6, 8, 9, 10) ----------
-E.setDept = (G, k, n) => { const cur = G.co.depts[k], d = SG.DEPTS[k], idx = E.idx(G); n = Math.max(0, Math.round(n)); if (n > cur) E.book(G, 'ga', -(n - cur) * d.salary * K * 0.2 * idx); else if (n < cur) E.book(G, 'ga', -(cur - n) * d.salary * K * 0.5 * idx); G.co.depts[k] = n; };
+E.setDept = (G, k, n) => { const cur = G.co.depts[k], d = SG.DEPTS[k], idx = E.idx(G) * E.hqCost(G); n = Math.max(0, Math.round(n)); if (n > cur) E.book(G, 'ga', -(n - cur) * d.salary * K * 0.2 * idx); else if (n < cur) E.book(G, 'ga', -(cur - n) * d.salary * K * 0.5 * idx); G.co.depts[k] = n; };
 E.reflag = (G, s, flag) => { if (s.flag === flag) return; E.book(G, 'ga', -60 * K * E.idx(G)); s.flag = flag; E.news(G, `${s.name} reflagged`, `Now registered in ${SG.FLAG[flag].name}.`, 'co', s.id); };
 E.setSoc = (G, s, soc) => { if (s.soc === soc) return; E.book(G, 'ga', -(soc === 'iacs' ? 150 : 40) * K * E.idx(G)); s.soc = soc; if (soc === 'iacs' && s.cond < 60) s.classSusp = true; };
 E.setMgmt = (G, s, m) => { if (s.mgmt === m) return; E.book(G, 'ga', -40 * K * E.idx(G)); s.mgmt = m; };

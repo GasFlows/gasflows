@@ -80,7 +80,7 @@ TS.quote = (G, L, ids, C = {}) => {
   const ltv0 = (L.kind === 'lease' ? 0.8 : cr.ltv) + L.ltv + (co.score - 58) * 0.002 + Math.max(0, co.score - 85) * 0.003 + (d.mk - 50) * 0.001, ltv = clamp(ltv0, 0.3, P.cap);
   d.sup = d.val > 0 ? co.spare / 3 * clamp(d.val / Math.max(d.val, co.fv), 0, 1) : 0;
   // lenders compete for investment-grade owners: 0.03 points less for every point of score above 85
-  const mbase = cr.margin + P.mg + L.mg + m.sp - 0.03 * Math.max(0, co.score - 85); d.rate = cr.base + mbase; d.pd = co.pd; d.a = cr.a;
+  const mbase = cr.margin + P.mg + L.mg + m.sp - 0.03 * Math.max(0, co.score - 85) - (L.kind === 'bank' && E.hqGood(G, 'finance') ? 0.1 : 0); d.rate = cr.base + mbase; d.pd = co.pd; d.a = cr.a;
   const o = { id: E.uid(G), day: G.day, lender: L.n, kind: L.kind, val: d.val, ltv, ch: d.ch, tmax, rounds: 0, sc: 0.08, d, base: mbase, grade: co.grade, score: co.score,
     cov: (P.cov + 0.15 * (0.5 - cr.a)) * (inc ? 0.88 : 1), str: (P.str + 0.4 * (0.5 - cr.a)) * (inc ? 0.75 : 1), inc,
     prof: L.kind === 'lease' ? clamp(Math.round(15 - avgAge / 2), 8, 14) : L.kind === 'fund' ? clamp(Math.round(16 - avgAge * 0.6), 7, 14) : clamp(Math.round(18 - avgAge), 8, 15) };

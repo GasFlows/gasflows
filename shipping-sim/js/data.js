@@ -390,6 +390,26 @@ SG.DEPTS = {
   hsqe:       { name: 'HSQE', salary: 110, per: 10, desc: 'ISM/ISPS, TMSA, vetting, KPIs' },
   finance:    { name: 'Finance & insurance', salary: 120, per: 12, desc: 'Accounts, banking relations, claims' },
 };
+// Headquarters, chosen when the company is founded. cost: shore overheads against the average; good: what the location is
+// strong in (SG.HQ_GOOD). Dearer cities are strong in more fields, and none beats another
+// on both cost and strengths. The effects are this game's own estimates.
+SG.HQ_GOOD = { chartering: 'chartering', operations: 'operations', technical: 'technical', hsqe: 'safety', crewing: 0, finance: 0 }; // departments get 15% more done there; crewing and finance have effects of their own
+SG.HQS = [
+  ['CPH', 'Copenhagen', 'Denmark', 55.68, 12.57, 1.09, 'chartering operations hsqe'], ['DXB', 'Dubai', 'United Arab Emirates', 25.2, 55.27, 0.99, 'operations crewing'],
+  ['GVA', 'Geneva', 'Switzerland', 46.2, 6.14, 1.07, 'chartering finance'], ['HAM', 'Hamburg', 'Germany', 53.55, 9.99, 1.05, 'technical finance'],
+  ['HKG', 'Hong Kong', 'China', 22.3, 114.17, 1.04, 'operations finance'], ['HOU', 'Houston', 'United States', 29.76, -95.37, 0.98, 'chartering'],
+  ['LIM', 'Limassol', 'Cyprus', 34.68, 33.04, 0.97, 'technical crewing'], ['LON', 'London', 'United Kingdom', 51.51, -0.13, 1.12, 'chartering operations finance'],
+  ['MNL', 'Manila', 'Philippines', 14.6, 120.98, 0.88, 'crewing'], ['BOM', 'Mumbai', 'India', 19.08, 72.88, 0.9, 'technical'],
+  ['NYC', 'New York', 'United States', 40.71, -74.01, 1.06, 'hsqe finance'], ['OSL', 'Oslo', 'Norway', 59.91, 10.75, 1.1, 'chartering hsqe finance'],
+  ['PIR', 'Piraeus', 'Greece', 37.94, 23.65, 1.0, 'chartering technical'], ['SHA', 'Shanghai', 'China', 31.23, 121.47, 0.95, 'operations'],
+  ['SIN', 'Singapore', 'Singapore', 1.29, 103.85, 1.08, 'operations technical finance'], ['TYO', 'Tokyo', 'Japan', 35.68, 139.77, 1.03, 'technical hsqe'],
+].map(([id, name, land, lat, lon, cost, good]) => ({ id, name, land, lat, lon, cost, good: good.split(' '), full: name === land ? name : name + ', ' + land }));
+SG.HQ = Object.fromEntries(SG.HQS.map(h => [h.id, h]));
+// what a location means for the company, in words
+SG.hqText = h => {
+  const d = Math.round((h.cost - 1) * 100), dep = h.good.map(k => SG.HQ_GOOD[k]).filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  return `Office costs are ${d ? `${Math.abs(d)}% ${d > 0 ? 'above' : 'below'} average` : 'average'}.${dep ? ` Your ${dep} staff do the work of 15% more people.` : ''}${h.good.includes('finance') ? ' Banks ask for 0.1 points less margin.' : ''}${h.good.includes('crewing') ? ' Crews on ships you manage in-house are 2% more competent.' : ''}`;
+};
 // Insurance (Ch.10 marine insurance)
 SG.DEDUCT = { 150: 0.0032, 300: 0.0025, 600: 0.0019 }; // H&M deductible $000 -> annual premium rate on insured value
 SG.PANDI = { ig: { name: 'International Group P&I club', rate: 4.5 }, fixed: { name: 'Fixed-premium P&I', rate: 3.2 } }; // $/GT/yr (2020)

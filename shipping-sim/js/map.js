@@ -155,6 +155,14 @@ MAP.draw = (m, G, t) => {
   }
   ctx.globalAlpha = 1;
   if (!G) return;
+  // headquarters
+  const hq = E.hq(G);
+  if (hq) {
+    const [x, y] = m.xy(hq.lat, hq.lon), r = SG.clamp(m.k * 1.6, 5, 9);
+    ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + q * Math.cos(a), y + q * Math.sin(a)); } ctx.closePath();
+    ctx.fillStyle = C.acc; ctx.strokeStyle = C.halo; ctx.lineWidth = 2; ctx.stroke(); ctx.fill();
+    if (m.k > 2.4) label(m, `Headquarters, ${hq.name}`, x, y + r + 13, true);
+  }
   // selected ship's route
   const sel = m.sel && G.ships.find(s => s.id === m.sel);
   if (sel && sel.voy) {
