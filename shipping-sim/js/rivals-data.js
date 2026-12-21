@@ -44,6 +44,7 @@ SG.STRATS = {
   liner:    { name: 'Container line', ltv: .50, cov: 0, lag: 24, ord: 1.1, sp: .5, cyc: .5, pay: .4, age: 11, rep: 70, txt: 'Runs scheduled container services with its own and chartered ships, and is a charterer for box-ship owners.' },
 };
 
+// The first 114 companies are in every game; the ones after them join older saves when they load (see R.get).
 // name | home | founded | strategy | listed | fleet around 2025: CLASS:owned or CLASS:owned+chartered in
 const T = `
 Huayang Strait Shipping Group|Shanghai, China|1961|state|1|CAPE:75 KMAX:90 UMAX:95 HANDY:45 VLCC:50 SUEZ:12 AFRA:18 LR2:12 LR1:14 MR:40 LNG174:14 LNG160:6
@@ -160,6 +161,92 @@ Alsterufer Schiffsfonds|Hamburg, Germany|1996|fund|0|FEED:26 PMAX:18 NPMX:8
 Wesermünder Schiffahrt|Bremerhaven, Germany|1932|trad|0|FEED:36 PMAX:8
 Thames Box Leasing|London, UK|2007|fund|1|FEED:14 PMAX:34 NPMX:20
 Oslofjord Box Investors|Oslo, Norway|2017|yield|1|FEED:48 PMAX:10
+Zakynthos Grain Carriers|Piraeus, Greece|1971|trad|0|KMAX:14 UMAX:10 HANDY:8
+Thermaikos Bulk|Thessaloniki, Greece|1988|asset|0|CAPE:8 KMAX:12
+Pelagos Dry Carriers|Athens, Greece|2005|growth|1|CAPE:10 KMAX:18 UMAX:14
+Mykali Shipping|Athens, Greece|1993|trad|0|UMAX:12 HANDY:16
+Messinia Bulk Partners|Piraeus, Greece|2011|fund|1|KMAX:16 UMAX:20
+Lofoten Bulk|Bergen, Norway|1999|yield|1|CAPE:14 KMAX:6
+Skagerrak Dry Bulk|Kristiansand, Norway|1958|cons|0|UMAX:14 HANDY:18
+Weserbogen Bulk|Hamburg, Germany|1979|trad|0|KMAX:10 UMAX:8 HANDY:6
+Fujinami Kaiun|Imabari, Japan|1948|contract|0|CAPE:10 KMAX:18 UMAX:24 HANDY:20
+Setouchi Bulk Lines|Onomichi, Japan|1962|contract|0|KMAX:12 UMAX:16 HANDY:14
+Laizhou Bay Bulk|Tianjin, China|1992|growth|0|CAPE:12 KMAX:24 UMAX:20
+Qiantang River Shipping|Hangzhou, China|2002|growth|0|UMAX:18 HANDY:14
+Xiamen Coast Bulk Carriers|Xiamen, China|1997|asset|0|KMAX:16 UMAX:12
+Tolo Harbour Bulk|Hong Kong|1981|cons|1|UMAX:30+20 HANDY:40+30
+Changi Point Bulk|Singapore|2009|oper|0|KMAX:4+30 UMAX:6+40
+Gyeongju Maritime|Busan, South Korea|1983|cons|0|CAPE:18 KMAX:8
+Hooghly Delta Shipping|Kolkata, India|1990|trad|0|UMAX:8 HANDY:12
+Malabar Bulk Carriers|Mumbai, India|1978|state|1|CAPE:6 KMAX:14 UMAX:10 HANDY:6
+Kapadokya Dry Cargo|Istanbul, Türkiye|1985|trad|0|UMAX:10 HANDY:14
+Üsküdar Bulk Carriers|Istanbul, Türkiye|2004|asset|0|KMAX:12 UMAX:8
+Miramare Bulk Navigazione|Trieste, Italy|1967|trad|0|KMAX:6 UMAX:8 HANDY:6
+Nieuwe Maas Ore Carriers|Rotterdam, Netherlands|1952|cons|0|CAPE:16
+Pilbara Coast Shipping|Perth, Australia|2007|contract|0|CAPE:14
+Saguenay Bulk Shipping|Montreal, Canada|1969|cons|0|UMAX:6 HANDY:16
+Lafourche Dry Bulk|New Orleans, USA|2012|fund|1|KMAX:14 UMAX:16
+Tijuca Bulk Carriers|Rio de Janeiro, Brazil|1996|contract|0|CAPE:8 KMAX:6
+Agulhas Bank Shipping|Durban, South Africa|1987|oper|0|UMAX:4+18 HANDY:4+16
+Palisades Dry Bulk Partners|New York, USA|2014|yield|1|CAPE:10 KMAX:12 UMAX:6
+Akrotiri Bulk|Limassol, Cyprus|2001|asset|0|KMAX:10 UMAX:12 HANDY:4
+Valletta Bulk Carriers|Valletta, Malta|1991|asset|0|KMAX:8 UMAX:10
+Mekong Delta Bulk|Ho Chi Minh City, Vietnam|1999|trad|0|UMAX:6 HANDY:10
+Spetses Crude Carriers|Athens, Greece|1997|growth|1|VLCC:10 SUEZ:8
+Kythira Tankers|Piraeus, Greece|1976|trad|0|SUEZ:8 AFRA:10
+Bergenhus Tankers|Bergen, Norway|1959|cons|1|VLCC:12 SUEZ:6
+Musandam Tankers|Muscat, Oman|1993|state|1|VLCC:14 AFRA:4
+Bight of Benin Tankers|Lagos, Nigeria|2003|state|0|SUEZ:6 AFRA:4
+Wapping Ship Partners|London, UK|2010|fund|1|SUEZ:10 AFRA:8
+Kuala Selangor Tankers|Kuala Lumpur, Malaysia|1998|asset|0|AFRA:12 LR2:4
+Gatun Lake Tankers|Panama City, Panama|2006|asset|0|AFRA:10 SUEZ:4
+Daewon Tanker Shipping|Busan, South Korea|1988|contract|0|VLCC:10
+Kanmon Tankers|Tokyo, Japan|1955|contract|0|VLCC:8 AFRA:4 MR:6
+Skiathos Product Tankers|Athens, Greece|2008|asset|1|MR:18 LR1:4
+Naxos Clean Carriers|Piraeus, Greece|1995|trad|0|MR:12
+Hvide Sande Tankers|Copenhagen, Denmark|1984|cons|1|MR:16 LR2:6
+Fredrikstad Product Tankers|Oslo, Norway|2005|yield|1|LR2:10 LR1:6
+Sentosa Clean Tankers|Singapore|2012|growth|1|MR:14 LR2:8
+Kathiawar Clean Carriers|Mumbai, India|1981|state|1|MR:10 LR1:6 AFRA:4
+Galveston Bay Tankers|Houston, USA|2009|fund|1|MR:16
+Firth of Forth Tankers|Edinburgh, UK|1974|cons|0|MR:10 CH38:6
+Chikugo Product Tankers|Fukuoka, Japan|1967|contract|0|MR:12 LR1:4
+Liaodong Product Shipping|Dalian, China|2006|growth|0|MR:14 LR2:6
+Khor Fakkan Clean Tankers|Sharjah, UAE|2000|asset|0|MR:10 LR1:4
+Hamble Tanker Partners|Southampton, UK|2016|fund|0|LR2:8 MR:6
+Westerschelde Chemical Tankers|Vlissingen, Netherlands|1963|cons|0|CH38:8 CH19:14
+Nidaros Parcel Carriers|Trondheim, Norway|1970|cons|1|CH38:14 CH19:10
+Mersey Chemical Shipping|Liverpool, UK|1986|trad|0|CH19:12
+Hakata Chemical Tankers|Fukuoka, Japan|1972|contract|0|CH19:16 CH38:4
+Yeosu Chemical Shipping|Yeosu, South Korea|1991|growth|0|CH19:14 CH38:6
+Huangpu Chemical Tankers|Shanghai, China|2004|growth|0|CH19:12 CH38:8
+Pulau Bukom Chemical Carriers|Singapore|1999|asset|0|CH38:10 CH19:6
+Sabine Pass Chemical Carriers|Houston, USA|2011|fund|1|CH38:12
+Tirreno Chimica|Genoa, Italy|1977|trad|0|CH19:10
+Aliağa Chemical Tankers|Izmir, Türkiye|1995|trad|0|CH19:8 CH38:4
+Kvitsøy Gas Carriers|Stavanger, Norway|1985|cons|1|VLGC:8 MGC:6
+Tanjong Gas Shipping|Singapore|2006|growth|0|VLGC:10
+Ortygia Gas Carriers|Athens, Greece|2013|growth|1|VLGC:12
+Mizushima Gas Kaiun|Okayama, Japan|1966|contract|0|VLGC:8 MGC:4
+Posillipo Gas Navigazione|Naples, Italy|1980|trad|0|MGC:8
+Nueces Gas Shipping|Houston, USA|2015|fund|0|VLGC:8
+Al Wakra Gas Carriers|Doha, Qatar|1997|state|0|VLGC:10 MGC:4
+Nordstjerne LNG|Oslo, Norway|2004|yield|1|LNG160:6 LNG174:8
+Geoje LNG Carriers|Seoul, South Korea|1994|contract|0|LNG145:6 LNG160:4 LNG174:6
+Antikythera LNG|Athens, Greece|2012|growth|0|LNG174:10
+Bintulu LNG Shipping|Kuala Lumpur, Malaysia|1983|state|1|LNG145:10 LNG174:6
+Tamar LNG Partners|London, UK|2018|fund|0|LNG174:8
+Kalamata Box Carriers|Athens, Greece|1998|asset|1|PMAX:10 NPMX:12
+Fischland Reederei|Rostock, Germany|1973|trad|0|FEED:20 PMAX:6
+Stade Containerschiff Fonds|Hamburg, Germany|2002|fund|0|FEED:16 PMAX:10
+Karmsund Box Owners|Haugesund, Norway|2011|yield|1|NPMX:14 FEED:8
+Lamma Island Containerships|Hong Kong|1990|contract|0|NPMX:16 PMAX:8
+Daejeo Box Shipping|Busan, South Korea|2007|contract|0|NPMX:10 FEED:10
+Cijin Box Owners|Kaohsiung, Taiwan|1986|cons|0|FEED:18 PMAX:6
+Biscay Box Leasing|Bilbao, Spain|2009|fund|1|FEED:12 PMAX:8
+Oinousses Box Carriers|Chios, Greece|1983|trad|0|FEED:10 PMAX:10
+Arabian Sea Feeder Line|Karachi, Pakistan|1981|liner|0|FEED:14+12
+Coral Sea Feeders|Brisbane, Australia|1992|liner|0|FEED:10+14
 `;
 const fleet = s => Object.fromEntries(s.split(' ').map(x => { const [c, n] = x.split(':'), [a, b] = n.split('+'); return [c, [+a, +(b || 0)]]; }));
 SG.RIVALS = T.trim().split('\n').map((l, i) => { const [n, hq, fy, st, ls, f] = l.trim().split('|'); return { id: 'r' + i, n, hq, fy: +fy, st, ls: +ls, p: fleet(f) }; });
@@ -197,6 +284,6 @@ Verbena Shipping|Lisbon, Portugal
 Yarrow Ocean Transport|Dubai, UAE`.split('\n').map(l => l.split('|'));
 
 // The larger container lines also charter ships in, so they join the list of charterers for box-ship owners
-for (const [name, rating] of [['Rhône Atlantic Lines', 'BBB'], ['Yangtze Crown Container Lines', 'A'], ['Hanseatic Crown Line', 'BBB'], ['Sakura Ocean Lines', 'BBB'], ['Taroko Marine Lines', 'BBB'], ['Keelung Star Line', 'BB'], ['Selayar Feeder Lines', 'BB'], ['Ege Feeder Line', 'BB'], ['Norrland Short Sea', 'BB']])
+for (const [name, rating] of [['Rhône Atlantic Lines', 'BBB'], ['Yangtze Crown Container Lines', 'A'], ['Hanseatic Crown Line', 'BBB'], ['Sakura Ocean Lines', 'BBB'], ['Taroko Marine Lines', 'BBB'], ['Keelung Star Line', 'BB'], ['Selayar Feeder Lines', 'BB'], ['Ege Feeder Line', 'BB'], ['Norrland Short Sea', 'BB'], ['Arabian Sea Feeder Line', 'BB'], ['Coral Sea Feeders', 'BB']])
   SG.CHARTERERS.push({ id: 'C' + SG.CHARTERERS.length, name, rating, kind: 'liner', segs: ['box'] });
 })();

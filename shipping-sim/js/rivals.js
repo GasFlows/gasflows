@@ -1,4 +1,4 @@
-// Competitors: about a hundred simulated shipping companies that own fleets, earn money, order, trade, merge and fail,
+// Competitors: about two hundred simulated shipping companies that own fleets, earn money, order, trade, merge and fail,
 // and that bid against the player for cargoes, charters, second-hand ships and yard slots.
 // Freight markets stay top-down: the companies share out the fleet and orderbook of the simulated market, they do not
 // move its rates. All their dice come from their own stream (G.rv.rng), so the market cycle of a seed is unchanged.
@@ -11,7 +11,13 @@ const sumF = f => { let n = 0; for (const y in f) n += f[y]; return n; };
 const r2 = v => Math.round(v * 100) / 100;
 
 // ---------- lookups ----------
-R.get = G => { if (!G.rv) R.init(G); return G.rv; };
+R.get = G => { if (!G.rv) R.init(G); else if ((G.rv.v || 1) < 2) widen(G); return G.rv; };
+// saves from before the list grew to about 200 companies take in the newer ones that already exist in their year
+const widen = G => {
+  const rv = G.rv, y = SG.yearOf(G.day); rv.v = 2;
+  for (const d of SG.RIVALS.slice(114)) if (d.fy <= y && !rv.cos.some(c => c.id === d.id) && !rv.gone.some(g => g.id === d.id)) rv.cos.push(mkCo(G, d));
+  R.rev++;
+};
 R.def = (G, id) => BY[id] || (G.rv.en || {})[id];
 R.co = (G, id) => R.get(G).cos.find(c => c.id === id);
 R.name = (G, id) => { const d = R.def(G, id); return d ? d.n : null; };
@@ -93,7 +99,7 @@ const yardFor = (G, def, cls) => { const s = seg(cls), w = s === 'lng' ? { KR: 0
 
 R.init = G => {
   const y = SG.yearOf(G.day);
-  G.rv = { v: 1, rng: (Math.imul((G.rng | 0) ^ 0x2f6e2b1, 2654435761) ^ 0x5bd1e995) >>> 0, m: G.mk.cur.m, y0: y, cos: [], gone: [], en: {}, ne: 0, nn: 0, log: { fx: [], sp: [], nb: [] }, yq: [] };
+  G.rv = { v: 2, rng: (Math.imul((G.rng | 0) ^ 0x2f6e2b1, 2654435761) ^ 0x5bd1e995) >>> 0, m: G.mk.cur.m, y0: y, cos: [], gone: [], en: {}, ne: 0, nn: 0, log: { fx: [], sp: [], nb: [] }, yq: [] };
   for (const d of SG.RIVALS) if (d.fy <= y) G.rv.cos.push(mkCo(G, d));
 };
 
@@ -263,18 +269,20 @@ const money = (G, co, t, S, def) => {
     if (sold) ev(G, co, `Raised cash by selling ${sold} ship${sold > 1 ? 's' : ''}`);
   }
   if (co.cash < need * 0.5 && t.m - (co.eq || -99) > (S === SG.STRATS.state ? 6 : 24) && (def.ls || S === SG.STRATS.state || SG.rand(G.rv) < 0.3)) {
-    const amt = Math.max((def.st === 'trad' ? 0.12 : 0.07) * assets, 1.3 * need - co.cash); co.eq = t.m; co.cash = r2(co.cash + amt);
+    const amt = Math.max((def.st === 'trad' ? 0.12 : 0.07) * assets, 1.3 * need - co.cash); co.eq = t.m; co.cash = r2(co.cash + amt); if (def.ls && SG.SK) SG.SK.issue(G, co, amt);
     ev(G, co, S === SG.STRATS.state ? `Received ${mny(amt)} of state support` : def.ls ? `Raised ${mny(amt)} of new equity` : `Owners put in ${mny(amt)}`);
   }
   // companies that have fallen behind their plans raise money to grow when markets allow it
   const short = Object.keys(def.p).reduce((a, c) => { const w = def.p[c][0] * scale(G, c) * co.amb, v = SG.CLASS[c].nb[25]; return [a[0] + w * v, a[1] + (count(co, c) + onOrder(co, c)) * v]; }, [0, 0]);
-  if (short[1] < 0.8 * short[0] && co.x === 0 && t.m - (co.eq || -99) > 15 && co.cash < aim * 1.2 && E.sentiment(G) > 0.85 && SG.rand(G.rv) < 0.12) {
-    const amt = 0.05 * assets + 0.08 * Math.min(assets, (1 - short[1] / short[0]) * assets); co.eq = t.m; co.cash = r2(co.cash + amt);
+  if (!(SG.SK && SG.SK.ctl(G, co.id)) && short[1] < 0.8 * short[0] && co.x === 0 && t.m - (co.eq || -99) > 15 && co.cash < aim * 1.2 && E.sentiment(G) > 0.85 && SG.rand(G.rv) < 0.12) {
+    const amt = 0.05 * assets + 0.08 * Math.min(assets, (1 - short[1] / short[0]) * assets); co.eq = t.m; co.cash = r2(co.cash + amt); if (def.ls && SG.SK) SG.SK.issue(G, co, amt);
     ev(G, co, def.ls ? `Raised ${mny(amt)} of new equity for growth` : `Owners put in ${mny(amt)} for growth`);
   }
-  if (co.cash > aim * 1.4) {
+  const ctl = SG.SK && SG.SK.ctl(G, co.id);
+  if (ctl) SG.MA.payout(G, co, need);
+  else if (co.cash > aim * 1.4) {
     const ex = co.cash - aim * 1.2, lt = fv ? co.debt / fv : 1, pre = lt > S.ltv ? Math.min(ex * 0.2, (lt - S.ltv) * fv, co.debt) : 0, div = ex * S.pay * 0.16;
-    co.debt = r2(co.debt - pre); co.cash = r2(co.cash - pre - div); co.dv = r2((co.dv || 0) + div);
+    co.debt = r2(co.debt - pre); co.cash = r2(co.cash - pre - div); co.dv = r2((co.dv || 0) + div); if (def.ls && SG.SK) SG.SK.dividend(G, co, div);
   }
   // distress builds while the company cannot pay, or owes clearly more than it owns
   const lt = fv ? co.debt / fv : co.debt > 1 ? 2 : 0;
@@ -301,14 +309,17 @@ const restructure = (G, co, t) => {
   const n = R.owned(co), fv = fleetVal(t, co), ln = liners(G), vital = ln.includes(co) && (ln.length <= 9 || ln.filter(c => R.owned(c) > n).length < 4);
   if (!vital && (n < 4 || t.m - (co.rs ?? -99) < 60 || (n < 80 && SG.rand(G.rv) < 0.5))) return false;
   const cut = Math.max(0, co.debt - 0.5 * fv); co.debt = r2(co.debt - cut); co.cash = r2(Math.max(co.cash, 0) + 0.05 * fv + rev12(co) * 0.02); co.x = 0; co.rs = t.m; co.rep = Math.max(25, co.rep - 8);
+  if (SG.SK) SG.SK.swap(G, co, cut);
   ev(G, co, `Restructured: lenders turned ${mny(cut)} of debt into shares`);
   news(G, `${R.name(G, co.id)} restructures its debt`, `Lenders swap ${mny(cut)} of loans for shares. The company keeps its ${n} ships.`);
   return true;
 };
-const leave = (G, co, why, by) => { co.dead = true; R.rev++; G.rv.cos = G.rv.cos.filter(c => c !== co); G.rv.gone.unshift({ id: co.id, n: R.name(G, co.id), d: G.day, w: why, by: by ? R.name(G, by.id) : null, s: R.owned(co) }); if (G.rv.gone.length > 60) G.rv.gone.length = 60; };
+const leave = (G, co, why, by) => { co.dead = true; R.rev++; G.rv.cos = G.rv.cos.filter(c => c !== co); G.rv.gone.unshift({ id: co.id, n: R.name(G, co.id), d: G.day, w: why, by: by ? (typeof by === 'string' ? by : R.name(G, by.id)) : null, s: R.owned(co) }); if (G.rv.gone.length > 60) G.rv.gone.length = 60; };
+R.leave = leave;
 R.fail = (G, co, why) => {
   const t = tables(G), name = R.name(G, co.id), n = R.owned(co), sgm = R.main(G, co), all = [];
   for (const c in co.f) for (const y in co.f[c]) for (let i = 0; i < co.f[c][y]; i++) all.push([c, +y]);
+  if (SG.SK) SG.SK.fail(G, co);
   leave(G, co, why);
   // the ships go to the banks: a few reach the player's brokers, rivals take others, the rest go to smaller owners
   const pick = all.slice(); let offered = 0;
@@ -332,24 +343,30 @@ const listing = (G, cls, age, disc, seller) => {
 };
 const merge = (G, t) => {
   const rv = G.rv; if (rv.cos.length < 40 || SG.rand(rv) > 0.022) return;
-  const rows = rv.cos.map(c => ({ c, s: R.sum(G, c), g: R.main(G, c), st: R.def(G, c.id).st })).filter(x => x.st !== 'state' && !protectedCo(G, x.c));
+  const rows = rv.cos.map(c => ({ c, s: R.sum(G, c), g: R.main(G, c), st: R.def(G, c.id).st })).filter(x => x.st !== 'state' && !protectedCo(G, x.c) && !(SG.SK && SG.SK.ctl(G, x.c.id)));
   const a = SG.wpick(rv, rows, x => (x.s.ltv > 0.6 ? 3 : 1) * (x.st === 'fund' ? 2 : 1) * (x.s.n < 60 ? 2 : 0.5) / (x.st === 'trad' ? 3 : 1));
   if (a.st === 'liner' && rows.filter(x => x.st === 'liner').length <= 9) return;
   const b = rows.filter(x => x !== a && x.g === a.g && (x.st === 'liner') === (a.st === 'liner') && x.st !== 'shadow' && x.s.nav > a.s.nav * 1.3 && x.c.amb < 1.35 && x.s.ltv < 0.68);
   if (!b.length) return;
-  const to = SG.wpick(rv, b, x => x.s.nav).c, co = a.c, nt = R.name(G, to.id), na = R.name(G, co.id);
-  const price = Math.max(0.2 * a.s.assets, a.s.nav) * 0.5; // half cash and debt, half new shares
+  const to = SG.wpick(rv, b, x => x.s.nav).c;
+  R.absorb(G, a.c, to, Math.max(0.2 * a.s.assets, a.s.nav) * 0.5); // half cash and debt, half new shares
+  void t;
+};
+// one company takes over another for price $m in cash and debt and as much again in shares (perShare: the offer for
+// each share, which then sets what the player is paid for a stake)
+R.absorb = (G, co, to, price, perShare) => {
+  const a = R.sum(G, co), nt = R.name(G, to.id), na = R.name(G, co.id);
+  if (SG.SK) SG.SK.takeover(G, co, to, price, perShare);
   leave(G, co, 'taken over', to);
   for (const c in co.f) for (const y in co.f[c]) addShip(to, c, +y, co.f[c][y]);
   for (const c in co.ci) to.ci[c] = (to.ci[c] || 0) + co.ci[c];
   for (const c in co.tr) if (!to.tr[c]) to.tr[c] = co.tr[c];
   for (let i = 0; i < to.q.length; i++) { const q = co.q[i - to.q.length + co.q.length]; if (q) to.q[i] = to.q[i].map((v, j) => r2(v + q[j])); }
-  to.ob.push(...co.ob); to.cash = r2(to.cash + co.cash); to.debt = r2(to.debt + co.debt + price); to.amb = Math.min(1.8, r2(to.amb * (1 + 0.7 * a.s.dwt / Math.max(1, R.sum(G, to).dwt - a.s.dwt))));
-  ev(G, to, `Took over ${na} (${a.s.n} ships)`);
-  news(G, `${nt} takes over ${na}`, `${a.s.n} ships change hands; the combined fleet counts ${R.owned(to)}.`);
+  to.ob.push(...co.ob); to.cash = r2(to.cash + co.cash); to.debt = r2(to.debt + co.debt + price); to.amb = Math.min(1.8, r2(to.amb * (1 + 0.7 * a.dwt / Math.max(1, R.sum(G, to).dwt - a.dwt))));
+  ev(G, to, `Took over ${na} (${a.n} ships)`);
+  news(G, `${nt} takes over ${na}`, `${a.n} ships change hands; the combined fleet counts ${R.owned(to)}.`);
   // charters held with the old name continue with the new owner
   for (const s of G.ships) if (s.emp && s.emp.ch === na) s.emp.ch = nt;
-  void t;
 };
 const usual = cls => { const a = SG.RIVALS.filter(d => d.p[cls] && d.st !== 'liner' && d.p[cls][0]).map(d => d.p[cls][0]); return a.reduce((x, y) => x + y, 0) / a.length; }; // typical fleet in a class
 const founders = (G, t) => {
@@ -375,6 +392,7 @@ const cands = (G, cls, kind) => {
   const t = tables(G), key = cls + kind; if (t.cand[key]) return t.cand[key];
   const out = [];
   for (const co of R.get(G).cos) {
+    if (SG.SK && SG.SK.ctl(G, co.id)) continue; // the player's subsidiaries do not compete with it
     const n = count(co, cls), st = R.def(G, co.id).st;
     const w = kind === 'own' ? (n && st !== 'liner' ? Math.sqrt(n) * (st === 'contract' ? 0.5 : 1) : kind === 'own' && n ? Math.sqrt(n) * 0.4 : 0) : (co.ci[cls] || 0) + (n && st !== 'contract' ? 0.15 * n : 0);
     if (w > 0) out.push([co, w]);
@@ -481,6 +499,15 @@ R.sum = (G, co, only) => {
   a.fv = fv; a.assets = fv + Math.max(0, nb) + Math.max(0, co.cash); a.debt = co.debt; a.cash = co.cash; a.nav = fv + nb + co.cash - co.debt; a.ltv = fv ? co.debt / fv : 0;
   a.rev = rev12(co); a.eb = co.q.reduce((s, q) => s + q[1], 0); a.net = co.q.reduce((s, q) => s + q[2], 0);
   return a;
+};
+// Assets and debt today, $m, for the share price. The accounts above step once a month and a whole year on 1 January;
+// here ships follow today's prices and age day by day, and this month's result builds up over the month.
+R.factors = G => { const t = tables(G), y = t.y, d = SG.ymd(G.day), f = {}; for (const c of SG.CLASSES) f[c.id] = M.value(G, c.id, 8.4, 81.4, { eco: y - 8 >= 2013 }) / t.val[c.id][8]; return { f, yr: (d.m + (d.day - 1) / 30.5) / 12, mo: (d.day - 1) / 30.5 }; };
+R.live = (G, co, x) => {
+  const t = tables(G), S = strat(G, co); let fv = 0;
+  for (const c in co.f) { const v = t.val[c]; let s = 0; for (const y in co.f[c]) { const a = clamp(t.y - y - 0.5 + x.yr, 0, 36), i = Math.min(35, Math.floor(a)); s += co.f[c][y] * (v[i] + (v[i + 1] - v[i]) * (a - i)); } fv += s * x.f[c]; }
+  const q = co.q[co.q.length - 1], run = q ? x.mo * (q[2] + fv * (S === SG.STRATS.liner ? 0.055 : 0.042) / 12) : 0;
+  return { assets: fv + nbVal(G, co) + co.cash + run, debt: co.debt };
 };
 // the same figures for the player
 R.me = (G, only) => {

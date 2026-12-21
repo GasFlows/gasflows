@@ -167,15 +167,13 @@ E.sharePrice = G => Math.max(E.nav(G), MIL) / G.co.shares * SM.pnav(G);
 E.marketCap = G => E.sharePrice(G) * G.co.shares;
 
 // ---------- listed shipping companies ----------
-const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000 - 0.5; };
 SM.sectorPnav = G => clamp(0.6 + 0.4 * E.sentiment(G) + SM.mood(G) + M.fx(G).pnav, 0.35, 1.6);
 SM.listed = G => {
-  const R = SG.Rivals, rv = R.get(G), base = SM.sectorPnav(G), out = [];
+  const R = SG.Rivals, rv = R.get(G), f = R.factors(G), out = [];
   for (const co of rv.cos) {
     const def = R.def(G, co.id); if (!def || !def.ls) continue;
-    const a = R.sum(G, co); if (!(a.nav > 0)) continue;
-    const p = clamp(base * Math.exp(0.3 * hash(def.n)) * [1.05, 1, 0.88, 0.65][R.health(G, co)], 0.25, 2);
-    out.push({ id: co.id, name: def.n, seg: R.main(G, co), nav: a.nav * MIL, pnav: p, cap: a.nav * MIL * p });
+    const a = R.live(G, co, f), nav = (a.assets - a.debt) * MIL, cap = SG.SK.cap(G, co.id); if (!cap) continue;
+    out.push({ id: co.id, name: def.n, seg: R.main(G, co), nav, pnav: nav > 0 ? cap / nav : null, cap });
   }
   if (G.co.listed) out.push({ id: 'me', me: true, name: G.name, nav: E.nav(G), pnav: SM.pnav(G), cap: E.marketCap(G) });
   return out.sort((a, b) => b.cap - a.cap);
@@ -194,7 +192,8 @@ Inv.P = {
 const inv = G => G.inv || (G.inv = { h: {}, keep: null });
 const hold = (G, k) => inv(G).h[k] || (inv(G).h[k] = { v: 0, c: 0, acc: 0 });
 Inv.val = (G, k) => G.inv && G.inv.h[k] ? G.inv.h[k].v : 0;
-Inv.total = G => { if (!G.inv) return 0; let t = 0; for (const k of Inv.KEYS) t += Inv.val(G, k); return t; };
+Inv.funds = G => { if (!G.inv) return 0; let t = 0; for (const k of Inv.KEYS) t += Inv.val(G, k); return t; };
+Inv.total = G => Inv.funds(G) + (SG.SK ? SG.SK.total(G) : 0) + (SG.MA ? SG.MA.esc(G) : 0); // funds and stakes in other shipping companies
 Inv.liquid = G => Inv.val(G, 'mm') + Inv.val(G, 'bond');
 Inv.shares = G => Inv.val(G, 'blue') + Inv.val(G, 'mkt') + Inv.val(G, 'growth');
 Inv.CAP = 0.25; // the board's investment policy: share funds at most a quarter of net asset value; lenders ask the same
@@ -223,16 +222,17 @@ Inv.raise = (G, need) => { let got = 0; for (const k of Inv.KEYS) { if (got >= n
 // a negative cash balance is covered from the investments at once
 Inv.cover = G => {
   if (G.co.cash >= 0 || !Inv.total(G)) return 0;
-  const got = Inv.raise(G, -G.co.cash + Math.max(MIL, 0.02 * Inv.total(G)));
+  let got = Inv.raise(G, -G.co.cash + Math.max(MIL, 0.02 * Inv.funds(G)));
+  if (G.co.cash < 0) got += SG.SK.raise(G, -G.co.cash + MIL);
   const I = inv(G);
-  if (got > 0 && !(I.told > G.day - 30)) { I.told = G.day; E.news(G, 'Investments sold to pay bills', `${$m(got)} of investments sold because company cash ran out. Funds are sold safest first: money market, bonds, then shares.`, 'co'); }
+  if (got > 0 && !(I.told > G.day - 30)) { I.told = G.day; E.news(G, 'Investments sold to pay bills', `${$m(got)} of investments sold because company cash ran out. The safest are sold first: money market, bonds, share funds, then stakes in other companies at a discount.`, 'co'); }
   return got;
 };
-E.liquidity = G => G.co.cash + Inv.total(G);
+E.liquidity = G => G.co.cash + Inv.funds(G); // stakes take time to sell and do not count
 // makes sure the company holds amt in cash, selling investments if that is enough; false if it is not
 E.ensureCash = (G, amt) => {
   if (G.co.cash >= amt) return true;
-  if (G.co.cash + Inv.total(G) * 0.997 < amt) return false;
+  if (G.co.cash + Inv.funds(G) * 0.997 < amt) return false;
   Inv.raise(G, amt - G.co.cash);
   return G.co.cash >= amt - 1;
 };
@@ -258,6 +258,8 @@ Inv.day = G => {
       else if (x < 0 && Inv.val(G, 'mm') > 0) Inv.sell(G, 'mm', Math.min(-x, Inv.val(G, 'mm')));
     }
   }
+  if (SG.SK) SG.SK.day(G);
+  if (SG.MA) SG.MA.day(G);
   Inv.cover(G);
 };
 })();

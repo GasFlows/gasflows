@@ -96,7 +96,7 @@ PE.lapse = G => {
     if (E.ensureCash(G, price)) { E.cash(G, 'equity', -price); G.co.shares -= d.sh; E.news(G, `${d.fund} exercises its put`, `The company must buy back the stake for ${$m(price)}: ${ret(G, price)}. Your stake rises to ${pc(G.co.playerShares / G.co.shares)}.`, 'bad'); close(G, 'put to the company', price); return; }
     if (d.drag) { PE.dragSale(G); return; }
     // the part the company cannot pay becomes a note to the fund
-    if (SG.Inv) SG.Inv.raise(G, Infinity); // everything the company holds goes towards the put
+    if (SG.Inv) { SG.Inv.raise(G, Infinity); SG.SK.raise(G, Infinity); } // everything the company holds goes towards the put
     const paid = Math.max(0, G.co.cash), note = price - paid;
     E.cash(G, 'equity', -paid); E.noncash(G, 'equity', -note); E.noncash(G, 'debt', note); G.co.shares -= d.sh;
     G.loans.push({ id: E.uid(G), kind: 'note', lender: d.fund, amt: note, bal: note, margin: 0, coupon: PE.NOTE, start: G.day, end: Math.round(G.day + 2 * YR), amortQ: note / 8, nextQ: G.day + 91, ships: [], vmc: null });
@@ -141,7 +141,7 @@ PE.day = G => {
 PE.decision = G => {
   const d = G.co.peDeal, price = PE.price(G), ipo = PE.ipoBlock(G), viaCo = pc(G.co.playerShares / (G.co.shares - d.sh)), viaMe = pc((G.co.playerShares + d.sh) / G.co.shares);
   const o = [
-    ['co', `Company buys back the stake, about ${$m(price)}`, `Company cash ${$m(G.co.cash)}${SG.Inv && SG.Inv.total(G) ? ` and investments ${$m(SG.Inv.total(G))}` : ''}; your stake rises to ${viaCo}`],
+    ['co', `Company buys back the stake, about ${$m(price)}`, `Company cash ${$m(G.co.cash)}${SG.Inv && SG.Inv.funds(G) ? ` and investments ${$m(SG.Inv.funds(G))}` : ''}; your stake rises to ${viaCo}`],
     ['me', `Buy the stake yourself, about ${$m(price)}`, `Your own money from dividends: ${$m(G.co.playerCash)}; your stake rises to ${viaMe}`],
   ];
   if (!ipo) o.push(['ipo', 'List the company; the fund sells in the listing', `About $2m to list, then $1.5m a year${d.minRet ? '; the company tops the fund up to its minimum return' : ''}`]);
