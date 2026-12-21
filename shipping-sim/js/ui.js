@@ -1,6 +1,6 @@
 // Interface core: boot, game loop, header, tabs, Bridge, Fleet, ship management and Chartering.
 (function () {
-const SG = window.SG, E = SG.E, M = SG.Market, esc = SG.CH.esc, SP = SG.SP;
+const SG = window.SG, E = SG.E, M = SG.Market, esc = SG.CH.esc, SP = SG.SP, LK = SG.LK;
 const $ = s => document.querySelector(s);
 const U = SG.U = { tab: 'bridge', speed: 0, acc: 0, dirty: true, lastRender: 0, map: null, chShip: null, chTab: 'voy', mkCls: null, snpSeg: 'all', newsF: 'all', modal: null, neg: null, nb: { cls: 'KMAX', yard: 'KR', sched: 'std', fin: 'bank', supervision: 'standard' } };
 const SPEEDS = [0, 1, 4, 12, 30];
@@ -29,6 +29,11 @@ U.store = { get: k => { try { return localStorage.getItem(k); } catch (e) { retu
 U.autosave = () => { if (G && !G.over) U.store.set(KEY, JSON.stringify(G)); };
 U.slots = () => { try { return JSON.parse(U.store.get(SLOTS) || '[]'); } catch (e) { return []; } };
 
+// white is the standard display; the choice is kept outside the save, for this browser
+const LOOKKEY = 'bluewater-display-v1';
+U.display = d => { if (d) U.store.set(LOOKKEY, d); document.documentElement.dataset.look = d || (U.store.get(LOOKKEY) === 'dark' ? 'dark' : 'light'); if (U.map) U.map.colAge = 0; };
+U.display();
+
 // ---------- boot ----------
 U.start = data => {
   const saved = data && data.G ? data.G : null;
@@ -40,7 +45,9 @@ U.showSetup = () => {
   const has = !!U.store.get(KEY);
   $('#continue').hidden = !has;
   const y = $('#syear'); $('#syearv').textContent = y.value;
-  $('#hero').innerHTML = SP.side('VLCC', $('#livery').value || '#ff5b14', true);
+  $('#hero').innerHTML = '';
+  $('#cname').value ||= 'Bluewater Shipping'; LK.ed = { ...LK.start($('#cname').value), name: $('#cname').value, cls: 'VLCC', change: null };
+  $('#lkpanels').innerHTML = LK.panels(); LK.redraw();
   U.setupPreview();
 };
 U.setupPreview = () => {
@@ -48,23 +55,24 @@ U.setupPreview = () => {
   $('#syearv').textContent = yr;
   const mode = document.querySelector('input[name=smode]:checked').value;
   const ev = SG.EVENTS.filter(e => +e[0].slice(0, 4) >= yr).slice(0, 3).map(e => esc(e[0].slice(0, 4) + ': ' + e[1])).join(' · ');
-  $('#snote').innerHTML = mode === 'hist' ? `Markets replay the real cycle from ${yr} (${ev || 'then continue as a simulation'}) and become a simulation after 2025.` : `Markets are simulated from ${yr}: booms, busts and world events are generated, not replayed.`;
+  $('#snote').innerHTML = mode === 'hist' ? `Markets replay the real cycle from ${yr} ${ev ? `(${ev})` : ''}, then develop freely from 2026.` : `Booms, busts and world events are different in every game.`;
   if (seg !== 'none') {
     const tmp = E.newGame({ name: 'x', year: yr, mode, capital: cap, seed: 1 }), p = E.starterPlan(tmp, seg, cap), name = esc(F.cls(E.starterCls(tmp, seg)));
     $('#snote').innerHTML += p ? ` Starter fleet: ${p.ages.length === 2 ? 'two' : 'one'} second-hand ${name} ${p.ages.length === 2 ? 'ships' : 'ship'} (${p.ages.join(' and ')} years old) for about ${F.m(p.cost)}, about half bank-financed.` : ` <b>${name} ships are too expensive for this capital</b>: choose more capital or another starting fleet, or start with none.`;
   }
-  const liv = $('#livery').value; $('#hero').innerHTML = SP.side(seg === 'none' ? 'VLCC' : E.starterCls({ day: SG.dayOf(yr, 0, 1) }, seg), liv, true);
+  LK.ed.cls = seg === 'none' ? 'VLCC' : E.starterCls({ day: SG.dayOf(yr, 0, 1) }, seg); LK.preview();
 };
 U.newGame = () => {
   const name = ($('#cname').value || 'Bluewater Shipping').trim().slice(0, 40);
   const yr = +$('#syear').value, mode = document.querySelector('input[name=smode]:checked').value, cap = +$('#scap').value * 1e6, seed = (+$('#sseed').value || Math.floor(Math.random() * 1e9)) >>> 0;
   G = E.newGame({ name, year: yr, mode, capital: cap, seed, evRate: +$('#sev').value });
-  G.livery = $('#livery').value;
+  LK.set(G, LK.ed.look, LK.ed.logo);
   const seg = $('#sstart').value, got = seg !== 'none' && E.starter(G, seg);
   U.enter(); U.toast('Welcome aboard', got ? `Your ${G.ships.length === 1 ? 'ship is' : 'ships are'} open for employment: fix ${G.ships.length === 1 ? 'her' : 'them'} in Chartering, then press play.` : 'Buy ships in S&P, charter some in, or order newbuildings. Press play when ready.');
 };
+U.brand = () => { $('#hlogo').innerHTML = LK.flag(LK.logo(G)); };
 U.enter = () => {
-  $('#setup').hidden = true; $('#game').hidden = false; $('#hname').textContent = G.name;
+  $('#setup').hidden = true; $('#lkpanels').innerHTML = ''; $('#game').hidden = false; $('#hname').textContent = G.name; U.brand();
   U.map = null; U.tab = U.tab || 'bridge'; U.render(true);
 };
 window.claude?.hot?.snapshot?.(() => ({ G }));
@@ -101,6 +109,9 @@ U.header = () => {
   $('#hcash').textContent = F.m(G.co.cash); $('#hcash').classList.toggle('neg', G.co.cash < 0);
   $('#hnav').textContent = F.m(E.nav(G));
   $('#hwealth').textContent = F.m(E.wealth(G));
+  // market strip under the header: one benchmark ship per market, then fuel, money and scrap
+  const mk = G.mk.cur, tick = ['CAPE', 'VLCC', 'MR', 'VLGC', 'LNG174', 'NPMX'].filter(id => mk[id]).map(id => { const p = M.c(G, id, 'spot', mk.m - 1) || mk[id].spot, ch = Math.round((mk[id].spot / p - 1) * 100); return `<span>${esc(F.cls(id))}: <b>${F.d(mk[id].spot * 1000)}/day</b> <span class="${ch < 0 ? 'neg' : 'pos'}">(${ch < 0 ? '−' : '+'}${Math.abs(ch)}%)</span></span>`; }).join('') + `<span>Bunkers: <b>${F.d(mk.comp)}/t</b></span><span>LIBOR: <b>${mk.libor.toFixed(2)}%</b></span><span>Scrap: <b>${F.d(mk.scrap)}/LDT</b></span>`;
+  if (tick !== U.tick) { U.tick = tick; $('#ticker').innerHTML = '<span>Spot market</span>' + tick; }
   const n = G.decisions.length; const b = $('#tab-bridge .badge'); b.textContent = n || ''; b.hidden = !n;
 };
 const TABS = ['bridge', 'fleet', 'charter', 'snp', 'nb', 'markets', 'types', 'rank', 'finance', 'company', 'news'];
@@ -213,7 +224,7 @@ U.bridgeSide = () => {
   const nw = $('#bnews'); if (nw) nw.innerHTML = `<h3>Latest news</h3><div class="news">${G.news.slice(0, 8).map(U.newsItem).join('')}</div>`;
   U.shipCard();
 };
-U.newsItem = n => `<article class="ni ${n.kind}"><time>${F.date(n.d)}</time><b>${esc(n.t)}</b><p>${esc(n.x)}</p>${n.ref ? `<p class="prec"><b>${n.fut ? 'Hypothetical, based on' : 'Precedent'}</b> ${esc(n.ref)}${n.sid ? ` <button class="link" data-a="scen" data-k="${n.sid}">Effects</button>` : ''}</p>` : ''}</article>`;
+U.newsItem = n => `<article class="ni ${n.kind}"><time>${F.date(n.d)}</time><b>${esc(n.t)}</b><p>${esc(n.x)}</p>${n.sid ? `<p class="prec"><button class="link" data-a="scen" data-k="${n.sid}">Effects</button></p>` : ''}</article>`;
 
 // ---------- ledger helpers ----------
 U.ledgerSum = (months) => { const rows = (months > 0 ? G.ledHist.slice(-months) : []).concat([G.led.cur]); if (months > G.ledHist.length && G.ledOld) rows.unshift(G.ledOld); const a = {}; for (const r of rows) for (const [k, v] of Object.entries(r)) if (k !== 'm') a[k] = (a[k] || 0) + v; return a; };
@@ -225,7 +236,7 @@ U.views.fleet = () => {
   const own = act.filter(s => s.own !== 'tcin');
   const avgAge = own.length ? own.reduce((a, s) => a + E.age(G, s), 0) / own.length : 0;
   let h = `<section class="head"><h1>Fleet</h1><p class="mute">${own.length} owned, ${act.length - own.length} chartered in, ${G.nbs.length} on order · average age ${avgAge.toFixed(1)} years · market value ${F.m(E.fleetValue(G))}</p></section>`;
-  if (!act.length && !G.nbs.length) h += `<div class="empty">${SP.side('KMAX', G.livery)}<p>No ships yet. Buy a second-hand ship in <button class="link" data-a="go" data-t="snp" data-s="offers">Sale &amp; purchase</button>, charter one in under <button class="link" data-a="go" data-t="charter" data-ct="cin">Chartering</button>, or order a <button class="link" data-a="go" data-t="nb" data-s="order">newbuilding</button>.</p></div>`;
+  if (!act.length && !G.nbs.length) h += `<div class="empty">${SP.side('KMAX', LK.of(G))}<p>No ships yet. Buy a second-hand ship in <button class="link" data-a="go" data-t="snp" data-s="offers">Sale &amp; purchase</button>, charter one in under <button class="link" data-a="go" data-t="charter" data-ct="cin">Chartering</button>, or order a <button class="link" data-a="go" data-t="nb" data-s="order">newbuilding</button>.</p></div>`;
   // owned, chartered-in and ordered ships each on their own sub-tab
   const tcin = act.filter(s => s.own === 'tcin');
   const groups = [['owned', 'Owned', own.length], ['tcin', 'Chartered in', tcin.length], ['nb', 'On order', G.nbs.length]];
@@ -237,14 +248,14 @@ U.views.fleet = () => {
   }
   h += `<div class="cards">${show.map(s => {
     const c = SG.CLASS[s.cls], due = E.nextDock(G, s);
-    return `<article class="card ship" data-seg="${c.seg}"><div class="pic">${SP.side(s.cls, G.livery, s.st === 'laden' || s.st === 'disch' || s.st === 'load')}</div>
+    return `<article class="card ship" data-seg="${c.seg}"><div class="pic">${SP.side(s.cls, LK.of(G, s), s.st === 'laden' || s.st === 'disch' || s.st === 'load')}</div>
       <div class="ch"><b>${esc(s.name)}</b><span class="tag" style="--c:${SG.SEGMENTS[c.seg].color}">${esc(c.name)}</span></div>
       <p class="mute small">${esc(c.size)} · built ${SG.yearOf(s.built)} (${esc(SG.YARDS[s.yard] ? SG.YARDS[s.yard].name : s.yard)}) · ${esc(SG.FLAG[s.flag].name)}${s.own === 'tcin' ? ` · chartered in until ${F.date(s.hire.end)} at ${s.hire.t && s.hire.t.h !== 'fixed' ? SG.CP.describe(s.hire.t, true) + ', now ' : ''}${F.d(s.hire.rate)}/day${s.hire.t && s.hire.t.opt && !s.hire.optDone ? `, your option ${yrs(s.hire.t.opt.yrs)} at ${F.d(s.hire.t.opt.rate)}` : ''}` : ''}</p>
       <p>${esc(status(s))}</p><p class="mute small">${esc(empText(s))}</p>
       <dl class="facts">${s.own !== 'tcin' ? `<div><dt>Condition</dt><dd>${condBar(s.cond)}</dd></div><div><dt>Value</dt><dd>${F.m(E.value(G, s))}</dd></div><div><dt>Special survey</dt><dd class="${due - G.day < 90 ? 'neg' : ''}">${F.date(due)}</dd></div><div><dt>CII</dt><dd>${s.cii.rating}</dd></div>` : `<div><dt>Hire</dt><dd>${F.d(s.hire.rate)}/day</dd></div><div><dt>Redelivery</dt><dd>${F.date(s.hire.end)}</dd></div>`}</dl>
       ${s.classSusp ? '<p class="warnline">Class suspended: dry-dock now</p>' : ''}${s.own !== 'tcin' && E.lifeOf(s) - E.age(G, s) < 2 && s.st !== 'sold' && s.st !== 'scrapping' ? `<p class="warnline small">${E.lifeOf(s) - E.age(G, s) > 0 ? 'Near the end of her useful life' : 'Past her useful life'}: sell, recycle or refit her</p>` : ''}${s.lifex ? `<p class="small">${esc(E.LIFEX[s.lifex].name)} booked for her next dry dock</p>` : ''}
       <div class="row"><button data-a="ship" data-id="${s.id}">Manage</button>${c.basis !== 'tc' ? `<button class="ghost" data-a="employ" data-id="${s.id}">Cargoes</button>` : `<button class="ghost" data-a="employtc" data-id="${s.id}">Charters</button>`}<button class="ghost" data-a="locate" data-id="${s.id}">Map</button></div></article>`;
-  }).join('')}${nbs.map(n => `<article class="card ship nb"><div class="pic">${SP.side(n.cls, G.livery, false)}</div><div class="ch"><b>${esc(n.name || 'Newbuilding')}</b><span class="tag">On order</span></div>
+  }).join('')}${nbs.map(n => `<article class="card ship nb"><div class="pic">${SP.side(n.cls, LK.of(G), false)}</div><div class="ch"><b>${esc(n.name || 'Newbuilding')}</b><span class="tag">On order</span></div>
       <p class="mute small">${esc(F.cls(n.cls))} · ${esc(SG.YARDS[n.yard].name)} yard · ${F.m(n.price)}</p><p>Delivery ${F.date(n.deliv)}</p><p class="mute small">Paid ${F.m(n.paid)} of ${F.m(n.price)}${n.df ? ' · LNG dual-fuel' : ''}${n.scrubber ? ' · scrubber' : ''}</p></article>`).join('')}</div>`;
   return h;
 };
@@ -285,7 +296,7 @@ const shipHtml = s => {
   const retro = Object.entries(E.RETRO).filter(([k, r]) => y >= r.from && !s[k]);
   const emp = s.emp && ['tc', 'bb', 'pool'].includes(s.emp.type);
   const busy = s.st === 'sold' || s.st === 'scrapping';
-  let h = `<div class="mh"><div class="pic">${SP.side(s.cls, G.livery, s.st === 'laden')}</div><div><h2>${esc(s.name)}</h2><p class="mute">${esc(c.name)} · ${esc(c.size)} · built ${SG.yearOf(s.built)} · ${esc(SG.FLAG[s.flag].name)} flag · ${esc(SG.CLASS_SOC[s.soc].name)}${U.typeLink ? ' · ' + U.typeLink(s.cls, 'About this ship type') : ''}</p><div id="shipstat">${shipStat(s)}</div></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>`;
+  let h = `<div class="mh"><div class="pic">${SP.side(s.cls, LK.of(G, s), s.st === 'laden')}</div><div><h2>${esc(s.name)}</h2><p class="mute">${esc(c.name)} · ${esc(c.size)} · built ${SG.yearOf(s.built)} · ${esc(SG.FLAG[s.flag].name)} flag · ${esc(SG.CLASS_SOC[s.soc].name)}${U.typeLink ? ' · ' + U.typeLink(s.cls, 'About this ship type') : ''}</p><div id="shipstat">${shipStat(s)}</div></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>`;
   h += `<dl class="facts wide">${own ? `<div><dt>Age</dt><dd>${E.age(G, s).toFixed(1)} yrs</dd></div><div><dt>Condition</dt><dd>${condBar(s.cond)} ${Math.round(s.cond)}%</dd></div><div><dt>Market value</dt><dd>${F.m(val)}</dd></div><div><dt>Book value</dt><dd>${F.m(s.bv)}</dd></div><div><dt>Special survey</dt><dd>${F.date(E.nextDock(G, s))}</dd></div><div><dt>Useful life</dt><dd class="${E.lifeOf(s) - E.age(G, s) < 2 ? 'neg' : ''}">to ${SG.yearOf(s.built) + E.lifeOf(s)} (${E.lifeOf(s)} yrs${s.ext ? `, ${s.ext} added by refit` : ''})</dd></div><div><dt>CII rating</dt><dd>${s.cii.hist.length ? s.cii.rating + ' (' + s.cii.hist.slice(-3).map(h => h.y + ': ' + h.rating).join(', ') + ')' : E.year(G) < 2023 ? 'Rated from 2023' : 'First rating at year end'}</dd></div>` : `<div><dt>Hire</dt><dd>${F.d(s.hire.rate)}/day</dd></div><div><dt>From</dt><dd>${esc(s.hire.owner)}</dd></div><div><dt>Redelivery</dt><dd>${F.date(s.hire.end)}</dd></div>`}
     <div><dt>Result since delivery</dt><dd class="${s.pnl.rev - s.pnl.cost < 0 ? 'neg' : 'pos'}">${F.m(s.pnl.rev - s.pnl.cost)}</dd></div><div><dt>Fittings</dt><dd>${[s.eco && 'eco design', s.scrubber && 'scrubber', s.bwts && 'BWTS', s.esd && 'ESDs', s.df && 'LNG dual-fuel', s.epl && 'EPL'].filter(Boolean).join(', ') || 'none'}</dd></div></dl>`;
   // employment
@@ -299,7 +310,7 @@ const shipHtml = s => {
   if (!busy && s.st === 'idle' && !s.voy) h += `<div class="row wrap"><label>Reposition in ballast to ${sel('repo', Object.values(SG.PORTS).filter(p => E.canReach(G, s, p.id)).sort((a, b) => a.name.localeCompare(b.name)).map(p => [p.id, p.name]), s.port)}</label><button class="ghost" data-a="repo" data-id="${s.id}">Sail</button></div>`;
   h += `</section>`;
   if (U.shipEarn) h += U.shipEarn(s);
-  h += `<section class="ms"><h3>Speed (own voyages)</h3><div class="row wrap">${['eco', 'service', 'full'].map(k => `<label class="radio"><input type="radio" name="spd-${s.id}" data-c="speed" data-id="${s.id}" value="${k}" ${s.speed === k ? 'checked' : ''}> ${k === 'eco' ? 'Slow steaming' : k === 'service' ? 'Service speed' : 'Full speed'}: ${sp[k].toFixed(1)} kn, ${E.consAt(G, s, sp[k], true).toFixed(0)} t/day</label>`).join('')}</div><p class="mute small">Speed is the main lever on fuel cost, CII rating and voyage time (Ch.8).</p></section>`;
+  h += `<section class="ms"><h3>Speed (own voyages)</h3><div class="row wrap">${['eco', 'service', 'full'].map(k => `<label class="radio"><input type="radio" name="spd-${s.id}" data-c="speed" data-id="${s.id}" value="${k}" ${s.speed === k ? 'checked' : ''}> ${k === 'eco' ? 'Slow steaming' : k === 'service' ? 'Service speed' : 'Full speed'}: ${sp[k].toFixed(1)} kn, ${E.consAt(G, s, sp[k], true).toFixed(0)} t/day</label>`).join('')}</div><p class="mute small">Speed is the main lever on fuel cost, CII rating and voyage time.</p></section>`;
   if (own) {
     h += `<section class="ms"><h3>Technical management</h3><div class="grid2">
       <label>Ship management ${sel('mgmt-' + s.id, Object.entries(SG.MGMT).map(([k, v]) => [k, v.name + (v.fee ? ` ($${v.fee}/day fee)` : '')]), s.mgmt, `data-c="mgmt" data-id="${s.id}"`)}</label>
@@ -321,7 +332,7 @@ const shipHtml = s => {
 const tradeable = () => activeShips().filter(s => SG.CLASS[s.cls].basis !== 'tc');
 U.views.charter = () => {
   const tabs = [['voy', 'Voyage cargoes'], ['tc', 'Period charters'], ['cin', 'Charter-in'], ['coa', 'Contracts of affreightment'], ['pool', 'Pools']];
-  let h = `<section class="head"><h1>Chartering</h1><p class="mute">Fix ships on voyage or time charters, take ships in, or commit cargo contracts. Offers are firm once accepted, subject to the charterer's vetting (Ch.3).</p></section>
+  let h = `<section class="head"><h1>Chartering</h1><p class="mute">Find work for your ships, charter ships in or sign cargo contracts. Offers are firm once accepted, subject to the charterer's vetting.</p></section>
     <nav class="sub scroll">${tabs.map(([k, l]) => `<button data-a="ctab" data-k="${k}" aria-pressed="${U.chTab === k}">${l}</button>`).join('')}</nav>`;
   h += ({ voy: voyView, tc: tcView, cin: cinView, coa: coaView, pool: poolView })[U.chTab]();
   return h;
@@ -339,7 +350,7 @@ const voyView = () => {
   h += `<div class="tablewrap"><table class="stack"><thead><tr><th>Cargo and route</th><th>Laycan</th><th>Charterer</th><th>Market rate</th><th>Your TCE</th><th>Duration</th><th></th></tr></thead><tbody>${orders.map(({ o, e }) => `<tr class="${o.coa ? 'coa' : ''} ${e && e.late ? 'late' : ''}"><td><b>${esc(F.n(o.qty))} ${esc(c.unit === 'cbm' ? 'cbm' : 't')} ${esc(o.cargo)}</b><br><span class="mute small">${esc(F.pn(o.load))} → ${esc(F.pn(o.disch))} · ${F.n(o.nm)} nm${o.coa ? ' · COA nomination' : ''}${o.dl && SG.WAYS[o.dl] ? ` · draft-limited by the ${esc(SG.WAYS[o.dl].name)}` : ''}</span></td>
     <td>${F.date(o.lc0)}–${SG.ymd(o.lc1).day} ${SG.MON[SG.ymd(o.lc1).m]}${e && e.late ? '<br><span class="neg small">cannot make it</span>' : ''}</td><td>${esc(o.ch)} <span class="mute small">${o.rating}</span>${U.rivalNote(o, 'quoting')}</td><td>${o.fixedRate ? F.rate(o.basis, o.fixedRate) + ' (COA)' : F.rate(o.basis, o.mkt)}${U.regNote(G, o)}${o.bb ? `<br><span class="mute small">+ ballast bonus ${F.k(o.bb)}</span>` : ''}</td>
     <td class="${e && e.tce < 0 ? 'neg' : ''}">${e ? F.d(e.tce) + '/day' : '–'}</td><td>${e ? e.days.toFixed(0) + ' days' : '–'}</td><td><button data-a="neg" data-k="voy" data-id="${o.id}" ${why || (e && e.late) ? 'disabled' : ''}>${o.coa ? 'Nominate' : 'Negotiate'}</button></td></tr>`).join('') || `<tr><td colspan="7" class="mute">No cargoes on offer for this ship right now. Brokers circulate new orders every few days.</td></tr>`}</tbody></table></div>
-    <p class="mute small">TCE = (freight − commissions + expected demurrage − bunkers − port costs − canal tolls − ETS − war risk) ÷ voyage days including the ballast leg (Ch.3 voyage estimation).</p>`;
+    <p class="mute small">TCE = (freight − commissions + expected demurrage − bunkers − port costs − canal tolls − ETS − war risk) ÷ voyage days including the ballast leg.</p>`;
   h += U.fixtures(G, ['voy'], [s.cls]);
   return h;
 };
@@ -355,19 +366,19 @@ const cinView = () => {
   const list = G.cin.filter(o => seg === 'all' || SG.CLASS[o.cls].seg === seg);
   return `<div class="chips scroll">${[['all', 'All']].concat(Object.entries(SG.SEGMENTS).map(([k, v]) => [k, v.short])).map(([k, l]) => `<button data-a="cinseg" data-k="${k}" aria-pressed="${seg === k}">${l}</button>`).join('')}</div>
   <div class="tablewrap"><table class="stack"><thead><tr><th>Ship</th><th>Owner</th><th>Period</th><th>Asking</th><th>Market</th><th>Delivery</th><th></th></tr></thead><tbody>${list.map(o => `<tr><td>${segDot(SG.CLASS[o.cls].seg)}<b>${esc(F.cls(o.cls))}</b><br><span class="mute small">${o.age} yrs old${o.eco ? ', eco' : ''}</span></td><td>${o.co ? U.coLink(G, o.co, o.owner) : esc(o.owner)}${U.rivalNote(o, 'bidding')}</td><td>${yrs(o.yrs)}</td><td>${F.d(o.counter || o.ask)}/day</td><td>${F.d(o.mkt)}/day</td><td>${esc(F.pn(o.port))}</td><td><button data-a="neg" data-k="cin" data-id="${o.id}">Negotiate</button></td></tr>`).join('') || '<tr><td colspan="7" class="mute">No ships offered.</td></tr>'}</tbody></table></div>
-  <p class="mute small">Chartering in lets you operate tonnage without owning it: you pay the hire and voyage costs and keep the freight (the operator model).</p>${U.fixtures(G, ['cin'], seg === 'all' ? null : SG.CLASSES.filter(c => c.seg === seg).map(c => c.id))}`;
+  <p class="mute small">Chartering in lets you operate tonnage without owning it: you pay the hire and voyage costs and keep the freight.</p>${U.fixtures(G, ['cin'], seg === 'all' ? null : SG.CLASSES.filter(c => c.seg === seg).map(c => c.id))}`;
 };
 const coaView = () => {
   const cl = SG.CLASSES.filter(c => c.basis === 'pt' || c.basis === 'ws');
   const q = U.coaQ;
-  return `<div class="panel"><h3>Request a contract of affreightment</h3><p class="mute small">A COA commits you to carry a series of cargoes at a fixed rate. You nominate your own ships, or relet each cargo to the market at the going rate: a fixed-against-floating position (Ch.3).</p>
+  return `<div class="panel"><h3>Request a contract of affreightment</h3><p class="mute small">A COA commits you to carry a series of cargoes at a fixed rate. You nominate your own ships, or relet each cargo to the market at the going rate.</p>
     <div class="row wrap"><label>Ship type ${sel('coacls', cl.map(c => [c.id, c.name]), U.coaCls || (E.myClasses(G).find(id => SG.CLASS[id].basis !== 'tc' && SG.CLASS[id].basis !== 'trip') || 'KMAX'))}</label><button data-a="coaq">Ask brokers for a quote</button></div>
     ${q ? `<div class="quote"><b>${esc(q.ch)}: ${q.n} cargoes of ${F.n(q.qty)} t ${esc(q.cargo)}, ${esc(F.pn(q.load))} → ${esc(F.pn(q.disch))}</b><p>Over ${q.yrs} year(s), one about every ${q.every} days, at ${F.rate(q.basis, q.rate)} (spot today ${F.rate(q.basis, G.orders.find(o => o.cls === q.cls) ? G.orders.find(o => o.cls === q.cls).mkt : q.rate)}).</p><div class="row"><button data-a="coaok">Sign the COA</button><button class="ghost" data-a="coano">Decline</button></div></div>` : ''}</div>
     <div class="panel"><h3>Your contracts</h3>${G.coas.map(c => `<div class="li"><span>${segDot(SG.CLASS[c.cls].seg)}<b>${esc(c.ch)}</b> · ${esc(c.cargo)} ${esc(F.pn(c.load))} → ${esc(F.pn(c.disch))} at ${F.rate(c.basis, c.rate)}</span><span class="mute">${c.done}/${c.n} lifted · next ${F.date(c.next)}</span></div>`).join('') || '<p class="mute">None.</p>'}</div>`;
 };
 const poolView = () => {
   const cls = [...new Set(tradeable().map(s => s.cls))];
-  return `<p class="mute">Commercial pools combine similar ships under one operator. Earnings are shared by pool points, smoothing out voyage-by-voyage luck. Fees: 1.25% commission plus $300/day. Minimum stay three months, 30 days' notice (Ch.3).</p>
+  return `<p class="mute">Commercial pools combine similar ships under one operator. Earnings are shared by pool points, smoothing out voyage-by-voyage luck. Fees: 1.25% commission plus $300/day. Minimum stay three months, 30 days' notice.</p>
   <div class="cards">${cls.map(id => { const q = G.mk.cur[id]; const ships = G.ships.filter(s => s.cls === id); return `<article class="card"><div class="ch"><b>${esc(F.cls(id))} pool</b></div><p>Indicative net earnings ${F.d(q.spot * 1000 * 0.9875 - 300)}/day</p>${ships.map(s => `<div class="li"><span>${esc(s.name)} <span class="mute small">${esc(empText(s) || status(s))}</span></span>${s.emp && s.emp.type === 'pool' ? (s.emp.end ? '' : `<button class="ghost" data-a="leavepool" data-id="${s.id}">Notice</button>`) : s.own !== 'tcin' || true ? `<button class="ghost" data-a="joinpool" data-id="${s.id}" ${s.emp && s.emp.type !== 'spot' || s.pendingFix || s.st === 'layup' ? 'disabled' : ''}>Join</button>` : ''}</div>`).join('')}</article>`; }).join('') || '<p class="mute">No ships eligible.</p>'}</div>`;
 };
 
@@ -466,7 +477,7 @@ const negHtml = () => {
     const v = M.value(G, o.cls, o.age, o.condShown, o.ext) * 1e6;
     h += `<p class="mute">${esc(c.name)} (${esc(c.size)}), built ${SG.yearOf(o.built)} in ${esc(SG.YARDS[o.yard].name)}, offered by ${esc(o.seller)}, lying ${esc(F.pn(o.port))}</p></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>
       <div class="negg"><div>${SP.side(o.cls, '#8a9aa1', false)}<dl class="facts wide"><div><dt>Asking</dt><dd>${F.m(o.ask)}</dd></div><div><dt>Your valuation</dt><dd>${F.m(v)}</dd></div><div><dt>Condition</dt><dd>${condBar(o.condShown)} ${Math.round(o.condShown)}% ${o.inspected ? '(inspected)' : '(broker estimate)'}</dd></div><div><dt>Fittings</dt><dd>${[o.ext.eco && 'eco', o.ext.scrubber && 'scrubber', o.ext.bwts && 'BWTS'].filter(Boolean).join(', ') || 'none'}</dd></div></dl>
-      ${o.inspected ? '' : `<button class="ghost" data-a="inspect" data-id="${o.id}">Inspect her (${F.k(15000 * E.idx(G))}): superintendent and class records</button>`}<p class="mute small">Norwegian Saleform terms: 10% deposit on signing, balance on delivery in about a month.</p></div>
+      ${o.inspected ? '' : `<button class="ghost" data-a="inspect" data-id="${o.id}">Inspect her (${F.k(15000 * E.idx(G))}): superintendent and class records</button>`}<p class="mute small">10% deposit on signing, balance on delivery in about a month.</p></div>
       <div><h3>Your offer</h3>${U.rivalLine(G, o, n.k)}<label>Price ($) <input type="number" id="negrate" data-i="neg" step="100000" value="${n.rate}" inputmode="decimal"></label><p id="est" class="mute small"></p><div class="row"><button data-a="negsend" ${n.done ? 'disabled' : ''}>Send firm offer</button>${o.counter && !n.done ? `<button class="ghost" data-a="negacc">Accept their ${F.m(o.counter)}</button>` : ''}</div><div class="log">${n.log.map(l => `<p class="${l[0]}">${esc(l[1])}</p>`).join('')}</div></div></div>`;
   }
   return h;
@@ -592,7 +603,9 @@ document.addEventListener('keydown', e => {
 });
 const spd0 = U.setSpeed; U.setSpeed = s => { if (s) U.lastSpeed = s; spd0(s); };
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !U.neg) U.close(); });
-['syear', 'sstart', 'scap', 'livery'].forEach(id => { $('#' + id).addEventListener('input', U.setupPreview); $('#' + id).addEventListener('change', U.setupPreview); });
+LK.wire(U);
+$('#cname').addEventListener('input', () => { const n = $('#cname').value.trim().slice(0, 40); LK.ed.name = n; if (!LK.ed.own) LK.ed.logo.txt = LK.initials(n); LK.redraw(); });
+['syear', 'sstart', 'scap'].forEach(id => { $('#' + id).addEventListener('input', U.setupPreview); $('#' + id).addEventListener('change', U.setupPreview); });
 document.querySelectorAll('input[name=smode]').forEach(r => r.addEventListener('change', U.setupPreview));
 $('#setupform').addEventListener('submit', e => { e.preventDefault(); U.newGame(); });
 $('#continue').addEventListener('click', () => { try { G = JSON.parse(SG.reviveSave(U.store.get(KEY))); U.enter(); } catch (err) { U.toast('Could not load', 'The saved game is damaged.'); } });

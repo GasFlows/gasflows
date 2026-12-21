@@ -23,21 +23,21 @@ const perShare = v => '$' + (v / 1e6).toFixed(2); // shares are counted in milli
 
 // ---------- Markets › Stock market ----------
 U.smView = () => {
-  const g = G(), H = U.mk, m = g.mk.cur.m, sim = m >= g.mk.simStart;
+  const g = G(), H = U.mk, m = g.mk.cur.m;
   const vw = U.subOf('mkstock', [['indices'], ['rates'], ['ships']]);
-  let h = H.head(`Share prices around the world and of shipping companies, and what spare cash earns. ${sim ? 'Prices are simulated: they rise with the risk-free rate plus a reward for risk, swing more when the economy weakens and fall when world events strike, then recover over the years.' : 'Until the end of 2025 the indices follow the broad pattern of world stock markets; after that they are simulated.'} The indices are fictional and start at 1,000 in January 2000.`)
+  let h = H.head('Share prices and interest rates: what spare cash earns and when the market is open for a listing.')
     + U.subNav('mkstock', [['indices', 'Share indices'], ['rates', 'Interest rates'], ['ships', 'Shipping shares']], vw, 'Stock market', 1);
   if (vw === 'indices') {
     h += `<div class="kpis five">${KEYS.map(k => kpi(SM.NAME[k], F.n(SM.lv(g, k), 0), `${pc(SM.ret(g, k, 12), 1)} in 12 months`)).join('')}${kpi('Fall from 12-month high', pc(-SM.dd(g), 0), SM.dd(g) > SM.IPO_SHUT ? 'IPO window shut' : 'IPO window open', SM.dd(g) > 0.1 ? 'neg' : '')}</div>
-    <div class="panel"><h3>Share indices</h3>${H.spans()}<div id="smch" class="chartbox"></div><p class="mute small">Start of the chart = 100. Prices without dividends, which are paid out on top.${H.simBand(g) ? ' Shaded: simulated.' : ''}</p></div>
+    <div class="panel"><h3>Share indices</h3>${H.spans()}<div id="smch" class="chartbox"></div><p class="mute small">Start of the chart = 100. Prices without dividends, which are paid out on top.</p></div>
     <div class="panel"><h3>The indices</h3><div class="tablewrap"><table class="num stack"><thead><tr><th>Index</th><th>Level</th><th>1 month</th><th>12 months</th><th>5 years, a year</th><th>Dividend yield</th><th>Volatility</th></tr></thead><tbody>${KEYS.map(k => `<tr><td><b>${SM.NAME[k]}</b><br><span class="mute small">${WHAT[k]}</span></td><td data-l="Level">${F.n(SM.lv(g, k), 0)}</td><td data-l="1 month" class="${tone(SM.ret(g, k, 1))}">${pc(SM.ret(g, k, 1), 1)}</td><td data-l="12 months" class="${tone(SM.ret(g, k, 12))}">${pc(SM.ret(g, k, 12), 1)}</td><td data-l="5 years, a year" class="${tone(perYear(g, k, 5))}">${pc(perYear(g, k, 5), 1)}</td><td data-l="Dividend yield">${k === 'ship' ? '–' : pct(SM.DY[k], 1)}</td><td data-l="Volatility">${Math.round(volOf(g, k) * 100)}%</td></tr>`).join('')}</tbody></table></div>
-    <p class="mute small">Volatility is how much prices swung over the past 12 months, as a standard deviation a year. ${ipoLine(g)}</p>
+    <p class="mute small">Volatility is how much prices swung over the past 12 months. ${ipoLine(g)}</p>
     <div class="row wrap"><button class="ghost" data-a="go" data-t="finance" data-s="invest">Invest spare cash</button>${g.co.listed ? '' : '<button class="ghost" data-a="go" data-t="finance" data-s="debt">Equity and listing</button>'}</div></div>`;
   }
   if (vw === 'rates') {
     const loans = g.loans.filter(l => l.bal > 0), avg = loans.length ? loans.reduce((a, l) => a + l.bal * E.loanRate(g, l), 0) / loans.reduce((a, l) => a + l.bal, 0) : null;
     h += `<div class="kpis five">${kpi('Risk-free rate', pct(SM.rf(g)), 'the money market fund pays this')}${kpi('Bond margin', pct(SM.bondMargin(g)), 'investment-grade bonds over the risk-free rate')}${kpi('Bond fund yield', pct(SM.bondY(g)), 'risk-free rate plus the bond margin')}${kpi('Bank loan rate', pct(SM.rf(g) + g.mk.cur.margin), `risk-free rate plus a ${pct(g.mk.cur.margin)} margin`)}${avg != null ? kpi('Your loans', pct(avg), 'average rate today') : kpi('Your loans', '–', 'no loans')}</div>
-    <div class="panel"><h3>Interest rates, % a year</h3>${H.spans()}<div id="smrt" class="chartbox"></div><p class="mute small">The risk-free rate is the base rate that loans are priced over. Banks add a margin for lending against ships; bond investors ask for a smaller margin on the debt of large, safe companies. Both margins widen when credit is scarce.${H.simBand(g) ? ' Shaded: simulated.' : ''}</p></div>`;
+    <div class="panel"><h3>Interest rates, % a year</h3>${H.spans()}<div id="smrt" class="chartbox"></div><p class="mute small">The risk-free rate is the base rate that loans are priced over. Banks add a margin for lending against ships; bond investors ask for a smaller margin on the debt of large, safe companies. Both margins widen when credit is scarce.</p></div>`;
   }
   if (vw === 'ships') {
     const co = g.co, L = SM.listed(g), avgP = L.filter(x => !x.me).reduce((a, x) => a + x.pnav * x.nav, 0) / Math.max(1, L.filter(x => !x.me).reduce((a, x) => a + x.nav, 0));
@@ -56,13 +56,13 @@ U.smAfter = () => {
   const g = G(), H = U.mk, st = (U.mkSpan || '3') === 'all' ? 3 : 1;
   if ($('#smch')) {
     const pts = k => { const s = H.span(g, mm => SM.at(g, k, mm), st), b = s[0][1]; return s.map(([x, v]) => [x, 100 * v / b]); };
-    SG.CH.line($('#smch'), KEYS.map(k => ({ name: SM.NAME[k], color: COL[k], w: k === 'mkt' ? 2.5 : 1.5, pts: pts(k) })), { band: H.simBand(g), h: 240 });
+    SG.CH.line($('#smch'), KEYS.map(k => ({ name: SM.NAME[k], color: COL[k], w: k === 'mkt' ? 2.5 : 1.5, pts: pts(k) })), { h: 240 });
   }
-  if ($('#smrt')) SG.CH.line($('#smrt'), [{ name: 'Bank loans', color: 'var(--acc)', w: 1.5, pts: H.span(g, mm => SM.loanAt(g, mm), st) }, { name: 'Bond fund', color: '#3f8f5a', w: 2, pts: H.span(g, mm => SM.bondYAt(g, mm), st) }, { name: 'Risk-free', color: '#2f7fd1', w: 2.5, pts: H.span(g, mm => SM.rfAt(g, mm), st) }], { band: H.simBand(g), h: 230, yFmt: v => v.toFixed(1) + '%' });
+  if ($('#smrt')) SG.CH.line($('#smrt'), [{ name: 'Bank loans', color: 'var(--ser)', w: 1.5, pts: H.span(g, mm => SM.loanAt(g, mm), st) }, { name: 'Bond fund', color: '#3f8f5a', w: 2, pts: H.span(g, mm => SM.bondYAt(g, mm), st) }, { name: 'Risk-free', color: '#2f7fd1', w: 2.5, pts: H.span(g, mm => SM.rfAt(g, mm), st) }], { h: 230, yFmt: v => v.toFixed(1) + '%' });
   if ($('#smco')) {
     const rows = g.navHist.filter(r => r.px != null);
     if (rows.length < 3) { $('#smco').innerHTML = '<p class="mute">The chart fills in as the shares trade.</p>'; $('#smco').style.minHeight = '0'; return; }
-    SG.CH.line($('#smco'), [{ name: 'Share price', color: 'var(--acc)', w: 2.5, pts: rows.map(r => [r.d, r.px / 1e6]) }, { name: 'NAV per share', color: 'var(--ink)', w: 1.5, dash: true, pts: rows.map(r => [r.d, Math.max(0, r.nav) / (r.sh || g.co.shares) / 1e6]) }], { x: 'day', h: 220, yFmt: v => '$' + v.toFixed(2) });
+    SG.CH.line($('#smco'), [{ name: 'Share price', color: 'var(--ser)', w: 2.5, pts: rows.map(r => [r.d, r.px / 1e6]) }, { name: 'NAV per share', color: 'var(--ink)', w: 1.5, dash: true, pts: rows.map(r => [r.d, Math.max(0, r.nav) / (r.sh || g.co.shares) / 1e6]) }], { x: 'day', h: 220, yFmt: v => '$' + v.toFixed(2) });
   }
 };
 
@@ -90,10 +90,10 @@ U.invView = g => {
       <td data-l="Buy or sell"><span class="row"><input type="number" id="iv-${k}" class="sm" min="0" value="${v ? Math.max(1, Math.round(v / 2e6)) : Math.max(1, Math.round(Math.max(0, g.co.cash) * 0.2 / 1e6))}" aria-label="${P.name}, $m"><button class="ghost" data-a="invbuy" data-k="${k}">Buy</button>${v ? `<button class="ghost" data-a="invsell" data-k="${k}">Sell</button><button class="ghost" data-a="invsell" data-k="${k}" data-all="1">Sell all</button>` : ''}</span></td></tr>`;
   };
   return `<div class="kpis five">${kpi('Cash', F.m(g.co.cash), '', g.co.cash < 0 ? 'neg' : '')}${kpi('Investments', F.m(tot), tot ? `${F.m(Inv.liquid(g))} in money market and bonds` : 'none yet')}${kpi('Income, 12 months', fm(L12.invinc || 0), 'interest and dividends')}${kpi('Gains and losses, 12 months', fm(L12.invgain || 0), 'at market prices, after fees', toneM(L12.invgain || 0))}${kpi('Risk-free rate', pct(SM.rf(g)), `bond fund ${pct(SM.bondY(g))}`)}</div>
-  <div class="panel"><h3>Funds for spare cash</h3><p class="mute small">Cash in the bank earns nothing. The funds pay interest or dividends into company cash each month. Their value is marked to market every day and the change goes through profit and loss. Buying or selling costs ${pct(Inv.P.bond.fee * 100, 1)} for the bond and index funds and ${pct(Inv.P.blue.fee * 100, 1)} for the blue-chip and growth funds; the money market fund is free.</p>
+  <div class="panel"><h3>Funds for spare cash</h3><p class="mute small">Cash in the bank earns nothing. The funds pay interest or dividends into company cash each month. Their value changes every day and counts in your profit. Buying or selling costs ${pct(Inv.P.bond.fee * 100, 1)} for the bond and index funds and ${pct(Inv.P.blue.fee * 100, 1)} for the blue-chip and growth funds; the money market fund is free.</p>
   <div class="tablewrap"><table class="stack inv"><thead><tr><th>Fund</th><th>Pays now</th><th>Last 12 months</th><th>Risk</th><th>Holding</th><th>Gain or loss</th><th>Buy or sell, $m</th></tr></thead><tbody>${Inv.KEYS.map(row).join('')}</tbody></table></div></div>
   <div class="panel"><h3>Cash policy</h3><label class="chk"><input type="checkbox" id="invkeep" data-c="invkeep" ${keep != null ? 'checked' : ''}> Keep <input type="number" id="invkeepv" class="sm" min="0" data-c="invkeep" value="${Math.round((keep ?? 20e6) / 1e6)}" aria-label="Cash to keep, $m"> $m in cash and put the rest into the money market fund at the start of each month</label>
-  <p class="mute small">The board keeps share funds to ${SG.Inv.CAP * 100}% of net asset value: room for ${F.m(Inv.room(g))} more today. If cash runs out, investments are sold at once to pay the bills: the money market fund first, then bonds, then shares. They also count towards loan repayments, ship purchases and the cash a bond covenant asks for. The money market and bond funds count as cash in the cash ratio and net debt; share funds count in the quick ratio.</p></div>`;
+  <p class="mute small">The board keeps share funds to ${SG.Inv.CAP * 100}% of net asset value: room for ${F.m(Inv.room(g))} more today. If cash runs out, investments are sold at once to pay the bills: the money market fund first, then bonds, then shares. They also count towards loan repayments, ship purchases and the cash a bond covenant asks for.</p></div>`;
 };
 A.invbuy = d => { const g = G(), amt = (+$('#iv-' + d.k).value || 0) * 1e6, err = Inv.buy(g, d.k, amt); if (err) U.toast('Not possible', err); else U.toast('Investment bought', `${F.m(amt)} into the ${Inv.P[d.k].name.toLowerCase()}.`); U.render(true); };
 A.invsell = d => { const g = G(), amt = d.all ? Inv.val(g, d.k) : (+$('#iv-' + d.k).value || 0) * 1e6, got = Inv.sell(g, d.k, amt); if (got) U.toast('Investment sold', `${F.m(got)} paid into company cash.`); U.render(true); };

@@ -5,9 +5,9 @@ const SP = SG.SP = {};
 const BOX = ['#d64933', '#2f6db5', '#e0a526', '#3f8f5a', '#7d4ca8', '#e8ece9', '#1f2d35', '#c4672d'];
 const h = (i) => { let x = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return x - Math.floor(x); };
 
-// Side profile, viewBox 300x90, bow to the right. funnel = company colour.
-SP.side = (cls, funnel = '#ff5b14', laden = true) => {
-  const c = SG.CLASS[cls], seg = c.seg;
+// Side profile, viewBox 300x90, bow to the right. look: a funnel colour (competitors), or a company's look from LK.of.
+SP.side = (cls, look = '#ff5b14', laden = true) => {
+  const own = typeof look === 'object', l = own ? look : { fun: look, fd: 'plain', top: 'black', hull: '#22313a', boot: '#b8412e', house: '#f2f5f5', deck: '#7a4a2a' }, c = SG.CLASS[cls], seg = c.seg;
   const big = c.dwt > 100000, small = c.dwt < 40000;
   const deck = seg === 'box' || seg === 'dry' ? 40 : 43, wl = laden ? 60 : 55, keel = 70;
   const sx = 14, bx = 288; // stern, bow x
@@ -16,23 +16,24 @@ SP.side = (cls, funnel = '#ff5b14', laden = true) => {
   // hull
   const hull = `M${sx} ${deck} L${bx - 22} ${deck} Q${bx - 4} ${deck} ${bx} ${deck - 4} L${bx - 6} ${keel - 10} Q${bx - 4} ${keel + 2} ${bx - 18} ${keel} L${sx + 14} ${keel} L${sx + 6} ${keel - 6} L${sx} ${deck + 12} Z`;
   g += `<clipPath id="hc${cls}${laden ? 1 : 0}"><path d="${hull}"/></clipPath>`;
-  g += `<path d="${hull}" fill="#22313a"/>`;
-  g += `<rect x="0" y="${wl}" width="300" height="30" fill="#b8412e" clip-path="url(#hc${cls}${laden ? 1 : 0})"/>`;
-  g += `<rect x="0" y="${deck}" width="300" height="2.5" fill="#3b4d57" clip-path="url(#hc${cls}${laden ? 1 : 0})"/>`;
+  g += `<path d="${hull}" fill="${l.hull}"/>`;
+  g += `<rect x="0" y="${wl}" width="300" height="30" fill="${l.boot}" clip-path="url(#hc${cls}${laden ? 1 : 0})"/>`;
+  g += `<rect x="0" y="${deck}" width="300" height="2.5" fill="${own ? l.deck : '#3b4d57'}" clip-path="url(#hc${cls}${laden ? 1 : 0})"/>`;
+  if (own) g += SG.LK.hullArt(l, deck, wl, `hc${cls}${laden ? 1 : 0}`);
   // superstructure aft (accommodation + bridge)
   const hx = seg === 'box' && !small ? 44 : sx + 12, hw = big ? 34 : 30, tiers = seg === 'box' ? 7 : seg === 'lng' ? 6 : 5;
   const top = deck - tiers * 5.2;
-  g += `<rect x="${hx}" y="${top}" width="${hw}" height="${deck - top}" fill="#f2f5f5" stroke="#9aa9ae" stroke-width=".6"/>`;
+  g += `<rect x="${hx}" y="${top}" width="${hw}" height="${deck - top}" fill="${l.house}" stroke="#9aa9ae" stroke-width=".6"/>`;
   for (let t = 0; t < tiers - 1; t++) g += `<rect x="${hx + 2}" y="${top + 2 + t * 5.2}" width="${hw - 4}" height="1.6" fill="#1b2a33" opacity="${t === 0 ? 0.9 : 0.55}"/>`;
-  g += `<rect x="${hx - 4}" y="${top - 1}" width="${hw + 8}" height="2" fill="#f2f5f5"/>`;
+  g += `<rect x="${hx - 4}" y="${top - 1}" width="${hw + 8}" height="2" fill="${l.house}"/>`;
   // funnel
-  const fx = seg === 'box' && !small ? hx - 26 : hx + 3, fy = top - 13;
-  g += `<path d="M${fx} ${top} L${fx + 2} ${fy} L${fx + 13} ${fy} L${fx + 14} ${top} Z" fill="${funnel}"/><rect x="${fx + 1.6}" y="${fy}" width="11.6" height="3" fill="#1b2328"/>`;
+  const fx = seg === 'box' && !small ? hx - 26 : hx + 3, ft = Math.max(top, 14); // tall ships: the funnel stays inside the picture
+  g += `${seg === 'box' && !small ? `<rect x="${fx - 1}" y="${ft}" width="16" height="${deck - ft}" fill="${l.house}" stroke="#9aa9ae" stroke-width=".6"/>` : ''}${SG.LK.funnel(l, fx, ft)}`; // big container ships carry the funnel on its own casing
   g += `<line x1="${hx + hw / 2}" y1="${top - 1}" x2="${hx + hw / 2}" y2="${top - 12}" stroke="#55656c" stroke-width="1"/>`;
   const x0 = (seg === 'box' && !small ? hx + hw : hx + hw) + 6, x1 = bx - 18, span = x1 - x0;
   if (seg === 'dry') {
     const n = c.dwt > 150000 ? 9 : c.dwt > 70000 ? 7 : 5, w = span / n;
-    for (let i = 0; i < n; i++) g += `<rect x="${x0 + i * w + 2}" y="${deck - 6}" width="${w - 4}" height="6" rx="1" fill="#7a4a2a"/><rect x="${x0 + i * w + 2}" y="${deck - 6}" width="${w - 4}" height="1.4" fill="#a8693f"/>`;
+    for (let i = 0; i < n; i++) g += `<rect x="${x0 + i * w + 2}" y="${deck - 6}" width="${w - 4}" height="6" rx="1" fill="${l.deck}"/><rect x="${x0 + i * w + 2}" y="${deck - 6}" width="${w - 4}" height="1.4" fill="${SG.LK.mix(l.deck, '#ffe0c0', 0.28)}"/>`;
     if (c.dwt < 70000) for (let i = 1; i < 5; i++) { const cx = x0 + i * span / 5; /* geared sizes only: Capesize and Kamsarmax are gearless */ g += `<line x1="${cx}" y1="${deck - 6}" x2="${cx}" y2="${deck - 26}" stroke="#e0a526" stroke-width="2.2"/><line x1="${cx}" y1="${deck - 24}" x2="${cx + 18}" y2="${deck - 10}" stroke="#e0a526" stroke-width="1.4"/>`; }
   } else if (seg === 'crude' || seg === 'product') {
     g += `<line x1="${x0}" y1="${deck - 3}" x2="${x1}" y2="${deck - 3}" stroke="#7f8f95" stroke-width="1.6"/>`;
@@ -46,7 +47,7 @@ SP.side = (cls, funnel = '#ff5b14', laden = true) => {
     const n = c.dwt > 40000 ? 4 : 3, w = span / n;
     for (let i = 0; i < n; i++) g += `<rect x="${x0 + i * w + 3}" y="${deck - 17}" width="${w - 6}" height="17" rx="8" fill="url(#dome${cls})" stroke="#93a3a9" stroke-width=".6"/><rect x="${x0 + i * w + w / 2 - 2}" y="${deck - 21}" width="4" height="4" fill="#7f8f95"/>`;
   } else if (seg === 'lng') {
-    if (c.tech === 'steam') { const n = 4, w = span / n; for (let i = 0; i < n; i++) { const cx = x0 + i * w + w / 2; g += `<rect x="${cx - w / 2 + 2}" y="${deck - 7}" width="${w - 4}" height="7" fill="#e6ecee"/><circle cx="${cx}" cy="${deck - 10}" r="${w / 2 - 3}" fill="url(#dome${cls})" stroke="#93a3a9" stroke-width=".6"/><rect x="${cx - 2}" y="${deck - 10 - w / 2}" width="4" height="4" fill="#7f8f95"/>`; } }
+    if (c.tech === 'steam') { const n = 4, w = span / n; g += `<clipPath id="mc${cls}"><rect width="300" height="${deck}"/></clipPath>`; for (let i = 0; i < n; i++) { const cx = x0 + i * w + w / 2; g += `<rect x="${cx - w / 2 + 2}" y="${deck - 7}" width="${w - 4}" height="7" fill="#e6ecee"/><circle cx="${cx}" cy="${deck - 10}" r="${w / 2 - 3}" clip-path="url(#mc${cls})" fill="url(#dome${cls})" stroke="#93a3a9" stroke-width=".6"/><rect x="${cx - 2}" y="${deck - 10 - w / 2}" width="4" height="4" fill="#7f8f95"/>`; } }
     else { g += `<path d="M${x0} ${deck} L${x0 + 4} ${deck - 14} L${x1 - 4} ${deck - 14} L${x1} ${deck} Z" fill="url(#dome${cls})" stroke="#93a3a9" stroke-width=".6"/>`; for (let i = 1; i < 4; i++) g += `<rect x="${x0 + i * span / 4 - 3}" y="${deck - 19}" width="6" height="5" fill="#7f8f95"/>`; }
   } else if (seg === 'box') {
     const n = Math.round(span / 9.5), tiersMax = c.cap > 6000 ? 7 : c.cap > 3000 ? 5 : 4;
@@ -70,7 +71,7 @@ SP.top = (ctx, cls, ang, L, opt = {}) => {
   ctx.lineTo(W / 2, L / 2 - W * 0.15); ctx.quadraticCurveTo(W / 2, L / 2, W * 0.3, L / 2); ctx.lineTo(-W * 0.3, L / 2); ctx.quadraticCurveTo(-W / 2, L / 2, -W / 2, L / 2 - W * 0.15);
   ctx.lineTo(-W / 2, -L / 2 + W * 1.3); ctx.quadraticCurveTo(-W / 2, -L / 2 + W * 0.4, 0, -L / 2); ctx.closePath();
   ctx.fillStyle = opt.hull || '#22313a'; ctx.fill();
-  ctx.lineWidth = opt.sel ? 2.2 : 0.8; ctx.strokeStyle = opt.sel ? opt.selColor || '#ff5b14' : 'rgba(0,0,0,.6)'; ctx.stroke();
+  ctx.lineWidth = opt.sel ? 2.2 : 0.8; ctx.strokeStyle = opt.sel ? opt.selColor || '#ff5b14' : opt.edge || 'rgba(0,0,0,.6)'; ctx.stroke();
   const deckCol = SG.SEGMENTS[seg].color;
   const fx0 = -L / 2 + W * 1.2, fx1 = L / 2 - L * 0.2; // cargo area (y range)
   if (L >= 9) {
@@ -82,7 +83,7 @@ SP.top = (ctx, cls, ang, L, opt = {}) => {
     else { ctx.fillStyle = deckCol; ctx.fillRect(-W * 0.36, fx0, W * 0.72, fx1 - fx0); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = Math.max(0.6, W * 0.08); ctx.beginPath(); ctx.moveTo(0, fx0); ctx.lineTo(0, fx1); if (seg === 'chem') { ctx.moveTo(-W * 0.18, fx0); ctx.lineTo(-W * 0.18, fx1); ctx.moveTo(W * 0.18, fx0); ctx.lineTo(W * 0.18, fx1); } ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(-W * 0.42, (fx0 + fx1) / 2 - W * 0.12, W * 0.84, W * 0.24); }
   } else { ctx.fillStyle = deckCol; ctx.fillRect(-W * 0.3, fx0, W * 0.6, fx1 - fx0); }
   // accommodation block aft + funnel
-  ctx.fillStyle = '#f4f6f6'; ctx.fillRect(-W * 0.44, L / 2 - L * 0.17, W * 0.88, L * 0.1);
+  ctx.fillStyle = opt.house || '#f4f6f6'; ctx.fillRect(-W * 0.44, L / 2 - L * 0.17, W * 0.88, L * 0.1);
   ctx.fillStyle = opt.funnel || '#ff5b14'; ctx.fillRect(-W * 0.14, L / 2 - L * 0.07, W * 0.28, L * 0.04);
   ctx.restore();
 };

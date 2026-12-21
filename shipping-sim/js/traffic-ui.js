@@ -43,7 +43,7 @@ const own = (g, s) => {
   if (L && L.k === 'sea' && L.rt) voy += passage(L.from, L.to, L.rt, SG.clamp((g.day - L.d0) / L.days, 0, 1), L.v, L.d0, L.d0 + L.days);
   const sea = L && L.k === 'sea' ? L : v && v.legs.find((x, i) => i > v.i && x.k === 'sea' && x.laden);
   const crg = `<h4>Cargo</h4><p>${f && f.cargo ? `${laden ? '' : 'Booked: '}${f.qty ? `${n0(f.qty)} ${unit(c)} of ` : ''}${esc(f.cargo)}` : laden && sea ? `${esc(T.cargo(s.cls, sea.from, sea.to))}, for the charterer` : 'None on board'}</p>${U.empText(s) ? `<p class="small">${esc(U.empText(s))}.</p>` : ''}`;
-  return [head(s.id, s.name, c, g.livery, laden, `<span>Your ship${s.own === 'tcin' ? ', chartered in' : ''}</span>`, null), voy, crg, `<h4>Ship</h4>${vessel(c, { built: SG.yearOf(s.built), yard: s.yard, flag: s.flag, eco: s.eco, value: E.value(g, s) / 1e6 })}`,
+  return [head(s.id, s.name, c, SG.LK.of(g, s), laden, `<span>Your ship${s.own === 'tcin' ? ', chartered in' : ''}</span>`, null), voy, crg, `<h4>Ship</h4>${vessel(c, { built: SG.yearOf(s.built), yard: s.yard, flag: s.flag, eco: s.eco, value: E.value(g, s) / 1e6 })}`,
     `<div class="row"><button data-a="ship" data-id="${s.id}">Manage</button>${c.basis !== 'tc' ? `<button data-a="employ" data-id="${s.id}">Cargoes</button>` : `<button data-a="employtc" data-id="${s.id}">Charters</button>`}</div>`];
 };
 // Redraws only the parts that changed, so that buttons and the scroll position survive while time runs.

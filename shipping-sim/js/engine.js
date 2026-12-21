@@ -21,7 +21,7 @@ E.newGame = ({ name, year, mode, capital, seed, evRate }) => {
     led: { m: SG.monthIdx(startDay), cur: {} }, ledHist: [], navHist: [], flags: {}, histIdx: 0, lastNews: {} };
   M.init(G, startDay, mode);
   E.refreshMarkets(G, true);
-  E.news(G, 'Company founded', `${name} opens its doors with $${(capital / MIL).toFixed(0)}m of founders' capital. Markets ${mode === 'hist' ? 'replay history from ' + year + ' and continue as a simulation after 2025' : 'are simulated from ' + year}.`, 'co');
+  E.news(G, 'Company founded', `${name} opens its doors with $${(capital / MIL).toFixed(0)}m of founders' capital.`, 'co');
   for (const e of SG.EVENTS) if (SG.dayOf(+e[0].slice(0, 4), +e[0].slice(5, 7) - 1, +e[0].slice(8, 10)) < startDay) G.histIdx++; else break;
   E.recordNav(G);
   return G;
@@ -501,7 +501,7 @@ const DEC = {
   cargoClaim: (G, s, p) => ({ t: `${s.name}: cargo claim`, x: `Receivers claim $${Math.round(p.amt / K)}k for shortage/contamination at discharge.`, o: [
     ['pandi', 'Refer to P&I club and defend', 'Club handles; you pay the $25k deductible'],
     ['settle', 'Settle commercially now', 'Pay 60% of the claim; protects the relationship'] ] }),
-  loi: (G, s) => ({ t: `${s.name}: discharge without bills of lading?`, x: 'The original bills of lading have not reached the discharge port. Charterers request delivery against their Letter of Indemnity (Ch.3: misdelivery is excluded from P&I cover).', o: [
+  loi: (G, s) => ({ t: `${s.name}: discharge without bills of lading?`, x: 'The original bills of lading have not reached the discharge port. Charterers request delivery against their Letter of Indemnity (misdelivery is excluded from P&I cover).', o: [
     ['accept', 'Discharge against the LOI', 'No delay; small risk of a misdelivery claim'],
     ['wait', 'Wait for the original bills', '2-5 days waiting, at charterers\' time'] ] }),
   speedClaim: (G, s, p) => ({ t: `${s.name}: under-performance claim`, x: `Time charterers deduct $${Math.round(p.amt / K)}k for failing the warranted speed and consumption (hull fouling).`, o: [
@@ -510,7 +510,7 @@ const DEC = {
   offspec: (G, s) => ({ t: `${s.name}: off-specification bunkers`, x: 'Lab analysis of the MARPOL sample shows the stem exceeds catalytic fines limits.', o: [
     ['debunker', 'De-bunker and re-stem', '$120k and 2 days'],
     ['use', 'Burn it with extra purifier care', 'No cost now; engine damage risk'] ] }),
-  unpaid: (G, s, p) => ({ t: `${s.name}: hire not received`, x: `${p.ch} has missed a hire payment (Ch.3 3.12.5). The charter party allows suspension of service or withdrawal of the vessel.`, o: [
+  unpaid: (G, s, p) => ({ t: `${s.name}: hire not received`, x: `${p.ch} has missed a hire payment. The charter party allows suspension of service or withdrawal of the vessel.`, o: [
     ['withdraw', 'Serve notice and withdraw the vessel', `Ship returns to you; market TC is $${Math.round(p.mkt).toLocaleString()}/day`],
     ['wait', 'Give them time to pay', 'Keep the charter; payment may still fail'] ] }),
   reneg: (G, s, p) => ({ t: `${s.name}: ${p.ch} asks for a hire cut`, x: `The charter pays $${Math.round(p.rate).toLocaleString('en-US')}/day; today's market for the remaining ${p.months} months is about $${Math.round(p.mkt).toLocaleString('en-US')}/day. ${p.ch} says the charter is no longer viable and asks for $${Math.round(p.cut).toLocaleString('en-US')}/day.${p.hhw ? ' Your hell-and-high-water clause makes the hire payable whatever happens: only insolvency stops it.' : ' If you refuse it may redeliver the ship early and leave you to claim damages in arbitration.'}`, o: [

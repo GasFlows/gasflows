@@ -170,9 +170,9 @@ FH.calc = G => {
   const recvRows = [['Freight, hire, demurrage and pool earnings due', $m(recv)], ...(W.dAss ? [['Hedges in profit', $m(W.dAss)]] : [])];
   const liq = (k, name, sub, num, rows, g, a, note) => kpi(k, name, sub, CL <= 0 ? { light: 'g', txt: 'No short-term liabilities', rows, note: 'Nothing falls due within a year.' } : {
     light: up(num / CL, g, a), txt: pc0(num / CL), rows: [...rows, ...clRows], band: bandUp(g, a, pc0), note });
-  liq('cash', 'Cash ratio', 'Cash ÷ short-term liabilities', cash + mmv, [['Cash', $m(cash)], ...(mmv ? [['Money market fund', $m(mmv)]] : [])], 0.5, 0.2, 'First-degree liquidity: what you could pay today from the bank account and the money market fund.');
-  liq('quick', 'Quick ratio', 'Cash, investments and receivables ÷ short-term liabilities', quick, [['Cash', $m(cash)], ...(invv ? [['Investments at market value', $m(invv)]] : []), ...recvRows, ['= Quick assets', $m(quick)]], 1.0, 0.7, 'Second-degree liquidity: cash, investments that sell within days and money owed to you that comes in within weeks.');
-  liq('current', 'Current ratio', 'All current assets ÷ short-term liabilities', cur, [['Quick assets', $m(quick)], ...(W.prepaid ? [['Charter-in hire paid in advance', $m(W.prepaid)]] : []), ['Bunkers on board (estimate)', $m(W.bunk)], ['= Current assets', $m(cur)]], 1.5, 1.0, 'Third-degree liquidity: also counts fuel on board and hire paid in advance.');
+  liq('cash', 'Cash ratio', 'Cash ÷ short-term liabilities', cash + mmv, [['Cash', $m(cash)], ...(mmv ? [['Money market fund', $m(mmv)]] : [])], 0.5, 0.2, 'What you could pay today from the bank account and the money market fund.');
+  liq('quick', 'Quick ratio', 'Cash, investments and receivables ÷ short-term liabilities', quick, [['Cash', $m(cash)], ...(invv ? [['Investments at market value', $m(invv)]] : []), ...recvRows, ['= Quick assets', $m(quick)]], 1.0, 0.7, 'Cash, investments that sell within days and money owed to you that comes in within weeks.');
+  liq('current', 'Current ratio', 'All current assets ÷ short-term liabilities', cur, [['Quick assets', $m(quick)], ...(W.prepaid ? [['Charter-in hire paid in advance', $m(W.prepaid)]] : []), ['Bunkers on board (estimate)', $m(W.bunk)], ['= Current assets', $m(cur)]], 1.5, 1.0, 'Also counts fuel on board and hire paid in advance.');
 
   // profitability
   const marg = (k, name, v, g, a, note) => kpi(k, name, `${name.replace(' margin', '')} ÷ revenue`, notYet(P.rev <= 0 ? { light: 'n', txt: 'No revenue yet' } : {
@@ -203,7 +203,7 @@ FH.calc = G => {
 const lamp = (k, cls = '') => `<span class="tl ${k.light} ${cls}" data-fh="${k.k}" tabindex="0" role="button" aria-label="${SG.CH.esc(`${k.name}: ${FH.WORD[k.light]}, ${k.txt}`)}"><i></i><i></i><i></i></span>`;
 FH.panel = G => {
   const esc = SG.CH.esc, c = FH.last = FH.calc(G), o = c.K.all;
-  return `<div class="panel fh"><div class="row between wrap"><h3>Financial health</h3><span class="mute small">Profit and cash flow: ${esc(c.period)} · balance sheet today at book value · hover over or tap a light for the figure</span></div>
+  return `<div class="panel fh"><div class="row between wrap"><h3>Financial health</h3><span class="mute small">Profit and cash flow: ${esc(c.period)} · hover over or tap a light for details</span></div>
   <div class="fhsum">${lamp(o, 'big')}<div><b>${esc(o.txt)}</b><span class="mute small">${c.cnt.g} green · ${c.cnt.a} amber · ${c.cnt.r} red${c.cnt.n ? ` · ${c.cnt.n} not rated yet` : ''}${o.note ? ' · ' + esc(o.note) : ''}</span></div></div>
   <div class="fhgrid">${c.groups.map(g => `<div class="fhg"><h4>${esc(g.name)}</h4>${g.kpis.map(k => `<div class="fhrow"><span>${esc(k.name)}<small>${esc(k.sub)}</small></span>${lamp(k)}</div>`).join('')}</div>`).join('')}</div></div>`;
 };

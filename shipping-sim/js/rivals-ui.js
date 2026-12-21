@@ -32,7 +32,7 @@ U.views.rank = () => {
   const g = G(), { seg, k, dir } = U.rk, only = seg === 'all' ? null : seg, cs = cols(seg), col = cs.find(c => c.k === k) || cs[0];
   const rows = sorted(R.table(g, only), col.k, dir), me = rows.findIndex(r => r.me), S = only && SG.SEGMENTS[only];
   const tot = rows.reduce((a, r) => ({ n: a.n + r.n, dwt: a.dwt + r.dwt }), { n: 0, dwt: 0 });
-  let h = `<section class="head"><h1>Ranking</h1><p class="mute">Every simulated shipping company and yours. They compete with you for cargoes, charters, ships and yard slots. Choose a company to see its profile.</p></section>
+  let h = `<section class="head"><h1>Ranking</h1><p class="mute">All shipping companies, including yours. They compete with you for cargoes, charters, ships and yard slots. Choose a company to see its profile.</p></section>
   <div class="chips scroll">${[['all', 'All segments']].concat(Object.entries(SG.SEGMENTS).map(([id, v]) => [id, v.name])).map(([id, l]) => `<button data-a="rkseg" data-k="${id}" aria-pressed="${seg === id}">${l}</button>`).join('')}</div>`;
   if (only) {
     const cl = SG.CLASSES.filter(c => c.seg === only), world = cl.reduce((a, c) => a + R.world(g, c.id), 0), worldDwt = cl.reduce((a, c) => a + R.world(g, c.id) * c.dwt, 0);
@@ -70,7 +70,7 @@ A.co = d => {
   const rank = (k, only) => { const t = sorted(R.table(g, only), k, -1), i = t.findIndex(r => r.id === d.id); return i < 0 ? null : `${nth(i + 1)} of ${t.length}`; };
   const health = me ? null : R.health(g, co), client = !me && R.client(g, name);
   const year = g.ledHist.length;
-  let h = `<div class="mh"><div class="pic">${SP.side(big ? big.c.id : 'KMAX', me ? g.livery : SG.MAP.hue(d.id), true)}</div><div><h2>${esc(name)}</h2>
+  let h = `<div class="mh"><div class="pic">${SP.side(big ? big.c.id : 'KMAX', me ? SG.LK.of(g) : SG.MAP.hue(d.id), true)}</div><div><h2>${me ? SG.LK.flag(SG.LK.logo(g), 'inl') : ''}${esc(name)}</h2>
     <p class="mute">${me ? `Your company · founded ${SG.yearOf(g.co.founded)} · ${g.co.listed ? 'listed' : g.co.peDeal ? `privately owned, backed by ${esc(g.co.peDeal.fund)}` : 'privately owned'}` : `${esc(def.hq)} · founded ${def.fy} · ${def.ls ? 'listed' : 'privately owned'}`}</p>
     <p>${me ? 'How your company looks next to its competitors.' : `<b>${esc(S.name)}.</b> ${esc(S.txt)}`}</p><p class="row wrap">${segs.map(x => `<span class="tag" style="--c:${SG.SEGMENTS[x].color}">${SG.SEGMENTS[x].name}</span>`).join('')}</p></div><button class="ghost close" data-a="close" aria-label="Close">×</button></div>
   <div class="kpis cokpi"><div><span>Ships owned</span><b>${F.n(s.n)}</b><small>${rank('n') || ''} overall</small></div><div><span>Tonnage</span><b>${tons(s.dwt)} dwt</b><small>${main && rank('dwt', main) ? `${rank('dwt', main)} in ${esc(R.segName(main))}` : ''}</small></div><div><span>Average age</span><b>${s.age == null ? '–' : s.age.toFixed(1) + ' yrs'}</b><small>${pct(s.eco)} eco ships</small></div><div><span>Revenue, ${me && year < 12 ? plural(year, 'month') : '12 months'}</span><b>${money(s.rev)}</b><small>net result ${money(s.net)}</small></div><div><span>NAV</span><b class="${s.nav < 0 ? 'neg' : ''}">${money(s.nav)}</b><small>${rank('nav') || ''} overall</small></div><div><span>Total assets</span><b>${money(s.assets)}</b><small>cash ${money(s.cash)}</small></div></div>
@@ -92,7 +92,7 @@ A.co = d => {
   U.open(h); $('#mbox').scrollTop = 0;
   if (hist && hist.length > 2) {
     const v = hist.map(r => r[2]), bn = Math.max(...v.map(Math.abs)) >= 1000, f = bn ? 1000 : 1, span = (Math.max(0, ...v) - Math.min(0, ...v)) / f, dec = span < 1 ? 2 : span < 8 ? 1 : 0;
-    SG.CH.line($('#conav'), [{ name: 'NAV', color: 'var(--acc)', area: true, pts: hist.map(r => [(r[0] - SG.Y0) * 12, r[2] / f]) }], { h: 170, zero: true, labels: false, yMin: Math.min(0, ...v) / f, yFmt: x => (x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(dec) + (bn ? 'bn' : 'm') });
+    SG.CH.line($('#conav'), [{ name: 'NAV', color: 'var(--ser)', area: true, pts: hist.map(r => [(r[0] - SG.Y0) * 12, r[2] / f]) }], { h: 170, zero: true, labels: false, yMin: Math.min(0, ...v) / f, yFmt: x => (x < 0 ? '−' : '') + '$' + Math.abs(x).toFixed(dec) + (bn ? 'bn' : 'm') });
   }
 };
 A.cogo = d => { U.close(); if (d.t === 'snp') U.sub.snp = 'offers'; U.go(d.t, d.ct ? { chTab: d.ct } : {}); };

@@ -16,17 +16,23 @@ session, and push at the end when asked.
 ## Code
 
 - `index.html` loads the scripts in a fixed order. Engine: data, land, scenarios, market, geo, engine, ops, charter, credit,
-  termsheet, finhealth, pe, stocks, routes, miles, cargo, rivals-data, rivals, traffic. Interface: sprites, map, charts, ui, ui2, termsheet-ui,
+  termsheet, finhealth, pe, stocks, routes, miles, cargo, rivals-data, rivals, traffic. Interface: sprites, map, charts, look, ui, ui2, termsheet-ui,
   rivals-ui, traffic-ui, markets-ui, stocks-ui, shiptypes. A new engine file also goes into `tools/load.js`.
 - Everything hangs off the global `SG`: `SG.E` engine, `SG.Market` markets, `SG.CP` charter terms, `SG.CR` lenders' credit desk,
   `SG.TS` loan term sheets, `SG.FH` financial
   health, `SG.PE` private equity, `SG.SM` stock market, `SG.Inv` investments, `SG.Traffic` competitors' ships,
-  `SG.U` interface.
+  `SG.LK` company look (house flag `G.logo`, ship colours and design `G.look`), `SG.U` interface.
 - The whole game is one plain object `G`, saved as JSON in the browser's localStorage. Saves move between computers
   through the menu: "Transfer a save" > Copy current game / Load pasted game.
 - Interface: buttons use `data-a` (handlers in `U.A`), change handlers `data-c` (`U.C`), inputs `data-i` (`U.I`).
   Tabs open with the `go` action (`data-t`, `data-s`); sub-tabs use `U.subOf` and `U.subNav`. Format money with
   `F.m`, shares with `F.p`; `U.render(true)` redraws, `U.toast` shows a message.
+- Design: a homage to shipping data terminals (navy title bars on dark slate blue, white content, soft shadows, 8 px corners, coral for what is
+  selected, Montserrat). It borrows the general look only, never a real provider's name, logo or data. Colours are the
+  variables at the top of `css/game.css`; elements on navy redefine them (see "terminal frame"). White is the standard
+  display, `data-look=dark` on the root the dark one (`U.display`).
+- Subtexts tell the player only what helps a decision. No sources, book chapters, precedents (`ref` in `js/scenarios.js`
+  stays in the data), formulas by name or notes on how the simulation works.
 - Text files are stored with LF line endings (`.gitattributes`). Avoid stray carriage returns.
 
 ## Money

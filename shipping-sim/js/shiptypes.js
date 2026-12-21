@@ -344,12 +344,11 @@ const use = (g, c, key) => {
   if (key === 'panama') return c.panama === 'no' ? 'Not used by ships of this type: her trades do not need it, and a part cargo through the canal rarely pays.' : c.panama === 'neo' && !E.panamaOk(g, c) ? 'Only after the larger locks open in June 2016.' : '';
   return '';
 };
-const MAP_LIMITS = 'Panama Canal Authority, Suez Canal Authority, Australian Maritime Safety Authority (Torres Strait), Danish Maritime Authority (route T), Turkish Straits rules and Singapore Strait under-keel rules';
 
 // ---------- card list ----------
 const card = (g, c) => {
   const q = g.mk.cur[c.id], i = SG.SHIPINFO[c.id], av = E.nbAvail(g, c.id);
-  return `<div class="card stcard"><button class="pic" data-a="stsel" data-k="${c.id}" aria-label="${esc(c.name)} details">${SP.side(c.id, g.livery, true)}</button>
+  return `<div class="card stcard"><button class="pic" data-a="stsel" data-k="${c.id}" aria-label="${esc(c.name)} details">${SP.side(c.id, SG.LK.of(g), true)}</button>
   <div class="ch"><b>${esc(c.name)}</b><span class="tag" style="--c:${SG.SEGMENTS[c.seg].color}">${esc(SG.SEGMENTS[c.seg].short)}</span></div>
   <p class="mute small">${esc(c.size)} · ${esc(i.spaces)}</p>
   <dl class="facts st3"><div><dt>Length</dt><dd>${t0(c.loa)} m</dd></div><div><dt>Beam</dt><dd>${m1(c.beam)} m</dd></div><div><dt>Draft</dt><dd>${m1(c.tmax)} m</dd></div>
@@ -388,9 +387,9 @@ const tableView = g => {
   rows.sort((a, b) => (col.v(a, g) - col.v(b, g)) * U.st.dir || a.dwt - b.dwt);
   const th = x => `<th${x.t ? ` title="${esc(x.t)}"` : ''} aria-sort="${x.k === U.st.k ? (U.st.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button class="link" data-a="stsort" data-k="${x.k}">${esc(x.l)}${x.k === U.st.k ? (U.st.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
   const max = Math.max(...rows.map(c => c.loa));
-  let h = `<div class="panel"><h3>All ship types side by side</h3><p class="mute small">Click a heading to sort and a name to open the ship type. Size, engine and crew are typical real-world values; speed and fuel are the game’s service figures; prices and earnings are today’s in your game.</p>
+  let h = `<div class="panel"><h3>All ship types side by side</h3><p class="mute small">Click a heading to sort and a name to open the ship type.</p>
   <div class="tablewrap"><table class="num sttab"><thead><tr><th>Ship type</th>${COLS.map(th).join('')}</tr></thead><tbody>${rows.map(c => `<tr><th scope="row">${segDot(c.seg)}<button class="link" data-a="stsel" data-k="${c.id}">${esc(c.name)}</button><br><span class="mute small">${esc(c.size)}</span></th>${COLS.map(x => `<td>${x.f(c, g)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
-  h += `<div class="panel"><h3>Lengths to scale</h3><p class="mute small">Each picture is drawn to the ship’s length overall; the longest here is ${t0(max)} m.</p><div class="stscale">${rows.slice().sort((a, b) => b.loa - a.loa).map(c => `<div class="strow"><span><button class="link" data-a="stsel" data-k="${c.id}">${esc(c.name)}</button><br><span class="mute small">${t0(c.loa)} m · ${m1(c.beam)} m wide</span></span><div class="stpic" style="width:${(c.loa / max * 100).toFixed(1)}%">${SP.side(c.id, g.livery, true).replace('viewBox="0 0 300 90"', 'viewBox="10 0 282 76"')}</div></div>`).join('')}</div></div>`;
+  h += `<div class="panel"><h3>Lengths to scale</h3><p class="mute small">Drawn to scale by length; the longest here is ${t0(max)} m.</p><div class="stscale">${rows.slice().sort((a, b) => b.loa - a.loa).map(c => `<div class="strow"><span><button class="link" data-a="stsel" data-k="${c.id}">${esc(c.name)}</button><br><span class="mute small">${t0(c.loa)} m · ${m1(c.beam)} m wide</span></span><div class="stpic" style="width:${(c.loa / max * 100).toFixed(1)}%">${SP.side(c.id, SG.LK.of(g), true).replace('viewBox="0 0 300 90"', 'viewBox="10 0 282 76"')}</div></div>`).join('')}</div></div>`;
   return h;
 };
 
@@ -403,7 +402,7 @@ const detail = (g, c) => {
   const sn = M.season(c), lanes = lanesOf(c), y = E.year(g), sw = swing(c);
   const dock = c.dd * (0.55 + 0.07 * 10) * E.idx(g);
   let h = `<div class="row wrap between stnav"><button class="ghost" data-a="stback">← All ship types</button><div class="row"><button class="ghost" data-a="stsel" data-k="${prev.id}" aria-label="Previous: ${esc(prev.name)}">← ${esc(prev.name)}</button><button class="ghost" data-a="stsel" data-k="${next.id}" aria-label="Next: ${esc(next.name)}">${esc(next.name)} →</button></div></div>
-  <div class="panel sthead" id="stdet"><div class="pic">${SP.side(c.id, g.livery, true)}</div><div>
+  <div class="panel sthead" id="stdet"><div class="pic">${SP.side(c.id, SG.LK.of(g), true)}</div><div>
     <p class="row wrap"><span class="tag" style="--c:${s.color}">${esc(s.name)}</span><span class="mute small">${esc(i.aka)}</span></p>
     <h1>${esc(c.name)} <span class="mute">· ${esc(c.size)}</span></h1><p>${esc(i.what)}</p>
     <div class="row wrap"><button data-a="stmk" data-k="${c.id}">Her market</button>${av ? `<button class="ghost" disabled title="${esc(av)}">Order a newbuilding</button>` : `<button class="ghost" data-a="stnb" data-k="${c.id}">Order a newbuilding</button>`}<button class="ghost" data-a="tab" data-t="snp">Buy second-hand</button></div>
@@ -429,12 +428,12 @@ const detail = (g, c) => {
       <div><dt>Slow steaming</dt><dd>${m1(sp.eco)} kn · ${t0(burn(c, sp.eco, true))} t/day</dd></div><div><dt>Service speed</dt><dd>${c.speed} kn · ${t0(c.cons)} t/day</dd></div>
       <div><dt>Full speed</dt><dd>${m1(sp.full)} kn · ${t0(burn(c, sp.full, true))} t/day</dd></div><div><dt>In ballast, service speed</dt><dd>${t0(burn(c, c.speed, false))} t/day</dd></div>
       <div><dt>Fuel bill a day at service speed</dt><dd>${F.d(c.cons * g.mk.cur.comp * (c.seg === 'lng' ? 0.75 : 1))}</dd></div><div><dt>Fuel per 1,000 t of cargo a day</dt><dd>${(c.cons / ((c.unit === 't' ? c.cap : c.unit === 'cbm' ? c.cap * .46 : c.cap * 11) / 1000)).toFixed(2)} t</dd></div></dl>
-      <p class="small">${esc(i.fuel)}.</p><p class="mute small">Fuel use rises with the cube of speed: 10% faster costs about a third more fuel a day. Fuel figures are the game’s for a ship in good condition; eco designs, energy-saving devices and good crews use less.</p></div>
+      <p class="small">${esc(i.fuel)}.</p><p class="mute small">Fuel use rises with the cube of speed: 10% faster costs about a third more fuel a day. Eco designs, energy-saving devices and good crews use less.</p></div>
   </div>`;
   // canals and straits
-  if (dt === 'trade') h += `<div class="panel"><h3>Canals and straits</h3><p class="mute small">What fits through the narrow waters on her routes today (${F.date(g.day)}). A ship too long or wide cannot pass; one too deep must load less or go round. Limits after the ${esc(MAP_LIMITS)}.</p>
+  if (dt === 'trade') h += `<div class="panel"><h3>Canals and straits</h3><p class="mute small">What fits through the narrow waters on her routes today (${F.date(g.day)}). A ship too long or wide cannot pass; one too deep must load less or go round.</p>
     <div class="tablewrap"><table class="stways"><thead><tr><th>Waterway</th><th>Result</th><th>Why</th></tr></thead><tbody>${Object.keys(SG.WAYS).map(key => { const x = fits(g, c, key), u = use(g, c, key); return `<tr><th scope="row">${esc(SG.WAYS[key].name)}</th><td><span class="tag ${x[1]}">${esc(x[0])}</span></td><td>${esc(x[2])}${u ? `<br><span class="mute small">${esc(u)}</span>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
-    <p class="small">Canal tolls in the game today, laden: Suez ${F.d(E.canalToll(g, c, 'suez', true))}${fits(g, c, 'panama')[1] !== 'neg' ? `, Panama ${F.d(E.canalToll(g, c, 'panama', true))}` : ''}.</p></div>`;
+    <p class="small">Canal tolls today, laden: Suez ${F.d(E.canalToll(g, c, 'suez', true))}${fits(g, c, 'panama')[1] !== 'neg' ? `, Panama ${F.d(E.canalToll(g, c, 'panama', true))}` : ''}.</p></div>`;
   // cargo and trades
   const laneRows = lanes.map(l => { const on = (!l[4] || y >= l[4]) && (!l[5] || y <= l[5]), p = E.passage(g, c, l[0], l[1], true, E.defaultAvoid(g)); return `<li class="${on ? '' : 'mute'}"><b>${esc(F.pn(l[0]))} → ${esc(F.pn(l[1]))}</b> · ${esc(l[3])} · ${F.n(Math.round(p.rt.nm))} nm${p.f < 1 ? ` · loads ${Math.round(p.f * 100)}% (${esc(SG.WAYS[p.by].name)})` : ''}${l[4] && y < l[4] ? ` · from ${l[4]}` : ''}${l[5] && y > l[5] ? ` · until ${l[5]}` : ''}</li>`; }).join('');
   if (dt === 'trade') h += `<div class="panel"><h3>Cargoes and trades</h3><dl class="facts wide one"><div><dt>Cargoes</dt><dd>${esc(i.cargo)}</dd></div><div><dt>Main trades</dt><dd>${esc(i.trades)}</dd></div><div><dt>Ports</dt><dd>${esc(i.ports)}</dd></div></dl>
@@ -448,7 +447,7 @@ const detail = (g, c) => {
       ${c.ffa ? `<div><dt>Hedging</dt><dd>Freight futures (FFA) on route or basket ${esc(c.ffa)}</dd></div>` : ''}
       <div><dt>Economic life</dt><dd>About ${c.life} years, then scrap, or up to ${c.life + SG.E.LIFEX_MAX} after life-extension refits</dd></div>
       <div><dt>Dry dock at 10 years</dt><dd>About ${F.m(dock * 1e6)} every five years, plus an intermediate survey</dd></div>
-      <div><dt>Ships in the game</dt><dd>Yours ${mine} · competitors ${F.n(riv)} · ${world < 1 ? 'none built yet in the world' : `world about ${F.n(Math.round(world))}`}</dd></div></dl>
+      <div><dt>Ships afloat</dt><dd>Yours ${mine} · competitors ${F.n(riv)} · ${world < 1 ? 'none built yet in the world' : `world about ${F.n(Math.round(world))}`}</dd></div></dl>
       <p>${esc(i.play)}</p></div>`;
   // market
   if (dt === 'market') h += `<div class="panel"><h3>Her market today</h3><div class="kpis five">
@@ -466,7 +465,7 @@ const detail = (g, c) => {
 // ---------- the tab ----------
 U.views.types = () => {
   const g = G(), st = U.st, c = st.id && SG.CLASS[st.id];
-  let h = `<section class="head"><h1>Ship types</h1><p class="mute">Every ship type you can own: what she carries, how she is built and driven, where she fits and what she earns today. Size and equipment are typical real-world values; speed, fuel, prices and earnings are the game’s.</p></section>`;
+  let h = `<section class="head"><h1>Ship types</h1><p class="mute">Every ship type you can own: what she carries, how she is built and driven, where she fits and what she earns today.</p></section>`;
   if (c) return h + detail(g, c);
   // opens on the segment of your first ship, so the page is one segment long; All shows every type
   if (!st.seg) { const s0 = g.ships.find(s => SG.CLASS[s.cls]); st.seg = s0 ? SG.CLASS[s0.cls].seg : Object.keys(SG.SEGMENTS)[0]; }

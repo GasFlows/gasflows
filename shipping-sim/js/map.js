@@ -106,7 +106,7 @@ const rivalRoute = (m, G, t, s) => {
   if ((s.st === S.BAL || s.st === S.LOAD) && s.l !== s.d) { ctx.globalAlpha = 0.6; ctx.lineWidth = 1.5; ctx.setLineDash([2, 5]); stroke(m, line(0, 1, S.LADEN, T.flags(G, SG.CLASS[s.c], true, s, s.l, s.d))); }
   ctx.setLineDash([]); ctx.globalAlpha = 1;
 };
-const label = (m, text, x, y, bold) => { const { ctx } = m; ctx.font = `${bold ? 700 : 500} 13px "Barlow Semi Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = m.col.halo; ctx.strokeText(text, x, y); ctx.fillStyle = m.col.label; ctx.fillText(text, x, y); };
+const label = (m, text, x, y, bold) => { const { ctx } = m; ctx.font = `${bold ? 700 : 500} 11.5px "Montserrat", sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = m.col.halo; ctx.strokeText(text, x, y); ctx.fillStyle = m.col.label; ctx.fillText(text, x, y); };
 
 MAP.draw = (m, G, t) => {
   // nothing moved: redraw four times a second, not on every frame
@@ -131,14 +131,14 @@ MAP.draw = (m, G, t) => {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // risk zones
-  if (G) for (const z of ZONES) { const lvl = E.risk(G, z.tag); if (!lvl) continue; const [x, y] = m.xy(z.lat, z.lon); ctx.fillStyle = C.risk; ctx.globalAlpha = lvl >= 2 ? 0.18 : 0.1; ctx.beginPath(); ctx.arc(x, y, z.r * m.k, 0, 7); ctx.fill(); ctx.globalAlpha = 0.9; ctx.setLineDash([4, 4]); ctx.strokeStyle = C.risk; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]); if (m.k > 2.2) { ctx.fillStyle = C.risk; ctx.font = '600 12px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(z.label, x, y - z.r * m.k - 5); } ctx.globalAlpha = 1; }
+  if (G) for (const z of ZONES) { const lvl = E.risk(G, z.tag); if (!lvl) continue; const [x, y] = m.xy(z.lat, z.lon); ctx.fillStyle = C.risk; ctx.globalAlpha = lvl >= 2 ? 0.18 : 0.1; ctx.beginPath(); ctx.arc(x, y, z.r * m.k, 0, 7); ctx.fill(); ctx.globalAlpha = 0.9; ctx.setLineDash([4, 4]); ctx.strokeStyle = C.risk; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]); if (m.k > 2.2) { ctx.fillStyle = C.risk; ctx.font = '600 10.5px "Montserrat", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(z.label, x, y - z.r * m.k - 5); } ctx.globalAlpha = 1; }
   const drawShip = (cls, lat, lon, hdg, L, o) => { const [x, y] = m.xy(lat, lon); if (x < -30 || x > m.w + 30 || y < -30 || y > m.h + 30) return null; ctx.save(); ctx.translate(x, y); SG.SP.top(ctx, cls, hdg, L, o); ctx.restore(); return [x, y]; };
   // the chosen main route lies under the ships
   if (G && m.line) { ctx.strokeStyle = C.route; ctx.globalAlpha = 0.55; ctx.lineWidth = 5; ctx.lineJoin = 'round'; stroke(m, m.line); ctx.globalAlpha = 1; }
   if (G) rivals(m, G, t);
   // ports
   const busy = new Set(); if (G) for (const s of G.ships) { if (s.port) busy.add(s.port); if (s.voy) for (const L of s.voy.legs) if (L.at) busy.add(L.at); }
-  ctx.font = '500 12px "Barlow Semi Condensed", sans-serif'; ctx.textAlign = 'left';
+  ctx.font = '500 10.5px "Montserrat", sans-serif'; ctx.textAlign = 'left';
   const vis = [];
   for (const p of Object.values(SG.PORTS)) {
     const [x, y] = m.xy(p.lat, p.lon); if (x < -40 || x > m.w + 40 || y < -20 || y > m.h + 20) continue;
@@ -177,7 +177,8 @@ MAP.draw = (m, G, t) => {
     const hdg = moving ? p[2] : (p[2] || 0);
     // livery-coloured halo so own ships stand out from the ambient world fleet on a dark sea
     { const [hx, hy] = m.xy(p[0], p[1]); ctx.fillStyle = G.livery || C.acc; ctx.globalAlpha = isSel ? 0.32 : 0.2; ctx.beginPath(); ctx.arc(hx, hy, L * 0.62, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-    const xy = drawShip(s.cls, p[0], p[1], hdg, L, { moving, sel: isSel, selColor: C.acc, funnel: G.livery || '#ff5b14', hull: s.own === 'tcin' ? '#5d6e76' : '#34505c', wake: 'rgba(255,255,255,.7)' });
+    const lk = SG.LK.of(G, s); // the hull is lightened a little and outlined in the label colour so that it stands out from the sea
+    const xy = drawShip(s.cls, p[0], p[1], hdg, L, { moving, sel: isSel, selColor: C.acc, funnel: lk.fun, house: lk.house, edge: C.label, hull: SG.LK.mix(lk.hull, '#7fa0ad', 0.25), wake: 'rgba(255,255,255,.7)' });
     if (xy) { m.hits.push({ id: s.id, x: xy[0], y: xy[1] }); if (isSel || m.k > 6 || s.id === m.hov) label(m, s.name, xy[0], xy[1] - L * 0.7 - 4, isSel); }
   }
 };
