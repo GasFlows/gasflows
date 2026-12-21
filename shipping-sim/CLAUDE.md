@@ -16,11 +16,11 @@ session, and push at the end when asked.
 ## Code
 
 - `index.html` loads the scripts in a fixed order. Engine: data, land, scenarios, market, geo, engine, ops, charter, credit,
-  termsheet, finhealth, pe, stocks, stakes, ma, routes, miles, cargo, rivals-data, rivals, traffic. Interface: sprites, map, charts, look, ui, ui2, termsheet-ui,
+  termsheet, finhealth, repay, pe, stocks, stakes, ma, routes, miles, cargo, rivals-data, rivals, traffic. Interface: sprites, map, charts, look, ui, ui2, termsheet-ui, repay-ui,
   rivals-ui, traffic-ui, markets-ui, stocks-ui, ma-ui, shiptypes. A new engine file also goes into `tools/load.js`.
 - Everything hangs off the global `SG`: `SG.E` engine, `SG.Market` markets, `SG.CP` charter terms, `SG.CR` lenders' credit desk,
   `SG.TS` loan term sheets, `SG.FH` financial
-  health, `SG.PE` private equity, `SG.SM` stock market, `SG.Inv` investments, `SG.SK` stakes in competitors (`G.stk`), `SG.MA` takeovers and subsidiaries (`G.ma`), `SG.Traffic` competitors' ships,
+  health, `SG.RP` repayment plan and payment warnings, `SG.PE` private equity, `SG.SM` stock market, `SG.Inv` investments, `SG.SK` stakes in competitors (`G.stk`), `SG.MA` takeovers and subsidiaries (`G.ma`), `SG.Traffic` competitors' ships,
   `SG.LK` company look (house flag `G.logo`, ship colours and design `G.look`), `SG.U` interface.
 - The whole game is one plain object `G`, saved as JSON in the browser's localStorage. Saves move between computers
   through the menu: "Transfer a save" > Copy current game / Load pasted game.

@@ -4,7 +4,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path');
 global.window = global;
 const JS = path.join(__dirname, '..', 'js');
-const FILES = ['data', 'land', 'scenarios', 'market', 'geo', 'engine', 'ops', 'charter', 'credit', 'termsheet', 'finhealth', 'pe', 'stocks', 'stakes', 'ma',
+const FILES = ['data', 'land', 'scenarios', 'market', 'geo', 'engine', 'ops', 'charter', 'credit', 'termsheet', 'finhealth', 'repay', 'pe', 'stocks', 'stakes', 'ma',
   'routes', 'miles', 'cargo', 'rivals-data', 'rivals', 'traffic'];
 for (const f of FILES) vm.runInThisContext(fs.readFileSync(path.join(JS, f + '.js'), 'utf8'), { filename: f + '.js' });
 module.exports = { JS, FILES };

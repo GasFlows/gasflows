@@ -595,7 +595,7 @@ E.prepay = (G, l, amt, vol = true) => {
   if (l.bal < 1000) { G.loans = G.loans.filter(x => x !== l); if (G.day - l.start > YR) SG.CR.note(G, 'repaid', l.lender); }
   return a;
 };
-E.loanRate = (G, l) => (l.coupon != null ? l.coupon : G.mk.cur.libor + l.margin) + (l.dflt || 0);
+E.loanRate = (G, l) => (l.coupon != null ? l.coupon : G.mk.cur.libor + l.margin) + (l.dflt || 0) + (l.late ? 2 : 0);
 
 // ---------- equity (Ch.7 equity finance: private equity, IPO, preferred equity) ----------
 // share price and market capitalisation: js/stocks.js
@@ -671,10 +671,14 @@ E.closeHedge = (G, h) => { E.hedgeMark(G); E.book(G, 'hedge', h.mtm - Math.abs(h
 
 // ---------- finance daily / monthly ----------
 E.financeDay = G => {
+  if (SG.RP) SG.RP.day(G);
   for (const l of G.loans.slice()) {
     if (G.day >= l.nextQ) {
-      const int = l.bal * E.loanRate(G, l) / 100 / 4; E.book(G, 'interest', -int); E.slLoan(G, l, 'interest', -int);
-      const am = Math.min(l.bal, l.amortQ); if (am > 0) { E.cash(G, 'debt', -am); E.slLoan(G, l, 'cf_debt_out', -am); l.bal -= am; }
+      const int = l.bal * E.loanRate(G, l) / 100 / 4, am = l.skipQ === l.nextQ ? 0 : Math.min(l.bal, l.amortQ);
+      // funds are sold to pay; what cash cannot cover is a missed payment
+      if (!E.ensureCash(G, int + am) && SG.RP) SG.RP.missed(G, l, int + am);
+      E.book(G, 'interest', -int); E.slLoan(G, l, 'interest', -int);
+      if (am > 0) { E.cash(G, 'debt', -am); E.slLoan(G, l, 'cf_debt_out', -am); l.bal -= am; }
       if (l.sweep && SG.TS) SG.TS.sweep(G, l, int + am);
       if (l.bal < 1) { E.news(G, `${l.lender}: loan repaid`, `The loan is repaid in full${l.end - G.day > 95 ? ', ahead of time' : ''}.`, 'co'); SG.CR.note(G, 'repaid', l.lender); G.loans = G.loans.filter(x => x !== l); continue; }
       l.nextQ += 91;
