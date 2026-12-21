@@ -521,7 +521,7 @@ const DEC = {
     ['lapse', 'Let it lapse', 'She goes back to her owners at the end of the charter'] ] }),
   covenant: (G, s, p) => ({ t: `Loan covenant breach: ${p.lender}`, x: `Collateral value is ${Math.round(p.ratio * 100)}% of the outstanding loan; the minimum value clause requires ${Math.round(p.req * 100)}%. Cure within 30 days.`, o: [
     ['prepay', `Prepay $${(p.cure / MIL).toFixed(1)}m to restore the ratio`, 'Uses cash'],
-    ['waiver', 'Request a waiver', 'Fee 0.5% and margin +0.5%; the bank may refuse'],
+    ['waiver', 'Request a waiver', `Fee 0.5% and margin +0.5%; with your credit profile the bank agrees in about ${Math.round(SG.CR.waiverP(G) * 10)} of 10 cases`],
     ['ignore', 'Do nothing', 'Event of default after 30 days: the bank may force a sale'] ] }),
   peExit: G => SG.PE.decision(G),
   yardDelay: (G, s, p) => ({ t: `Newbuilding delay: ${p.cls} at ${SG.YARDS[p.yard].name}`, x: `The yard advises a ${p.months}-month delivery delay.${p.months >= 6 ? ' The refund guarantee lets you cancel and recover installments with interest.' : ''}`, o: p.months >= 6 ? [['keep', 'Accept the delay', 'Yard pays liquidated damages'], ['cancel', 'Cancel the contract', 'Installments refunded with 5% interest']] : [['keep', 'Accept the delay', 'Yard pays liquidated damages']] }),
@@ -846,7 +846,7 @@ E.updateSpi = G => {
 E.solvency = G => {
   if (G.co.cash < 0) {
     G.overdue = (G.overdue || 0) + 1;
-    if (G.overdue === 1) E.alert(G, 'Cash is negative', 'Bills and crew wages are going unpaid (MLC 2006). Sell ships, raise capital or borrow within 60 days or the company fails.', null, true);
+    if (G.overdue === 30) SG.CR.note(G, 'broke'); if (G.overdue === 1) E.alert(G, 'Cash is negative', 'Bills and crew wages are going unpaid (MLC 2006). Sell ships, raise capital or borrow within 60 days or the company fails.', null, true);
     if (G.overdue > 20) { for (const s of G.ships) if (s.own !== 'tcin' && r(G) < 0.01) s.mlcBreach = true; }
     if (G.overdue > 60 && !G.over) { G.over = { reason: 'Insolvency: the company could not meet its obligations for 60 days.' }; }
   } else G.overdue = 0;

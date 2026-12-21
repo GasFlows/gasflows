@@ -270,3 +270,9 @@ table.inv input.sm{width:5em}table.inv button{white-space:nowrap}
 .slbars{display:block;width:100%;max-width:560px;height:auto;color:var(--mute)}.slbars .b-op{fill:var(--wave)}.slbars .b-cash{fill:var(--acc)}.slbars .ax{font:11px var(--f2);fill:var(--mute)}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}.sw.b-op{background:var(--wave)}.sw.b-cash{background:var(--acc)}
 table.ves td:first-child{min-width:150px}table.ves td small{display:block}table.ves td button.link{text-align:left;font-weight:600;color:var(--ink)}
+/* term sheets */
+.tsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}.tsgrid label{display:flex;flex-direction:column}.tsgrid input,.tsgrid select{width:100%;min-width:0}
+.tsoff td:nth-child(n+2){white-space:nowrap}
+.crhead{display:flex;gap:14px;align-items:center;margin:6px 0 10px}.crhead>div>b,.crhead>div>span{display:block}.crg{font:700 34px/1 var(--f2);min-width:2.2em;white-space:nowrap}
+.crgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:6px 28px}.crow{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.crow>span:nth-child(2){flex:1;min-width:0}.crow small{display:block;color:var(--mute)}
+.cpterms.cd li b{font-weight:600}.cpterms.cd li.neg b{color:var(--bad);font-weight:600}

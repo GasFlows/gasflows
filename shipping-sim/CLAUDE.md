@@ -15,10 +15,11 @@ session, and push at the end when asked.
 
 ## Code
 
-- `index.html` loads the scripts in a fixed order. Engine: data, land, scenarios, market, geo, engine, ops, charter,
-  finhealth, pe, stocks, routes, miles, cargo, rivals-data, rivals, traffic. Interface: sprites, map, charts, ui, ui2,
+- `index.html` loads the scripts in a fixed order. Engine: data, land, scenarios, market, geo, engine, ops, charter, credit,
+  termsheet, finhealth, pe, stocks, routes, miles, cargo, rivals-data, rivals, traffic. Interface: sprites, map, charts, ui, ui2, termsheet-ui,
   rivals-ui, traffic-ui, markets-ui, stocks-ui, shiptypes. A new engine file also goes into `tools/load.js`.
-- Everything hangs off the global `SG`: `SG.E` engine, `SG.Market` markets, `SG.CP` charter terms, `SG.FH` financial
+- Everything hangs off the global `SG`: `SG.E` engine, `SG.Market` markets, `SG.CP` charter terms, `SG.CR` lenders' credit desk,
+  `SG.TS` loan term sheets, `SG.FH` financial
   health, `SG.PE` private equity, `SG.SM` stock market, `SG.Inv` investments, `SG.Traffic` competitors' ships,
   `SG.U` interface.
 - The whole game is one plain object `G`, saved as JSON in the browser's localStorage. Saves move between computers
