@@ -143,11 +143,42 @@ TS.refresh = (G, o) => {
   const now = o.cterms || o.ask, moved = Math.abs(now.margin - was.margin) > 0.04 || Math.abs(now.amt - was.amt) > 0.02 * was.amt;
   return moved ? `${o.lender} has reviewed its credit decision. Before: ${txt}. Now: ${TS.describe(G, now)}.` : null;
 };
-// the loan arranged for a newbuilding at delivery: the cheapest bank that approves it, or { err }
+// the loan arranged for a newbuilding at delivery: the cheapest bank that approves it, or { err }. The yard has just been
+// paid, so the banks rate the company as it will stand with a loan of the usual size drawn.
 TS.delivery = (G, ids) => {
-  const C = {}, y = E.year(G), q = TS.L.filter(L => L.kind === 'bank' && y <= (L.to || 9999)).map(L => TS.quote(G, L, ids, C)), ok = q.filter(o => !o.err).sort((a, b) => a.ask.margin - b.ask.margin);
+  const add = ids.reduce((a, id) => a + E.value(G, E.ship(G, id)), 0) * SG.CR.credit(G).ltv, C = { co: SG.CR.company(G, { add }) }, y = E.year(G), q = TS.L.filter(L => L.kind === 'bank' && y <= (L.to || 9999)).map(L => TS.quote(G, L, ids, C)), ok = q.filter(o => !o.err).sort((a, b) => a.ask.margin - b.ask.margin);
   if (!ok.length) return { err: `No bank approves the loan. ${q[0].err}` };
   return TS.loan(G, ok[0], ok[0].ask, ids);
+};
+
+// ---------- export credit ----------
+// The agency of the yard's country decides when the building contract is signed and commits until delivery: at most 80%
+// of the price over twelve years without a balloon. It is steadier than the banks: its minimum score does not move with
+// the credit market, but it charges weak owners a higher premium, and it wants the ship's forecast earnings to carry the
+// loan and the owner to be able to fund the rest. q: the newbuilding quote. Returns the commitment or { err }.
+const ECA = TS.ECA = { max: 0.8, floor: 0.5, min: 38, cov: 1.1, str: 0.55, lev: 0.75, termY: 12, val: 0.74 };
+TS.eca = (G, q) => {
+  const cr = SG.CR.credit(G), co = SG.CR.company(G), n = SG.YARDS[q.yard].eca, lender = n + ' / commercial bank', no = err => ({ err: `${n} ${err}`, lender, grade: co.grade, score: co.score });
+  if (co.breach) return no(`does not lend while ${co.breach}.`);
+  const bad = (G.crd || []).find(e => ['forced', 'dflt', 'matur', 'accel'].includes(e.k) && G.day - e.d < 5 * YR);
+  if (bad) return no(`remembers your ${{ forced: 'forced ship sale', dflt: 'missed loan conditions', matur: 'late loan repayment', accel: 'bond default' }[bad.k]} of ${SG.yearOf(bad.d)} and will not lend to you before ${SG.yearOf(bad.d) + 5}.`);
+  if (co.score < ECA.min) return no(`rates your company ${co.grade} (${Math.round(co.score)} of 100) and wants at least ${ECA.min}. Weakest point: ${weak(co)}.`);
+  // where debt would stand with every ship on order delivered and paid
+  const due = G.nbs.reduce((a, b) => a + b.price - b.paid, 0) + q.price, net = E.debt(G) + G.prefs.reduce((a, p) => a + p.amt, 0) + due - G.co.cash - (SG.Inv ? SG.Inv.liquid(G) : 0), lev = net / (co.fv + G.nbs.reduce((a, b) => a + b.price, 0) + q.price);
+  if (lev > ECA.lev) return no(`wants net debt of at most ${pc(ECA.lev)} of fleet value once all your ships on order are paid for. With this ship it would reach ${pc(lev)}.`);
+  const margin = Math.round((Math.max(0.8, cr.margin - 0.7) + (co.score < 49 ? 0.4 : co.score < 58 ? 0.2 : 0)) * 100) / 100, fee = co.score >= 85 ? 0.022 : co.score >= 67 ? 0.03 : co.score >= 58 ? 0.035 : co.score >= 49 ? 0.042 : 0.05;
+  // forecast for the first three years after delivery, on a view of the game that keeps ids and names unused
+  const s = E.makeShip(Object.create(G), { cls: q.cls, built: G.day, yard: q.yard, scrubber: q.scrubber, df: q.df, eco: E.year(G) >= 2013, bwts: true }), k = Math.max(0, Math.round((q.deliv - G.day) / YR)), fc = SG.CR.forecast(G, [s], k + 3);
+  const d = { base: fc.base.slice(k), str: fc.str.slice(k), sup: co.spare / 3 * q.price / (q.price + co.fv), rate: cr.base + margin };
+  let share = ECA.max, R; const run = () => { R = SG.CR.ratios(d, { amt: q.price * share, balloon: 0, termY: ECA.termY }); return R.base >= ECA.cov && R.str >= ECA.str; };
+  const R0 = (run(), R); while (!run() && share > ECA.floor + 0.001) share = Math.round((share - 0.05) * 100) / 100;
+  if (!run()) return no(`forecasts that this ship and your spare cash would cover the debt service ${x2(Math.max(0, R0.base))}, and ${x2(Math.max(0, R0.str))} in a downturn. It wants ${x2(ECA.cov)} and ${x2(ECA.str)}.`);
+  return { lender, share, margin, fee, day: G.day, grade: co.grade, score: co.score, base: R.base, str: R.str, amt: q.price * share };
+};
+// at delivery the commitment stands unless the company is in breach or has let lenders down since it signed
+TS.ecaDraw = (G, n) => {
+  const a = n.price * n.eca.share, b = SG.CR.breach(G, a), e = (G.crd || []).find(e => ['forced', 'dflt', 'matur', 'accel'].includes(e.k) && e.d >= n.eca.day);
+  return b || e ? `${n.eca.lender} withdraws its commitment because ${b || 'you have not met your obligations to a lender since you signed'}.` : null;
 };
 
 // ---------- what terms are worth to a lender ----------

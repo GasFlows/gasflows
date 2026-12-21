@@ -38,8 +38,9 @@ const record = G => (G.crd || []).filter(e => G.day - e.d < 5 * YR);
 CR.hadTrouble = (G, n) => record(G).find(e => e.n === n && (e.k === 'forced' || e.k === 'dflt' || e.k === 'matur'));
 CR.relation = (G, n) => record(G).filter(e => e.n === n && e.k === 'repaid').length + G.loans.filter(l => l.lender === n && G.day - l.start > YR && !l.dflt).length;
 // a breach in progress, or null: banks and leasing houses do not lend into one
-CR.breach = G => {
-  if (G.co.cash < 0) return 'bills are going unpaid';
+// extra: money about to come in, such as the loan drawn to pay a yard at delivery
+CR.breach = (G, extra = 0) => {
+  if (G.co.cash + extra < 0) return 'bills are going unpaid';
   if (G.liqBreach) return 'the minimum liquidity covenant is breached';
   if (G.bondBreach) return 'the bond covenants are breached';
   if (G.decisions.some(d => d.type === 'covenant')) return 'a security cover covenant is breached';
@@ -121,7 +122,7 @@ CR.company = (G, o = {}) => {
   add1('fleet', 'Fleet', 14, 0.45 * lin(S.length, [[0, 0], [2, 25], [6, 55], [15, 85], [30, 100]]) + 0.35 * lin(age, [[4, 100], [10, 65], [15, 30], [20, 0]]) + 0.2 * lin(segs, [[1, 30], [2, 65], [4, 100]]), S.length ? `${S.length} ship${S.length > 1 ? 's' : ''}, ${age.toFixed(0)} years old on average` : 'no ships', 'more, younger or more varied ships');
   const ev = record(G), hist = ev.reduce((a, e) => a + EV[e.k] * (1 - (G.day - e.d) / (5 * YR)), 0), last = ev.filter(e => e.k !== 'repaid').slice(-1)[0];
   add1('rec', 'Track record', 10, G.co.rep * 0.8 + Math.min(20, yrs * 2.5) + Math.min(hist, 18), last ? `${EVT[last.k]} in ${SG.yearOf(last.d)}` : yrs < 2 ? 'a young company, no arrears' : `${Math.floor(yrs)} years without arrears`, 'time without breaches and good operations');
-  let score = F.reduce((a, f) => a + f.weight * f.score, 0) / 100; const breach = o.calm ? null : CR.breach(G);
+  let score = F.reduce((a, f) => a + f.weight * f.score, 0) / 100; const breach = o.calm ? null : CR.breach(G, add - refi);
   // one very weak pillar holds the whole rating down, and a breach in progress caps it
   score = Math.min(score, 42 + Math.min(...F.slice(0, 3).map(f => f.score)) * 0.6); if (hist < -30) score = Math.min(score, 45); if (breach) score = Math.min(score, 28);
   const missA = gateA({ n: S.length, segs, lev, fixed, yrs, clean: !last && !breach }); if (missA.length) score = Math.min(score, CR.A_MIN - 0.1);

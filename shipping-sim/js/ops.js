@@ -494,6 +494,7 @@ E.nbQuote = (G, cls, yard, o = {}) => {
 };
 E.orderNb = (G, q, name) => {
   const n = Object.assign({ id: E.uid(G), paid: 0, name: name || null, ordered: G.day }, q);
+  if (n.fin === 'eca') { const o = SG.TS.eca(G, q); if (o.err) { n.fin = 'cash'; E.alert(G, 'Export credit refused', o.err, null, false); } else n.eca = { lender: o.lender, share: o.share, margin: o.margin, fee: o.fee, day: o.day }; }
   G.nbs.push(n);
   if (q.sup) E.book(G, 'ga', -q.sup);
   E.news(G, 'Newbuilding contract signed', `${SG.CLASS[q.cls].name} at a ${SG.YARDS[q.yard].name} yard for $${(q.price / MIL).toFixed(1)}m, delivery ${SG.fmtMonth(SG.monthIdx(q.deliv))}${q.df ? ', LNG dual-fuel' : ''}${q.scrubber ? ', scrubber-fitted' : ''}.`, 'co');
@@ -501,7 +502,10 @@ E.orderNb = (G, q, name) => {
   return n;
 };
 E.deliveryFinance = (G, n, s) => {
-  if (n.fin === 'eca') E.takeLoan(G, E.loanOffer(G, 'eca', [s.id], n.price));
+  if (n.fin === 'eca') { // ships ordered before export credit was assessed have no commitment on file and get the old terms
+    const no = n.eca && SG.TS.ecaDraw(G, n);
+    if (no) E.alert(G, 'Export credit withdrawn', no, s.id, true); else E.takeLoan(G, E.loanOffer(G, 'eca', [s.id], n.price, n.eca));
+  }
   else if (n.fin === 'bank') { const off = SG.TS.delivery(G, [s.id]); if (off.err) E.alert(G, 'Delivery financing refused', off.err, s.id, true); else E.takeLoan(G, off); }
 };
 
@@ -516,15 +520,15 @@ E.credit = (G, ships, refi = 0) => {
     margin: cur.margin + Math.max(0, lev - 0.5) * 2 + (rep < 50 ? 0.4 : 0) + (avgAge > 10 ? 0.3 : 0), profileY: clamp(Math.round(18 - avgAge), 8, 15) };
 };
 // standard terms without negotiation: newbuildings at delivery and the starting fleet. Term sheets are in termsheet.js.
-E.loanOffer = (G, kind, shipIds, ecaPrice) => {
+E.loanOffer = (G, kind, shipIds, ecaPrice, com) => {
   const ships = shipIds.map(id => E.ship(G, id)).filter(Boolean);
   if (!ships.length) return { err: 'Select at least one unencumbered ship' };
   const cur = G.mk.cur, y = E.year(G), c = E.credit(G, ships), { val, avgAge, crisis } = c;
   let o;
   if (kind === 'eca') {
     if (!ecaPrice) return { err: 'ECA finance is only available for newbuildings at delivery' };
-    o = { kind, lender: SG.YARDS[ships[0].yard].eca + ' / commercial bank', amt: Math.min(ecaPrice * 0.8, val * 0.74), // the lower of contract price and market value counts
-      margin: Math.max(0.8, cur.margin - 0.7), termY: 12, profileY: 12, vmc: 1.25, fee: 0.03 };
+    o = { kind, lender: SG.YARDS[ships[0].yard].eca + ' / commercial bank', amt: Math.min(ecaPrice * (com ? com.share : 0.8), val * SG.TS.ECA.val), // the lower of contract price and market value counts
+      margin: com ? com.margin : Math.max(0.8, cur.margin - 0.7), termY: 12, profileY: 12, vmc: 1.25, fee: com ? com.fee : 0.03 };
   } else if (kind === 'bank') {
     if (avgAge > 15) return { err: 'Banks will not lend against ships older than 15 years. Consider a sale and leaseback.' };
     if (crisis && G.co.rep < 55) return { err: 'Banks are deleveraging and only lend to top-tier owners (reputation 55+).' };
