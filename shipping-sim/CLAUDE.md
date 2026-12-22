@@ -36,6 +36,19 @@ session, and push at the end when asked.
   stays in the data), formulas by name or notes on how the simulation works.
 - Text files are stored with LF line endings (`.gitattributes`). Avoid stray carriage returns.
 
+## Markets
+
+`js/market.js` replays 2000 to 2025 and simulates every month after that. What makes each market its own is data in `js/data.js`:
+
+- `SG.DYN` per segment (rate curve, demand shocks, how far and how fast the 1-year rate follows spot, yard time, ordering, scrapping),
+  `SG.SVOL` and `SG.AMP` per ship class (size of the swings), `SG.LR` long-run rates, `SG.SEASON` and, for the replay, `SG.SHAPES`.
+- Targets, from published statistics, as yearly volatility: spot about 110% Capesize and VLCC, 60 to 75% smaller bulkers and MR, 20 to 35%
+  chemical and mid-size gas carriers, under 20% containerships; the 1-year rate a third to a half of that; five-year-old ships 20 to 30% dry
+  and about 15% tankers; newbuildings about 8%. An unborrowed ship held ten years earns about 3 to 10% a year on the median.
+- A 1-year charter must cost about what spot is expected to earn over the year, at market highs and lows alike (within about a tenth).
+  Otherwise chartering in or freight futures become free money. Check this after changing `tw`, `ta`, `tau` or `rho`.
+- Saves from when all segments shared one curve carry on through `restate` in `market.js` (`G.mk.cal`, `G.mk.calM`).
+
 ## Money
 
 Every change to company cash goes through one of these; never change `G.co.cash` directly.

@@ -173,7 +173,7 @@ const tmUnit = seg => seg === 'box' ? { v: 'million TEU a year', tm: 'bn TEU-mil
 const tmName = k => k === 'LNG' ? 'LNG carriers' : F.cls(k);
 const port = c => SG.PORTS[c] ? pn(c) : c;
 // rates on impact of a change in the ships needed, before any ship is ordered, scrapped or sped up
-const onRates = (g, id, m, x) => { const u = M.uOf(g, id, m), cap = M.P.cap, a = Math.min(cap, M.rateOf(u)); return Math.min(cap, M.rateOf(u * (1 + x))) / a - 1; };
+const onRates = (g, id, m, x) => { const u = M.uOf(g, id, m), cap = M.P.cap, a = Math.min(cap, M.rateOf(id, u)); return Math.min(cap, M.rateOf(id, u * (1 + x))) / a - 1; };
 const tmKeys = seg => TW.keys(seg).map(k => ({ k, id: k === 'LNG' ? 'LNG174' : k }));
 // what a canal event would do now: closing or reopening the Red Sea, a dry year in Panama
 const whatIf = (g, seg, m) => {

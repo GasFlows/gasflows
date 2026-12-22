@@ -27,7 +27,7 @@ SG.wpick = (G, arr, w) => { const tot = arr.reduce((s, a) => s + w(a), 0); let r
 
 // ---- history reconstruction ----
 const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
-function toMonthly(arr, shapes, season) {
+function toMonthly(arr, shapes, season, amp = 1) {
   const L = arr.map(v => Math.log(Math.max(v, 0.05)));
   const n = L.length, out = new Float64Array(n * 12);
   const at = i => L[clamp(i, 0, n - 1)];
@@ -38,15 +38,30 @@ function toMonthly(arr, shapes, season) {
     let v = Math.exp(cr);
     const y = SG.Y0 + Math.floor(m / 12), mm = m % 12;
     const sh = shapes && shapes[y];
-    if (sh) { const s = arr[y - SG.Y0] * sh[mm] / mean(sh); v = (mm === 0 || mm === 11) ? Math.sqrt(s * v) : s; }
-    else if (season) v *= season[mm] / mean(season);
+    if (sh) { const a = sh.map(x => Math.pow(x, amp)), s = arr[y - SG.Y0] * a[mm] / mean(a); v = (mm === 0 && !shapes[y - 1]) || (mm === 11 && !shapes[y + 1]) ? Math.sqrt(s * v) : s; }
+    else if (season) { const a = season.map(x => Math.pow(x, amp)); v *= a[mm] / mean(a); }
     out[m] = v;
   }
+  return out;
+}
+// the 1-year rate: smooth from year to year, and following the spot market in part where the course of the year is known
+function tcMonthly(arr, spot, spotM, shapes, e) {
+  const out = toMonthly(arr, null, null); if (!shapes || !e) return out;
+  const flat = toMonthly(spot, null, null), n = out.length, gap = m => m < 0 || m >= n || !shapes[SG.Y0 + Math.floor(m / 12)] ? 0 : Math.log(spotM[m] / flat[m]);
+  for (let m = 0; m < n; m++) out[m] *= Math.exp(e * (0.25 * gap(m - 1) + 0.5 * gap(m) + 0.25 * gap(m + 1)));
+  // the average of each year stays as recorded
+  const f = arr.map((v, i) => Math.log(v / mean([...out.slice(i * 12, i * 12 + 12)])));
+  for (let m = 0; m < n; m++) { const p = (m - 5.5) / 12, i = Math.floor(p), x = p - i; out[m] *= Math.exp(f[clamp(i, 0, f.length - 1)] * (1 - x) + f[clamp(i + 1, 0, f.length - 1)] * x); }
   return out;
 }
 const linMonthly = (arr) => { const out = new Float64Array(arr.length * 12); for (let m = 0; m < out.length; m++) { const p = (m - 5.5) / 12, i = Math.floor(p), f = p - i; const a = arr[clamp(i, 0, arr.length - 1)], b = arr[clamp(i + 1, 0, arr.length - 1)]; out[m] = a + (b - a) * f; } return out; };
 
 const MH = { cls: {} };
+for (const [seg, [from, e]] of Object.entries(SG.SHAPES_LIKE)) {
+  const own = SG.SHAPES[seg] || {}, a = SG.SHAPES[seg] = {};
+  for (const [y, sh] of Object.entries(SG.SHAPES[from])) a[y] = sh.map(x => Math.pow(x, e));
+  Object.assign(a, own);
+}
 for (const c of SG.CLASSES) {
   let spot = c.spot, tc1 = c.tc1, nb = c.nb;
   if (spot === 'LNG') {
@@ -55,7 +70,8 @@ for (const c of SG.CLASSES) {
   }
   if (!spot) spot = tc1; // containers: charter market only
   const shapes = SG.SHAPES[c.seg] || null, season = SG.SEASON[c.seg] || null;
-  MH.cls[c.id] = { spot: toMonthly(spot, shapes, season), tc1: toMonthly(tc1, shapes && c.seg === 'box' ? shapes : null, null), nb: toMonthly(nb, null, null) };
+  const spotM = toMonthly(spot, shapes, season, SG.AMP[c.id]);
+  MH.cls[c.id] = { spot: spotM, tc1: c.seg === 'box' ? toMonthly(tc1, shapes, null, SG.AMP[c.id]) : tcMonthly(tc1, spot, spotM, shapes, SG.TC_FOLLOW[c.seg]), nb: toMonthly(nb, null, null) };
   // long-run (real, 2020 $) mean of the 1-year TC and newbuild price
   const realTc = tc1.map((v, i) => v / SG.HIST.opexIdx[i]).sort((a, b) => a - b);
   const realNb = nb.map((v, i) => v / SG.HIST.opexIdx[i]).sort((a, b) => a - b);
@@ -78,7 +94,8 @@ SG.MH = MH;
 
 // ---- market state ----
 const M = SG.Market = {};
-M.P = { beta: 20, cap: 10, ordExp: 0.85, ordCap: 2.2, scrExp: 0.8, scrCap: 2.0, speed: 0.1, volK: 0.7, lead0: 20, leadK: 26, persist: 0.6 };
+// (what differs from segment to segment is in SG.DYN and SG.SVOL)
+M.P = { cap: 10, scrExp: 0.8, scrCap: 2.0, speed: 0.1, lead0: 20, leadK: 26 };
 const GLOBALS = ['hsfo', 'vlsfo', 'scrap', 'libor', 'margin', 'opexIdx', 'maxLtv', 'eua'];
 
 M.init = (G, startDay, mode) => {
@@ -96,29 +113,43 @@ const histG = (k, m) => MH[k][clamp(m, 0, NM - 1)];
 M.g = (G, k, m) => m < G.mk.simStart ? histG(k, m) : G.mk.sim.g[k][m - G.mk.simStart];
 M.c = (G, id, k, m) => m < G.mk.simStart ? MH.cls[id][k][clamp(m, 0, NM - 1)] : G.mk.sim.cls[id][k][m - G.mk.simStart];
 M.obRatio = (G, seg, m) => m < G.mk.simStart ? MH.ob[seg][clamp(m, 0, NM - 1)] : mean(SG.CLASSES.filter(c => c.seg === seg).map(c => G.mk.sim.cls[c.id].ob[m - G.mk.simStart]));
-M.lr = (G, id, m) => SG.CLASS[id].lrBase * M.g(G, 'opexIdx', m);
+// long-run rate in 2020 money. LNG carriers: that of the best design of the day x how the older design compares in that year
+const LNGB = SG.LNG_TECH.x2.map(v => SG.LR.LNG174 / v);
+M.lrBase = (id, m) => {
+  const c = SG.CLASS[id]; if (c.seg !== 'lng' || c.tech === 'x2') return c.lrBase;
+  const p = clamp((m - 5.5) / 12, 0, LNGB.length - 1), i = Math.floor(p), f = p - i, at = k => LNGB[k] * SG.LNG_TECH[c.tech][k];
+  return Math.max(c.lrBase, at(i) * (1 - f) + at(Math.min(i + 1, LNGB.length - 1)) * f);
+};
+M.lr = (G, id, m) => M.lrBase(id, m) * M.g(G, 'opexIdx', m);
 
 // ---------- seasonality of the simulated market ----------
 // The same monthly patterns as the replayed history (SG.SEASON, normalised to mean 1). They act on the steep part of the
 // rate curve: the full pattern at the long-run rate, stronger in a tight market, fading out near the lay-up floor.
 // The yearly average and the cycle behind it are unchanged: scrapping, ordering and 1-year rates look through the season.
-const SEA = {}; for (const [seg, a] of Object.entries(SG.SEASON)) SEA[seg] = a.map(x => 1 + (x / mean(a) - 1) / 0.75);
+// fl: the lay-up floor of a class, as a multiple of its long-run rate (small ships earn little more than their running costs, so they have less far to fall)
+const DY = c => SG.DYN[c.seg], steep = c => SG.DYN[c.seg].k * SG.AMP[c.id];
+for (const c of SG.CLASSES) c.floor = clamp(DY(c).fl * c.opex / 1000 / c.lrBase, 0.08, 0.7);
+const SEA = {}; for (const c of SG.CLASSES) { const a = SG.SEASON[c.seg]; if (a) SEA[c.id] = a.map(x => 1 + (x / mean(a) - 1) / (1 - c.floor)); }
 // seasonal multiplier on the spot rate in month m, when the rate without season is r times the long-run rate
 const moy = m => ((m % 12) + 12) % 12; // month of the year, also for months before January 2000
-const seaOf = (c, m, r) => { const a = SEA[c.seg]; return !a || r <= 0.25 ? 1 : Math.min(M.P.cap, 0.25 + a[moy(m)] * (r - 0.25)) / Math.min(M.P.cap, r); };
+const seaOf = (c, m, r) => { const a = SEA[c.id]; return !a || r <= c.floor ? 1 : Math.min(M.P.cap, c.floor + a[moy(m)] * (r - c.floor)) / Math.min(M.P.cap, r); };
 // the rate without season, from an observed one (hand-over from history)
-const unSea = (c, m, r) => { const a = SEA[c.seg]; return !a || r <= 0.25 ? r : 0.25 + (r - 0.25) / a[moy(m)]; };
+const unSea = (c, m, r) => { const a = SEA[c.id]; return !a || r <= c.floor ? r : c.floor + (r - c.floor) / a[moy(m)]; };
 // first month simulated with seasons (saves from before seasonality pick them up from their next simulated month)
 const seaFrom = G => G.mk.seaFrom ?? G.mk.simStart + G.mk.sim.g.hsfo.length;
-const rateOf = u => 0.25 + 0.75 * Math.exp(M.P.beta * (u - 0.88));
+// spot rate, as a multiple of the long-run rate, at a given use of the fleet; and the use of the fleet a rate implies
+const rateOf = (c, u) => c.floor + (1 - c.floor) * Math.exp(steep(c) * (u - 0.88));
+const useOf = (c, r) => 0.88 + Math.log(Math.max(Math.min(M.P.cap - 0.05, r) - c.floor, 0.03) / (1 - c.floor)) / steep(c);
+// a month simulated before each segment had its own market (saves from before that): one curve for all ships
+const ratioIn = (G, c, m) => { const u = G.mk.sim.cls[c.id].u[m - G.mk.simStart]; return m < (G.mk.calM ?? (G.mk.cal ? 0 : Infinity)) ? 0.25 + 0.75 * Math.exp(20 * (u - 0.88)) : rateOf(c, u); };
 // multiplier contained in an already simulated month (1 in replayed history)
-const seaIn = (G, c, m) => m < seaFrom(G) ? 1 : seaOf(c, m, rateOf(G.mk.sim.cls[c.id].u[m - G.mk.simStart]));
+const seaIn = (G, c, m) => m < seaFrom(G) ? 1 : seaOf(c, m, ratioIn(G, c, m));
 // what the calendar does to a class, for display: [month index, change vs the yearly average] at the long-run rate
 M.season = c => { const a = SG.SEASON[c.seg]; if (!a) return null; const mu = mean(a), hi = Math.max(...a), lo = Math.min(...a), at = v => a.map((x, i) => x === v ? i : -1).filter(i => i >= 0); return { hi: hi / mu - 1, lo: lo / mu - 1, hiM: at(hi), loM: at(lo) }; };
 
 // utilisation in month m: simulated, or implied by the replayed rate
-M.rateOf = rateOf;
-M.uOf = (G, id, m) => m >= G.mk.simStart ? G.mk.sim.cls[id].u[m - G.mk.simStart] : 0.88 + Math.log(Math.max(Math.min(M.P.cap - .05, M.c(G, id, 'spot', m) / M.lr(G, id, m)) - .25, .03) / .75) / M.P.beta;
+M.rateOf = (id, u) => rateOf(SG.CLASS[id], u);
+M.uOf = (G, id, m) => { const c = SG.CLASS[id]; return m < G.mk.simStart ? useOf(c, M.c(G, id, 'spot', m) / M.lr(G, id, m)) : m < (G.mk.calM ?? (G.mk.cal ? 0 : Infinity)) ? useOf(c, ratioIn(G, c, m)) : G.mk.sim.cls[id].u[m - G.mk.simStart]; };
 M.ensure = (G, m) => { while (G.mk.simStart + G.mk.sim.g.hsfo.length <= m) simStep(G); };
 
 // The Red Sea was closed to most ships when the replayed history ends (and from late 2023): a simulation that starts then inherits the closure,
@@ -133,22 +164,23 @@ function initFund(G) {
   const m0 = G.mk.simStart, y = SG.Y0 + Math.floor(m0 / 12);
   inherit(G);
   for (const c of SG.CLASSES) {
-    const prevSpot = M.c(G, c.id, 'spot', m0 - 1), lr = SG.CLASS[c.id].lrBase * histG('opexIdx', m0 - 1);
-    const r = Math.min(unSea(c, m0 - 1, prevSpot / lr), M.P.cap - 0.05), u = 0.88 + Math.log(Math.max(r - 0.25, 0.03) / 0.75) / M.P.beta;
+    const lrAt = m => M.lrBase(c.id, m) * histG('opexIdx', m), prevSpot = M.c(G, c.id, 'spot', m0 - 1);
+    const r = Math.min(unSea(c, m0 - 1, prevSpot / lrAt(m0 - 1)), M.P.cap - 0.05), u = useOf(c, r);
     const ob = MH.ob[c.seg][clamp(m0 - 1, 0, NM - 1)];
     // the existing orderbook delivers over ~4.5 years: ramping up through the first year, then tapering
     const wt = k => k < 54 ? Math.min(1, (k + 4) / 16) * (1 - 0.5 * k / 54) : 0;
     const pipe = new Array(60).fill(0); let w = 0; for (let k = 0; k < 60; k++) w += wt(k); for (let k = 0; k < 60; k++) pipe[k] = ob * wt(k) / w;
-    const hist = []; for (let k = 12; k >= 1; k--) hist.push(unSea(c, m0 - k, M.c(G, c.id, 'spot', m0 - k) / (SG.CLASS[c.id].lrBase * histG('opexIdx', m0 - k))));
+    const hist = []; for (let k = 12; k >= 1; k--) hist.push(unSea(c, m0 - k, M.c(G, c.id, 'spot', m0 - k) / lrAt(m0 - k)));
     // demand is set so the first simulated month reproduces the implied utilisation after that month's
     // deliveries, scrapping and speed response: otherwise the hand-over from history jumps
     const P = M.P, avg6 = mean(hist.slice(-6)), speedUp = 1 + P.speed * Math.tanh(Math.log(Math.max(avg6, 0.05)));
-    const scr0 = (0.028 / 12) * clamp(Math.pow(1 / Math.max(avg6, 0.05), P.scrExp), 0.45, P.scrCap), S1 = 1 + pipe[0] - scr0;
+    const scr0 = (DY(c).scr / 12) * clamp(Math.pow(1 / Math.max(avg6, 0.05), P.scrExp), 0.45, P.scrCap), S1 = 1 + pipe[0] - scr0;
     // w0: ship-days per tonne at the hand-over; from then on longer or shorter hauls move the demand for ships
     const D = u * S1 * speedUp / Math.exp(SG.SEGMENTS[c.seg].g / 12) / (scenF(G, m0, 'd', c) * scenF(G, m0, 'q', c));
-    G.mk.fund[c.id] = { D, d0: D, w0: SG.Miles.days(G, c.id, m0), S: 1, pipe, x: 0, hist, nb: M.c(G, c.id, 'nb', m0 - 1) };
+    const f = G.mk.fund[c.id] = { D, d0: D, w0: SG.Miles.days(G, c.id, m0), S: 1, pipe, x: 0, hist, nb: M.c(G, c.id, 'nb', m0 - 1) };
+    startTc(c, f, r, M.c(G, c.id, 'tc1', m0 - 1) / lrAt(m0 - 1));
   }
-  void y;
+  void y; G.mk.cal = 2;
   G.mk.gx = { b: 0, s: 0, sp: 0 };
   G.mk.ltv0 = histG('maxLtv', m0 - 1);
 }
@@ -223,9 +255,28 @@ M.forceScenario = (G, id) => {
   return e;
 };
 
+// the 1-year rate as a multiple of the long-run rate: q is the smoothed state of the market, y the gap of the quoted rate to it, which closes over some months
+// (of a spot spike, only the part that is likely to last through the year counts)
+const lasts = r => r * (1 - Math.pow(r, 12)) / (12 * (1 - r));
+const tcOf = (c, f) => 0.97 * Math.exp(DY(c).tw * f.q + (c.basis === 'tc' ? 0 : lasts(DY(c).rho) * f.x) + f.y);
+function startTc(c, f, r, tc) { f.q = Math.log(Math.max(r, c.floor)); f.y = 0; f.y = Math.log(tc / tcOf(c, f)); }
+// a save from before each segment had its own market carries on from the rates it has: the demand for ships is restated on the new curve
+function restate(G, m) {
+  const k = m - G.mk.simStart;
+  for (const c of SG.CLASSES) {
+    const f = G.mk.fund[c.id], cs = G.mk.sim.cls[c.id], lr = M.lr(G, c.id, m - 1), n = Math.min(2, k); let r = 0;
+    for (let i = 1; i <= n; i++) r += cs.spot[k - i] / seaIn(G, c, m - i) / M.lr(G, c.id, m - i) / n;
+    r = clamp(r, c.floor + 0.02, M.P.cap - 0.05); const z = useOf(c, r) / cs.u[k - 1];
+    f.D *= z; if (f.d0 != null) f.d0 *= z; f.x = 0; startTc(c, f, r, cs.tc1[k - 1] / lr);
+  }
+  G.mk.calM = m; G.mk.cal = 2;
+}
+// tankers share their shocks: refined products follow crude in part, and chemical tankers compete with product tankers for easy cargoes
+const share = (o, a, b) => { const r = Object.assign({}, o); r.product = o.product + a * o.crude; r.chem = o.chem + b * r.product; return r; };
+
 function simStep(G) {
   const k = G.mk.sim.g.hsfo.length, m = G.mk.simStart + k;
-  if (k === 0) initFund(G);
+  if (k === 0) initFund(G); else if (G.mk.cal !== 2) restate(G, m);
   if (G.mk.mi0 == null) G.mk.mi0 = m; // first month with stored cargo volumes (later than simStart in saves from before tonne-miles)
   if (G.mk.seaFrom == null) G.mk.seaFrom = m;
   const S = G.mk.sim, rn = () => SG.randn(G);
@@ -256,12 +307,18 @@ function simStep(G) {
   S.g.eua.push(Math.max(20, prev('eua') * Math.exp(0.004 + 0.05 * rn()) * euaM));
   G.mk.events = G.mk.events.filter(e => m - e.m <= e.dur + 3);
   G.mk.macro = 0.88 * G.mk.macro + 0.005 * rn();
-  for (const s of Object.keys(G.mk.segShock)) G.mk.segShock[s] = 0.5 * G.mk.segShock[s] + 0.006 * rn();
+  const sw = G.mk.segSwing || (G.mk.segSwing = {}), pulse = {}, qtr = Math.floor(moy(m) / 3), yardN = rn();
+  for (const s of Object.keys(SG.SEGMENTS)) {
+    const y = SG.DYN[s]; G.mk.segShock[s] = 0.5 * (G.mk.segShock[s] || 0) + y.sh * rn();
+    sw[s] = y.sw[0] * (sw[s] || 0) + y.sw[1] * rn(); pulse[s] = rn();
+  }
+  const shocks = share(G.mk.segShock, 0.5, 0.3), swings = share(sw, 0.5, 0.3), pulses = share(pulse, 0.75, 0.5);
+  pulses.product /= 1.25; pulses.chem /= Math.sqrt(1 + 0.25 * 1.5625);
   const globalOb = mean(SG.CLASSES.map(c => sum(G.mk.fund[c.id].pipe) / G.mk.fund[c.id].S));
   const P = M.P;
   for (const c of SG.CLASSES) {
-    const f = G.mk.fund[c.id], sg = SG.SEGMENTS[c.seg], cs = S.cls[c.id];
-    const lr = c.lrBase * opexIdx;
+    const f = G.mk.fund[c.id], sg = SG.SEGMENTS[c.seg], y = DY(c), cs = S.cls[c.id];
+    const lr = M.lrBase(c.id, m) * opexIdx;
     for (const e of starting) {
       // one-off supply effects: ships leave (or rejoin) the trading fleet, orders are cancelled or slip
       const one = SG.SCEN[e.id].eff, fa = e.a || 1;
@@ -270,31 +327,33 @@ function simStep(G) {
       if (cn) f.pipe = f.pipe.map(x => x * (1 - Math.min(0.9, cn * fa)));
       if (dl > 0) { const tail = sum(f.pipe.slice(60 - dl)); f.pipe = new Array(dl).fill(0).concat(f.pipe.slice(0, 60 - dl)); f.pipe[59] += tail; }
     }
-    f.D *= Math.exp(sg.g / 12 + sg.beta * G.mk.macro * 0.35 + G.mk.segShock[c.seg] + 0.003 * rn());
+    f.D *= Math.exp(sg.g / 12 + sg.beta * G.mk.macro * 0.35 + shocks[c.seg] + 0.003 * rn());
     const avg6 = mean(f.hist.slice(-6)), avg12 = mean(f.hist);
     const del = f.pipe.shift(); f.pipe.push(0);
     const ob = sum(f.pipe) / f.S;
-    const scr = f.S * (0.028 / 12) * clamp(Math.pow(1 / Math.max(avg6, 0.05), P.scrExp), 0.45, P.scrCap) * scenF(G, m, 'demo', c);
+    const scr = f.S * (y.scr / 12) * clamp(Math.pow(1 / Math.max(avg6, 0.05), P.scrExp), 0.45, P.scrCap) * scenF(G, m, 'demo', c);
     f.S = f.S + del - scr;
-    const yardBrake = clamp(1.1 - 2.0 * Math.max(0, ob - 0.12), 0.15, 1.1);
-    const orderRate = (sg.g + 0.028) / 12 * clamp(Math.pow(avg12, P.ordExp), 0.15, P.ordCap) * yardBrake * scenF(G, m, 'ord', c);
-    const lead = Math.round(P.lead0 + P.leadK * clamp(globalOb - 0.1, 0, 0.6));
+    // the more ships of the kind are on order against a normal order book, the more owners and yards hold back
+    const norm = (sg.g + y.scr) * (P.lead0 + y.lead) / 12, yardBrake = clamp(1.1 - 1.8 * Math.max(0, ob - norm * 1.1), 0.15, 1.1);
+    const orderRate = (sg.g + y.scr) / 12 * clamp(Math.pow(avg12, y.oe), 0.15, y.oc) * yardBrake * scenF(G, m, 'ord', c);
+    const lead = Math.round(P.lead0 + y.lead + P.leadK * clamp(globalOb - 0.1, 0, 0.6));
     for (let j = -3; j <= 3; j++) f.pipe[clamp(lead + j, 1, 59)] += f.S * orderRate / 7;
     const speedUp = 1 + P.speed * Math.tanh(Math.log(Math.max(avg6, 0.05)));
     // demand for ships: cargo (its trend and cycle x events) x ship-days per tonne against the reference x ships tied up
     if (f.w0 == null) { f.w0 = SG.Miles.days(G, c.id, m, true); f.d0 = f.D; } // saves from before tonne-miles: today's hauls without events are the reference
-    const vol = evMult(G, c, m), u = f.D * vol * scenF(G, m, 'q', c) * SG.Miles.days(G, c.id, m) / f.w0 / (f.S * speedUp);
+    const vol = evMult(G, c, m), u = f.D * vol * scenF(G, m, 'q', c) * SG.Miles.days(G, c.id, m) / f.w0 / (f.S * speedUp) * Math.exp(swings[c.seg]);
     (cs.v || (cs.v = [])).push(+(f.D / f.d0 * vol).toFixed(5)); (cs.t || (cs.t = [])).push(+(f.D / f.d0).toFixed(5));
-    const ratio = rateOf(u), target = lr * Math.min(P.cap, ratio);
-    f.x = 0.55 * f.x + sg.vol * P.volK * rn();
-    let spot = target * Math.exp(f.x);
+    const ratio = Math.min(P.cap, rateOf(c, u)), target = lr * ratio, sv = SG.SVOL[c.id];
+    // surprises are larger when ships are short; most of one is shared by the whole segment
+    f.x = y.rho * f.x + sv * y.qv[qtr] * clamp(0.8 + 0.2 * ratio, 0.8, 1.4) * (0.85 * pulses[c.seg] + 0.527 * rn());
+    let spot = target * Math.exp(f.x - 0.5 * sv * sv / (1 - y.rho * y.rho));
     f.hist.push(spot / lr); if (f.hist.length > 12) f.hist.shift();
-    const a3 = mean(f.hist.slice(-3)) * lr;
-    let tc1 = Math.exp(0.5 * Math.log(a3) + 0.5 * Math.log(lr)) * 0.97;
-    if (c.basis === 'tc') { tc1 = target * Math.exp(0.6 * f.x); spot = tc1; }
+    f.q += y.ta * (Math.log(ratio) - f.q); f.y = 0.85 * f.y + y.ts * rn();
+    const tc1 = lr * tcOf(c, f);
+    if (c.basis === 'tc') spot = tc1;
     else spot *= seaOf(c, m, ratio);
     const nbT = c.nbBase * opexIdx * Math.pow(clamp(avg12, 0.3, 4), 0.22) * (1 + 0.6 * (globalOb - 0.2));
-    f.nb = f.nb * Math.exp(0.08 * Math.log(nbT / f.nb) + 0.01 * rn());
+    f.nb = f.nb * Math.exp(0.08 * Math.log(nbT / f.nb) + 0.018 * yardN + 0.012 * rn());
     cs.spot.push(spot); cs.tc1.push(tc1); cs.nb.push(f.nb * scenF(G, m, 'nb', c)); cs.u.push(u); cs.fleet.push(f.S); cs.ob.push(sum(f.pipe) / f.S);
   }
 }
@@ -311,17 +370,18 @@ M.daily = (G, d) => {
   for (const k of GLOBALS) cur[k] = interpM(mm => M.g(G, k, mm), d);
   cur.comp = m < 240 ? cur.hsfo : cur.vlsfo; // compliant fuel: 3.5% S before 2020, 0.5% S from 2020
   cur.mgo = m < 240 ? cur.hsfo * 1.65 : cur.vlsfo * 1.4;
+  // buyers and sellers of ships have moods of their own: prices drift up to a tenth or so away from what earnings and yards suggest
+  for (const s of Object.keys(SG.SEGMENTS)) { const n = G.mk.noise['$' + s] || (G.mk.noise['$' + s] = { v: 0 }); n.v += -0.0025 * n.v + 0.0042 * SG.randn(G); }
   for (const c of SG.CLASSES) {
-    const n = G.mk.noise[c.id], sg = SG.SEGMENTS[c.seg];
-    const sd = c.basis === 'tc' ? 0.035 : sg.vol * 0.55;
+    const n = G.mk.noise[c.id], sd = SG.SVOL[c.id] * 0.4;
     n.s += -0.1 * n.s + sd * Math.sqrt(0.2) * SG.randn(G);
     n.t += -0.06 * n.t + 0.02 * Math.sqrt(0.12) * SG.randn(G);
     const spot = interpM(mm => M.c(G, c.id, 'spot', mm), d) * Math.exp(n.s);
     const tc1 = interpM(mm => M.c(G, c.id, 'tc1', mm), d) * Math.exp(n.t);
     const nb = interpM(mm => M.c(G, c.id, 'nb', mm), d);
-    const lr = c.lrBase * cur.opexIdx;
+    const lr = M.lrBase(c.id, m) * cur.opexIdx;
     const be = (nb * 0.0897 * 1000) / 365 + c.opex * cur.opexIdx / 1000;
-    cur[c.id] = { spot: c.basis === 'tc' ? tc1 : spot, tc1, nb, lr, be, sea: c.basis === 'tc' ? 1 : interpM(mm => seaIn(G, c, mm), d) };
+    cur[c.id] = { spot: c.basis === 'tc' ? tc1 : spot, tc1, nb, lr, be, sea: c.basis === 'tc' ? 1 : interpM(mm => seaIn(G, c, mm), d), day: c.basis === 'tc' ? 1 : Math.exp(n.s) };
   }
 };
 
@@ -329,17 +389,17 @@ M.daily = (G, d) => {
 // earnings revert towards a long-term anchor (blend of long-run rate and newbuild breakeven) over ~2 years.
 // The starting level is solved so the 12-month average equals the quoted 1-year time-charter rate, which keeps
 // period rates and FFA prices consistent with each other. The path is free of seasons; M.tc and M.forward add them.
-const TAU = 24, SPOTK = 2.5;
+const TAU = id => SG.DYN[SG.CLASS[id].seg].tau, SPOTK = id => -1 / Math.log(SG.DYN[SG.CLASS[id].seg].rho);
 const pathOf = (G, id) => {
   const q = G.mk.cur[id]; if (q._p) return q._p;
   const c = SG.CLASS[id], longW = (c.seg === 'lng' || c.seg === 'box') ? 0.55 : 0.4;
-  const la = (1 - longW) * Math.log(q.lr) + longW * Math.log(q.be), ls = q.spot / (q.sea || 1), lt = Math.log(q.tc1);
-  const avg12 = lx => { let s = 0; for (let k = 0; k < 12; k++) { const t = k + 0.5, v = Math.exp(la + (lx - la) * Math.exp(-t / TAU)); s += v + (ls - v) * Math.exp(-t / SPOTK); } return s / 12; };
+  const la = (1 - longW) * Math.log(q.lr) + longW * Math.log(q.be), ls = q.spot / (q.sea || 1) / (q.day || 1), lt = Math.log(q.tc1);
+  const tau = TAU(id), sk = SPOTK(id), avg12 = lx => { let s = 0; for (let k = 0; k < 12; k++) { const t = k + 0.5, v = Math.exp(la + (lx - la) * Math.exp(-t / tau)); s += v + (ls - v) * Math.exp(-t / sk); } return s / 12; };
   let lo = lt - 2.5, hi = lt + 2.5;
   for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2; if (avg12(mid) < q.tc1) lo = mid; else hi = mid; }
   return (q._p = { la, lx: (lo + hi) / 2, ls });
 };
-M.expect = (G, id, t) => { const p = pathOf(G, id), v = Math.exp(p.la + (p.lx - p.la) * Math.exp(-t / TAU)); return v + (p.ls - v) * Math.exp(-t / SPOTK); };
+M.expect = (G, id, t) => { const p = pathOf(G, id), v = Math.exp(p.la + (p.lx - p.la) * Math.exp(-t / TAU(id))); return v + (p.ls - v) * Math.exp(-t / SPOTK(id)); };
 
 // expected seasonal multiplier in calendar month m, given the expected rate without season
 const seaExp = (G, id, m, v) => m < seaFrom(G) ? 1 : seaOf(SG.CLASS[id], m, v / G.mk.cur[id].lr);
@@ -347,15 +407,10 @@ const seaExp = (G, id, m, v) => m < seaFrom(G) ? 1 : seaOf(SG.CLASS[id], m, v / 
 // Time-charter rate for a period in years ($000/day): average expected earnings less a small term discount.
 // Over whole years the seasons cancel out; a short charter is dearer when it covers the busy months.
 M.tc = (G, id, years) => {
-  const q = G.mk.cur[id], cur = G.mk.cur, sea = cur.m >= seaFrom(G) && !!SEA[SG.CLASS[id].seg];
+  const q = G.mk.cur[id], cur = G.mk.cur, sea = cur.m >= seaFrom(G) && !!SEA[id];
   const day = SG.ymd(cur.d).day / 30.4; // share of the current month gone: month k of the charter straddles two calendar months
   const at = (k, v) => sea ? (1 - day) * seaExp(G, id, cur.m + k, v) + day * seaExp(G, id, cur.m + k + 1, v) : 1;
   const n = Math.max(1, Math.round(years * 12)); let s = 0;
-  if (years <= 0.5) {
-    const v = Math.exp(0.5 * Math.log(q.spot / (q.sea || 1)) + 0.5 * Math.log(q.tc1));
-    for (let k = 0; k < n; k++) s += at(k, v);
-    return v * s / n;
-  }
   for (let k = 0; k < n; k++) { const v = M.expect(G, id, k + 0.5); s += v * at(k, v); }
   return s / n * (1 - 0.012 * Math.max(0, years - 1));
 };
@@ -370,11 +425,11 @@ M.value = (G, id, age, cond = 85, extra = {}) => {
   if (rem <= 0.3) return scrapV;
   const r = 0.08 + Math.max(0, cur.libor - 3) * 0.005;
   const tc3 = M.tc(G, id, 3);
-  const lrExp = Math.exp(0.6 * Math.log(q.lr) + 0.4 * Math.log(tc3));
+  const lrExp = Math.exp(0.55 * Math.log(q.lr) + 0.45 * Math.log(tc3));
   let dcf = 0, k = 1;
   for (; k <= Math.ceil(rem); k++) {
     const frac = Math.min(1, rem - (k - 1));
-    const e = lrExp + (q.tc1 - lrExp) * Math.pow(M.P.persist, k - 1);
+    const e = lrExp + (q.tc1 - lrExp) * Math.pow(DY(c).vp, k - 1);
     const opex = c.opex * cur.opexIdx / 1000 * (1 + 0.012 * (age - young + k));
     dcf += Math.max(e - opex, -0.3 * opex) * 355 * frac / 1000 / Math.pow(1 + r, k);
   }
@@ -384,7 +439,7 @@ M.value = (G, id, age, cond = 85, extra = {}) => {
   v *= clamp(0.86 + 0.14 * cond / 85, 0.8, 1.03);
   if (extra.eco === false && SG.yearOf(cur.d) >= 2013) v *= 0.95;
   if (extra.scrubber && cur.m >= 228) v *= 1.02;
-  v *= M.valMult(G, c);
+  v *= M.valMult(G, c) * Math.exp((G.mk.noise['$' + c.seg] || { v: 0 }).v);
   // an owner close to the end of a ship's life can refit her and trade on, and buyers pay for most of that chance
   if (rem < 4 && !extra.raw && (extra.ext || 0) <= 7 && SG.E.lifexCost) {
     const w = M.value(G, id, age, Math.max(cond, 85), Object.assign({}, extra, { raw: true, ext: (extra.ext || 0) + 3, rejuv: young + 3 }));

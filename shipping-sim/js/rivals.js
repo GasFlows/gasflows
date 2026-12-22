@@ -243,7 +243,7 @@ const order = (G, co, t, S, def) => {
     const y = yardFor(G, def, cls), p = G.mk.cur[cls].nb * SG.YARDS[y].price, fv = fleetVal(t, co), due = co.ob.reduce((a, o) => a + o.n * o.p * 0.9, 0);
     while (k > 0 && (co.cash - k * p * 0.1 < 0.02 * fv || (co.debt + (due + k * p * 0.9) * 0.65 - co.cash * 0.5) / (fv + due + k * p) > Math.min(0.8, S.ltv + 0.22))) k = Math.floor(k / 2);
     if (k < 1) continue;
-    const lead = M.P.lead0 + M.P.leadK * clamp(E.globalOb(G) - 0.1, 0, 0.6) + SG.YARDS[y].lead + (seg(cls) === 'lng' ? 8 : 0) + R.yardLag(G, y), d = back(G);
+    const lead = M.P.lead0 + M.P.leadK * clamp(E.globalOb(G) - 0.1, 0, 0.6) + SG.YARDS[y].lead + SG.DYN[seg(cls)].lead + R.yardLag(G, y), d = back(G);
     co.cash = r2(co.cash - k * p * 0.1); co.ob.push({ c: cls, n: k, m: t.m + Math.round(lead + 4 * SG.rand(G.rv)), p: r2(p), y });
     G.rv.yq.push([d, y, k]);
     log(G, 'nb', { d, co: co.id, c: cls, n: k, y, p: r2(p), m: co.ob[co.ob.length - 1].m });

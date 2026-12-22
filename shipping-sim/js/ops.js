@@ -516,7 +516,7 @@ E.globalOb = G => { const segs = Object.keys(SG.SEGMENTS); return segs.reduce((a
 E.nbAvail = (G, cls) => { const c = SG.CLASS[cls], y = E.year(G); if (c.nbFrom && y < c.nbFrom) return `Design available from ${c.nbFrom}`; if (c.nbTo && y > c.nbTo) return 'No longer built'; return null; };
 E.nbQuote = (G, cls, yard, o = {}) => {
   const c = SG.CLASS[cls], Y = SG.YARDS[yard], q = G.mk.cur[cls];
-  const leadM = Math.round(M.P.lead0 + M.P.leadK * clamp(E.globalOb(G) - 0.1, 0, 0.6) + Y.lead + (c.seg === 'lng' ? 8 : 0)) + SG.Rivals.yardLag(G, yard);
+  const leadM = Math.round(M.P.lead0 + M.P.leadK * clamp(E.globalOb(G) - 0.1, 0, 0.6) + Y.lead + SG.DYN[c.seg].lead) + SG.Rivals.yardLag(G, yard);
   let price = q.nb * MIL * Y.price;
   const y = E.year(G);
   const scrubber = o.scrubber ? E.RETRO.scrubber.cost(c) * 0.8 : 0;
