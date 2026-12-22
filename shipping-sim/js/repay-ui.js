@@ -12,7 +12,7 @@ const ways = g => {
 };
 
 U.repayPanel = g => {
-  const o = RP.outlook(g, 366), it = o.items, out = d => sum(it.filter(i => i.d <= g.day + d), i => i.v);
+  const o = RP.outlook(g, 366), it = o.items, out = d => sum(it.filter(i => i.d <= g.day + d && i.k !== 'sale'), i => i.v);
   if (!it.length) return '';
   // months: the rest of this one and the next eleven
   const t0 = SG.ymd(g.day), rows = [];
@@ -20,7 +20,7 @@ U.repayPanel = g => {
     const y = t0.y + Math.floor((t0.m + k) / 12), m = (t0.m + k) % 12, end = SG.dayOf(y, m + 1, 1) - 1, start = k ? SG.dayOf(y, m, 1) : g.day;
     const mi = it.filter(i => i.d >= start && i.d <= end), c = keys => sum(mi.filter(i => keys.includes(i.k)), i => i.v);
     const cum = sum(it.filter(i => i.d <= end), i => i.v), left = o.a0 + o.per * (end - g.day) - cum;
-    rows.push({ lab: MON[m] + ' ' + y, int: c(['int']), am: c(['am']), mat: c(['ball', 'bond']), oth: c(['pref', 'prefRed', 'pe', 'nb', 'nbLoan', 'snp']), tot: sum(mi, i => i.v), left });
+    rows.push({ lab: MON[m] + ' ' + y, int: c(['int']), am: c(['am']), mat: c(['ball', 'bond']), oth: c(['pref', 'prefRed', 'pe', 'nb', 'nbLoan', 'snp', 'sale']), tot: sum(mi, i => i.v), left });
   }
   const cell = (l, v) => `<td data-l="${l}">${v ? F.m(v) : '–'}</td>`, s = o.short;
   let h = `<div class="panel${s && s.d - g.day <= 45 ? ' alarm' : ''}"><h3>Repayment plan</h3><div class="kpis"><div><span>Cash and funds</span><b class="${o.a0 < 0 ? 'neg' : ''}">${F.m(o.a0)}</b></div><div><span>Due in 30 days</span><b>${F.m(out(30))}</b></div><div><span>Due in 90 days</span><b>${F.m(out(90))}</b></div><div><span>Due in 12 months</span><b>${F.m(out(366))}</b></div></div>`;

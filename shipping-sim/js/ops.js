@@ -100,14 +100,15 @@ E.mkSnp = (G, cls, atAge) => {
   const ext = { eco: builtY >= 2013, scrubber: builtY >= 2015 && r(G) < 0.35, bwts: builtY >= 2017 || r(G) < 0.3 };
   const val = M.value(G, cls, age, cond, ext) * MIL;
   const lanes = E.lanes(G, cls); const port = lanes.length ? SG.pick(G, lanes)[1] : SG.pick(G, SG.BOX_HUBS);
+  const lim = Math.max(val * clamp(1 + 0.025 * rn(G), 0.94, 1.05), c.ldt * G.mk.cur.scrap); // no owner sells below what a recycler pays
   return { id: E.uid(G), cls, age, built: Math.round(G.day - age * YR), cond, condShown: clamp(cond + 10 * rn(G) + 4, 30, 98), inspected: false, ext, val,
-    ask: val * (1.02 + 0.06 * r(G)), lim: val * clamp(0.98 + 0.03 * rn(G), 0.92, 1.04), port, flag: SG.pick(G, ['MHL', 'LBR', 'PAN', 'MLT', 'SGP', 'HKG', 'GRC', 'CYP']),
+    ask: Math.max(val * (1.03 + 0.06 * r(G)), lim * 1.02), lim, port, flag: SG.pick(G, ['MHL', 'LBR', 'PAN', 'MLT', 'SGP', 'HKG', 'GRC', 'CYP']),
     yard: builtY < 2008 ? SG.pick(G, ['JP', 'KR']) : SG.pick(G, ['CN', 'KR', 'JP']), exp: G.day + Math.round(12 + 30 * r(G)), rounds: 0, counter: null,
     seller: SG.pick(G, ['a Greek owner', 'a Norwegian owner', 'a Japanese owner', 'a Chinese leasing company', 'a German KG fund', 'a Singaporean owner', 'a US private equity fund', 'a Korean owner']) };
 };
 E.refreshMarkets = (G, init) => {
   const mine = E.myClasses(G), cov = Math.min(1.2, E.cov(G, 'chartering'));
-  G.orders = G.orders.filter(o => o.exp > G.day);
+  G.orders = G.orders.filter(o => o.exp > G.day || o.coa); // cargoes under contract are relet when their time is up (marketsDay)
   G.tcEnq = G.tcEnq.filter(o => o.exp > G.day);
   G.cin = G.cin.filter(o => o.exp > G.day);
   G.snp = G.snp.filter(o => o.exp > G.day);
@@ -368,18 +369,30 @@ E.reposition = (G, s, port, speedKey) => {
   return true;
 };
 // COA (Ch.3 contracts of affreightment)
+// cargoes a year under contract in a class, and how many its ships can carry; charterers do not rely on owners who
+// would have to relet most of the cargoes
+E.coaLoad = (G, cls) => {
+  const lanes = E.lanes(G, cls), n = G.ships.filter(s => s.cls === cls && s.st !== 'sold' && s.st !== 'scrapping').length + G.nbs.filter(b => b.cls === cls && b.deliv - G.day < 180).length;
+  const d = lanes.length ? lanes.reduce((a, l) => a + l[2] * E.marketVoyage(G, cls, l[0], l[1]).days, 0) / lanes.reduce((a, l) => a + l[2], 0) : 60;
+  return { ships: n, can: Math.floor(n * 350 / d), has: G.coas.filter(k => k.cls === cls && k.done < k.n).reduce((a, k) => a + k.n / k.yrs, 0) };
+};
 E.coaQuote = (G, cls) => {
   const c = SG.CLASS[cls]; if (c.basis !== 'pt' && c.basis !== 'ws') return null;
+  const load = E.coaLoad(G, cls), py = c.seg === 'dry' ? 6 : 5;
+  if (!load.ships) return { err: `Charterers sign with owners who control a ship of this type. Buy or charter in ${SG.Rivals.an(cls)} first.` };
+  if (load.has + py > Math.max(py, load.can)) return { err: `Your ships of this type can carry about ${load.can} cargoes a year, and ${Math.round(load.has)} are already under contract. Charterers want to see free ships.` };
   const lanes = E.lanes(G, cls); const ln = SG.pick(G, lanes);
   const o = E.mkOrder(G, cls, { lane: ln });
-  const yrs = SG.pick(G, [1, 2]), n = yrs * (c.seg === 'dry' ? 6 : 5);
-  const fwd = M.forward(G, cls, 1, yrs * 12) / G.mk.cur[cls].spot;
-  return { id: E.uid(G), cls, ch: o.ch, load: ln[0], disch: ln[1], cargo: ln[3], qty: o.qty, n, yrs, every: Math.round(yrs * 365 / n), basis: o.basis, flat: o.flat, rate: o.mkt * (0.96 + 0.08 * fwd) * (0.98 + 0.03 * r(G)), comm: o.comm };
+  const yrs = SG.pick(G, [1, 2]), n = yrs * py;
+  // the freight that pays the forward earnings of the contract period, not today's
+  const mv = E.marketVoyage(G, cls, ln[0], ln[1]), sp = G.mk.cur[cls].spot * K * mv.days, fwd = (M.forward(G, cls, 1, yrs * 12) * K * mv.days + mv.costs) / (sp + mv.costs);
+  return { id: E.uid(G), cls, ch: o.ch, load: ln[0], disch: ln[1], cargo: ln[3], qty: o.qty, n, yrs, every: Math.round(yrs * 365 / n), basis: o.basis, flat: o.flat, rate: o.mkt * fwd * (0.96 + 0.04 * r(G)), comm: o.comm };
 };
 E.acceptCoa = (G, q) => { G.coas.push(Object.assign({}, q, { issued: 0, done: 0, next: G.day + 10, start: G.day })); E.news(G, `COA signed with ${q.ch}`, `${q.n} cargoes of ${q.cargo} over ${q.yrs} year(s) at ${E.fmtRate(q.basis, q.rate)}.`, 'co'); };
 E.coaRelet = (G, o) => {
   G.orders = G.orders.filter(x => x !== o);
-  const gross = q => (o.basis === 'ws' ? q / 100 * o.flat : q) * o.qty;
+  const q = E.mkOrder(G, o.cls, { lane: [o.load, o.disch, 1, o.cargo] }); if (q) o.mkt = q.mkt; // at today's rate, not the one of the nomination
+  const gross = v => (o.basis === 'ws' ? v / 100 * o.flat : v) * o.qty;
   const diff = gross(o.mkt) * 1.02 - gross(o.fixedRate);
   E.book(G, 'freight', -diff);
   E.news(G, 'COA cargo relet to the market', `No ship nominated: the cargo was sub-let to a third-party owner at ${E.fmtRate(o.basis, o.mkt * 1.02)} against the COA rate of ${E.fmtRate(o.basis, o.fixedRate)}. ${diff > 0 ? 'Cost' : 'Gain'} $${Math.abs(diff / K).toFixed(0)}k.`, diff > 0 ? 'bad' : 'co');
@@ -401,7 +414,15 @@ E.charterIn = (G, o, rate, t) => {
 
 // ---------- sale & purchase (Ch.3, Ch.7) ----------
 E.inspect = (G, o) => { const c = 15 * K * E.idx(G); E.book(G, 'ga', -c); o.inspected = true; o.condShown = o.cond; return c; };
+// what the company can pay at delivery: cash, funds, and what banks usually lend on its ships without a mortgage
+E.canPay = (G, extra = 0) => {
+  const free = G.ships.filter(s => s.own !== 'tcin' && s.st !== 'sold' && s.st !== 'scrapping' && E.age(G, s) < 18 && !G.loans.some(l => l.ships && l.ships.includes(s.id)));
+  return E.liquidity(G) + (free.reduce((a, s) => a + E.value(G, s), 0) + extra) * SG.CR.credit(G).ltv;
+};
+// why the company cannot sign for a ship at this price, or null
+E.buyBlock = (G, price) => E.liquidity(G) < price * 0.1 ? `The 10% deposit of $${(price * 0.1 / MIL).toFixed(1)}m is due at signing, and the company has $${(Math.max(0, E.liquidity(G)) / MIL).toFixed(1)}m of cash and funds.` : null;
 E.buyShip = (G, o, price) => {
+  if (E.buyBlock(G, price)) return null;
   G.snp = G.snp.filter(x => x !== o);
   const dep = price * 0.1; E.ensureCash(G, dep); E.cash(G, 'ships', -dep);
   const deal = { id: E.uid(G), o, price, dep, depM: G.led.m, deliv: G.day + Math.round(20 + 25 * r(G)) };
@@ -411,7 +432,14 @@ E.buyShip = (G, o, price) => {
 };
 E.snpDeliver = (G, d) => {
   d.done = true; const o = d.o;
-  E.ensureCash(G, d.price - d.dep); E.cash(G, 'ships', -(d.price - d.dep)); if (SG.Inv) SG.Inv.cover(G);
+  // the seller hands her over only against the money: a balance that neither cash nor a mortgage covers ends the deal
+  const bal = d.price - d.dep, val = M.value(G, o.cls, o.age, o.cond, o.ext) * MIL;
+  if (E.canPay(G, val) < bal) {
+    E.pl(G, 'gain', -d.dep);
+    E.alert(G, `${SG.CLASS[o.cls].name} purchase cancelled`, `The balance of $${(bal / MIL).toFixed(1)}m fell due and the company had $${(Math.max(0, E.liquidity(G)) / MIL).toFixed(1)}m of cash and funds, too little even with a mortgage on the ship. The seller keeps the deposit of $${(d.dep / MIL).toFixed(1)}m.`, null, true);
+    return;
+  }
+  E.ensureCash(G, bal); E.cash(G, 'ships', -(d.price - d.dep)); if (SG.Inv) SG.Inv.cover(G);
   const s = E.makeShip(G, { cls: o.cls, built: o.built, yard: o.yard, eco: o.ext.eco, scrubber: o.ext.scrubber, bwts: o.ext.bwts, cond: o.cond, flag: G.co.flag, port: o.port, cost: d.price, bv: d.price, lastDock: o.built + Math.floor(o.age / 5) * 5 * YR });
   if (E.age(G, s) >= 15) s.lastDock = G.day - YR * (r(G) * 2);
   s.sl = { from: d.depM ?? G.led.m, cur: { cf_ships: -(d.price - d.dep) }, hist: [] };
@@ -428,14 +456,24 @@ E.saleTerms = (G, s) => {
 const toBuyer = (G, s) => s.buyer ? ' to ' + SG.Rivals.name(G, s.buyer) : '';
 E.sellShip = (G, s, mode) => {
   const t = E.saleTerms(G, s);
-  if (mode === 'prompt') { s.salePrice = t.prompt; s.st = 'sold'; s.saleDay = G.day + 10; if (s.voy && s.voy.kind === 'trade' && (!s.emp || s.emp.type === 'pool')) { s.voy = null; } if (s.emp && s.emp.type === 'pool') s.emp = null; s.buyer = SG.Rivals.buyerFor(G, s); E.news(G, `${s.name} sold`, `Sold${toBuyer(G, s)} for $${(t.prompt / MIL).toFixed(1)}m for prompt delivery.`, 'co', s.id); }
+  if (mode === 'prompt') { s.salePrice = t.prompt; s.st = 'sold'; s.saleDay = G.day + 10; if (s.voy && s.voy.kind === 'trade' && (!s.emp || s.emp.type === 'pool')) { s.voy = null; } if (s.emp && s.emp.type === 'pool') s.emp = null; s.buyer = SG.Rivals.buyerFor(G, s); E.news(G, `${s.name} sold`, `Sold${toBuyer(G, s)} for $${(t.prompt / MIL).toFixed(1)}m. Handover and payment about ${SG.fmtDate(E.saleDue(G, s))}${s.voy && s.voy.kind !== 'trade' ? ', after her present voyage' : ''}.`, 'co', s.id); }
   else { s.forSale = { ask: t.list, since: G.day }; E.news(G, `${s.name} listed for sale`, `Asking $${(t.list / MIL).toFixed(1)}m through S&P brokers.`, 'co', s.id); }
+};
+// when a sold ship is handed over (after her voyage, except on period charter) and what is left of the price once her loan is repaid
+E.saleDue = (G, s) => { const p = s.voy && s.voy.kind !== 'trade' ? E.openPos(G, s) : null; return Math.max(s.saleDay, G.day + 1, p ? Math.ceil(p.day) : s.voy && s.voy.kind !== 'trade' ? G.day + 30 : 0); };
+E.saleNet = (G, s) => {
+  let v = s.salePrice * (s.st === 'scrapping' ? 1 : 0.99);
+  for (const l of G.loans) if (l.ships && l.ships.includes(s.id)) {
+    const pay = l.ships.length === 1 ? l.bal : l.bal * E.value(G, s) / Math.max(1, l.ships.reduce((a, id) => { const x = E.ship(G, id); return a + (x ? E.value(G, x) : 0); }, 0)), c = E.exitCost(G, l, pay, true);
+    v -= pay + (c.int || 0) + (c.fee || 0);
+  }
+  return v;
 };
 E.saleDay = (G, s) => {
   const v = E.value(G, s), ask = s.forSale.ask;
   const p = 0.035 * clamp(Math.pow(v / ask, 8), 0.05, 2);
-  if (r(G) < p) { s.salePrice = ask * (0.985 + 0.015 * r(G)); s.forSale = null; s.st = 'sold'; s.saleDay = G.day + 12; if (s.emp && s.emp.type === 'pool') s.emp = null; s.buyer = SG.Rivals.buyerFor(G, s);
-    E.alert(G, `${s.name}: buyer found`, `Sold${toBuyer(G, s)} for $${(s.salePrice / MIL).toFixed(1)}m; delivery in about 12 days.`, s.id, false); }
+  if (r(G) < p) { s.salePrice = ask * (0.97 + 0.03 * r(G)); s.forSale = null; s.st = 'sold'; s.saleDay = G.day + 12; if (s.emp && s.emp.type === 'pool') s.emp = null; s.buyer = SG.Rivals.buyerFor(G, s);
+    E.alert(G, `${s.name}: buyer found`, `Sold${toBuyer(G, s)} for $${(s.salePrice / MIL).toFixed(1)}m; handover and payment about ${SG.fmtDate(E.saleDue(G, s))}.`, s.id, false); }
 };
 E.completeSale = (G, s) => {
   if (s.voy && s.voy.kind !== 'trade') { s.saleDay = G.day + 3; return; }
@@ -559,9 +597,12 @@ E.bondOffer = G => {
   if (y < 2004) return { err: 'The Nordic high-yield shipping bond market opens up around 2004' };
   if (fv < 200 * MIL) return { err: 'Bond investors require a fleet worth at least $200m' };
   if (G.co.rep < 45) return { err: 'Investors want a reputation of at least 45' };
-  const lev = E.debt(G) / Math.max(1, fv);
+  const lev = E.debt(G) / Math.max(1, fv), out = G.loans.reduce((a, l) => a + (l.kind === 'bond' ? l.bal : 0), 0);
+  // all bonds together stay within a quarter of the fleet's value, and debt within 65% of the company's assets
+  const max = Math.floor(Math.min(fv * 0.25 - out, 300 * MIL - out, (0.65 * (fv + Math.max(0, G.co.cash)) - E.debt(G)) / 0.35) / MIL) * MIL;
+  if (max < 50 * MIL) return { err: out > 0 ? `Investors hold $${Math.round(out / MIL)}m of your bonds and will not take more: the limit is a quarter of the fleet's value and debt of at most 65% of assets` : 'Debt is too high for bond investors: they want room for an issue of at least $50m with debt of at most 65% of assets' };
   const coupon = Math.max(5, G.mk.cur.libor + 5 + Math.max(0, lev - 0.5) * 6 + (G.co.rep < 55 ? 1 : 0) - (E.sentiment(G) - 1) * 2 + M.fx(G).bond);
-  return { kind: 'bond', lender: 'Nordic bond investors', max: Math.round(Math.min(fv * 0.25, 300 * MIL) / MIL) * MIL, min: 50 * MIL, coupon, termY: 5, fee: 0.02 };
+  return { kind: 'bond', lender: 'Nordic bond investors', max, min: 50 * MIL, coupon, termY: 5, fee: 0.02 };
 };
 E.issueBond = (G, o, amt) => {
   const l = { id: E.uid(G), kind: 'bond', lender: o.lender, amt, bal: amt, margin: 0, coupon: o.coupon, start: G.day, end: Math.round(G.day + o.termY * YR), amortQ: 0, nextQ: G.day + 91, ships: [], vmc: null };
@@ -610,8 +651,15 @@ E.equityOffer = (G, kind, t) => {
     return { kind, pnav: E.pnav(G) + 0.05, cost: 0.065, max: nav * 0.5, note: `Listing on a stock exchange; ongoing compliance cost $1.5m/yr${SG.SM ? `. The price reflects the stock market, ${Math.round(SG.SM.ret(G, 'mkt', 12) * 100)}% over the past year` : ''}` };
   }
   if (kind === 'pe') return SG.PE.offer(G, t); // terms and exit in pe.js
-  if (kind === 'follow') { if (!G.co.listed) return { err: 'Only for listed companies' }; return { kind, pnav: (SG.SM ? SG.SM.pnav(G) : E.pnav(G)) * 0.95, cost: 0.04, max: (E.marketCap ? E.marketCap(G) : nav) * 0.4, note: 'New shares at 5% below the market price' }; }
-  if (kind === 'pref') return { kind, rate: 10 + Math.max(0, G.mk.cur.libor - 2) * 0.5, cost: 0.015, max: Math.max(20 * MIL, nav * 0.3), note: 'Preferred equity / mezzanine: fixed dividend, redeemable after 5 years' };
+  if (kind === 'follow') { if (!G.co.listed) return { err: 'Only for listed companies' };
+    const wait = 180 - (G.day - (G.co.issued ?? G.co.listDay ?? -999)); if (wait > 0) return { err: `The banks that placed your last shares agreed that no new ones follow for six months: from ${SG.fmtDate(G.day + wait)}` };
+    return { kind, pnav: (SG.SM ? SG.SM.pnav(G) : E.pnav(G)) * 0.95, cost: 0.04, max: (E.marketCap ? E.marketCap(G) : nav) * 0.4, note: 'New shares at 5% below the market price' }; }
+  if (kind === 'pref') {
+    const out = G.prefs.reduce((a, p) => a + p.amt, 0), max = Math.floor((nav * 0.3 - out) / 1e5) * 1e5;
+    if (G.prefs.some(p => p.late)) return { err: 'Investors wait until the overdue preferred equity has been redeemed' };
+    if (max < 2 * MIL) return { err: out > 0 ? `Preferred equity is limited to 30% of net asset value, and $${(out / MIL).toFixed(0)}m is outstanding` : 'Investors want a net asset value of at least $7m' };
+    return { kind, rate: 10 + Math.max(0, G.mk.cur.libor - 2) * 0.5, cost: 0.015, max, note: 'Preferred equity / mezzanine: fixed dividend, redeemable after 5 years' };
+  }
 };
 E.raiseEquity = (G, o, amt) => {
   if (o.kind === 'pref') { G.prefs.push({ id: E.uid(G), amt, rate: o.rate, start: G.day, end: Math.round(G.day + 5 * YR), nextQ: G.day + 91 }); E.cash(G, 'pref', amt); E.book(G, 'fin', -amt * o.cost); E.news(G, 'Preferred equity placed', `$${(amt / MIL).toFixed(0)}m at a ${o.rate.toFixed(1)}% dividend.`, 'co'); return; }
@@ -621,6 +669,7 @@ E.raiseEquity = (G, o, amt) => {
   const newSh = amt / price;
   G.co.shares += newSh; E.cash(G, 'equity', amt * (1 - o.cost));
   let pop = 0;
+  G.co.issued = G.day;
   if (o.kind === 'ipo') { G.co.listed = true; G.co.listDay = G.day; pop = SG.SM ? SG.SM.pop(G) : 0; G.co.q = Math.log(o.pnav) + pop; }
   if (o.kind === 'pe') { SG.PE.start(G, o, amt, newSh); return; }
   E.news(G, o.kind === 'ipo' ? `${G.name} lists its shares` : o.kind === 'pe' ? 'Private equity investment' : 'Follow-on share offering', `$${(amt / MIL).toFixed(0)}m raised at ${(o.pnav * 100).toFixed(0)}% of NAV. Your stake falls to ${(100 * G.co.playerShares / G.co.shares).toFixed(1)}%.${o.kind === 'ipo' ? ` On the first day of trading the shares close ${Math.abs(Math.round(pop * 100))}% ${pop >= 0 ? 'above' : 'below'} the offer price.` : ''}`, 'co');
@@ -630,11 +679,40 @@ E.dividend = (G, amt) => {
   E.cash(G, 'div', -amt); const mine = amt * G.co.playerShares / G.co.shares; G.co.playerCash += mine;
   E.news(G, 'Dividend paid', `$${(amt / MIL).toFixed(1)}m distributed; $${(mine / MIL).toFixed(1)}m to you.`, 'co');
 };
-E.buyback = (G, amt) => { amt = Math.min(amt, G.co.cash, SG.TS ? SG.TS.payout(G).cap : Infinity); if (amt <= 0 || !G.co.listed) return; const price = E.sharePrice(G) * 1.02; /* buying pushes the price up */ const sh = Math.min(amt / price, G.co.shares - G.co.playerShares - 1); if (sh <= 0) return; E.cash(G, 'equity', -sh * price); G.co.shares -= sh; E.news(G, 'Share buyback', `$${(sh * price / MIL).toFixed(1)}m of shares bought back at ${((SG.SM ? SG.SM.pnav(G) : E.pnav(G)) * 102).toFixed(0)}% of NAV.`, 'co'); };
+// the exchange allows only so many shares to be bought back in 30 days: BB_MAX of the company
+E.BB_MAX = 0.03;
+const bbDone = G => { const b = G.co.bb; return b ? b[0] * Math.max(0, 1 - (G.day - b[1]) / 30) : 0; };
+E.bbRoom = G => Math.max(0, E.BB_MAX - bbDone(G)) * G.co.shares * E.sharePrice(G) * 1.02;
+E.buyback = (G, amt) => { amt = Math.min(amt, G.co.cash, E.bbRoom(G), SG.TS ? SG.TS.payout(G).cap : Infinity); if (!(amt > 0) || !G.co.listed) return; const price = E.sharePrice(G) * 1.02; /* buying pushes the price up */ const sh = Math.min(amt / price, G.co.shares - G.co.playerShares - 1); if (sh <= 0) return; G.co.bb = [bbDone(G) + sh / G.co.shares, G.day]; E.cash(G, 'equity', -sh * price); G.co.shares -= sh; E.news(G, 'Share buyback', `$${(sh * price / MIL).toFixed(1)}m of shares bought back at ${((SG.SM ? SG.SM.pnav(G) : E.pnav(G)) * 102).toFixed(0)}% of NAV.`, 'co'); };
 
 // ---------- hedging (Ch.7 freight derivatives and risk management) ----------
 E.ffaQuote = (G, cls, m1, m2) => M.forward(G, cls, m1, m2) * K;
+// How much more of a hedge the company can trade: { max, why }. Freight is sold forward against ships whose earnings are open,
+// fuel fixed for what they burn, interest swapped on floating-rate debt. Freight bought has no ship behind it: the
+// clearing house keeps it to a small share of net asset value.
+E.FFA_BUY = 0.05;
+E.hedgeRoom = (G, h) => {
+  const m0 = G.mk.cur.m + h.from, m1 = G.mk.cur.m + h.to, end = SG.dayOf(SG.Y0 + Math.floor(m1 / 12), m1 % 12, 28), nz = x => Math.max(0, x);
+  const live = f => { let top = 0; for (let m = m0; m <= m1; m++) top = Math.max(top, G.hedges.reduce((a, x) => a + (x.kind === h.kind && f(x) && x.m0 <= m && x.m1 >= m ? x.qty : 0), 0)); return top; };
+  const fixed = s => s.emp && ['tc', 'bb'].includes(s.emp.type) && s.emp.end >= end, ships = G.ships.filter(s => s.st !== 'sold' && s.st !== 'scrapping');
+  if (h.kind === 'ffa' && h.side === 'sell') {
+    const n = ships.filter(s => s.cls === h.cls && !fixed(s)).length + G.nbs.filter(b => b.cls === h.cls && b.deliv < end).length, has = live(x => x.cls === h.cls && x.side === 'sell');
+    return { max: nz(n * 30 - has), why: n ? `Freight is sold forward against ships whose earnings are still open: ${n * 30} days a month in this class, of which ${has} are sold.` : `Selling freight forward needs ${SG.Rivals.an(h.cls)} whose earnings are still open.` };
+  }
+  if (h.kind === 'ffa') {
+    const px = E.ffaQuote(G, h.cls, h.from, h.to), cur = G.mk.cur.m, has = G.hedges.reduce((a, x) => a + (x.kind === 'ffa' && x.side === 'buy' ? x.price * x.qty * nz(x.m1 - Math.max(cur, x.m0 - 1)) : 0), 0), cap = nz(E.nav(G)) * E.FFA_BUY;
+    return { max: Math.floor(nz(cap - has) / (px * (h.to - h.from + 1))), why: `Freight bought forward is limited to ${E.FFA_BUY * 100}% of net asset value, $${(cap / MIL).toFixed(1)}m; $${(has / MIL).toFixed(1)}m is in use.` };
+  }
+  if (h.kind === 'bunker') {
+    const t = Math.round(ships.reduce((a, s) => a + (s.emp && ['tc', 'bb', 'pool'].includes(s.emp.type) ? 0 : E.cls(s).cons * 20), 0) / 100) * 100, has = live(() => true);
+    return { max: nz(t - has), why: t ? `Your ships that pay for their own fuel burn about ${t.toLocaleString('en-US')} t a month, of which ${Math.round(has).toLocaleString('en-US')} t are fixed.` : 'No ship of yours pays for her own fuel at the moment.' };
+  }
+  const fl = G.loans.reduce((a, l) => a + (l.coupon == null ? l.bal : 0), 0), has = live(() => true);
+  return { max: nz(fl - has), why: `A swap covers floating-rate debt: you owe $${(fl / MIL).toFixed(1)}m of it, of which $${(has / MIL).toFixed(1)}m is swapped.` };
+};
 E.addHedge = (G, h) => {
+  if (!(h.qty > 0)) return { err: 'Enter an amount above zero.' };
+  const room = E.hedgeRoom(G, h); if (h.qty > room.max + 1) return { err: room.why };
   const cur = G.mk.cur.m; const H = Object.assign({ id: E.uid(G), d: G.day, mtm: 0 }, h);
   H.m0 = cur + h.from; H.m1 = cur + h.to;
   if (h.kind === 'ffa') H.price = E.ffaQuote(G, h.cls, h.from, h.to);
@@ -670,8 +748,10 @@ E.hedgeSettle = (G, m) => {
 E.closeHedge = (G, h) => { E.hedgeMark(G); E.book(G, 'hedge', h.mtm - Math.abs(h.mtm) * 0.01); G.hedges = G.hedges.filter(x => x !== h); };
 
 // ---------- finance daily / monthly ----------
+E.LATE_RATE = 9; // points over the base rate that suppliers and banks charge on unpaid bills
 E.financeDay = G => {
   if (SG.RP) SG.RP.day(G);
+  if (G.co.cash < 0) E.book(G, 'interest', G.co.cash * (G.mk.cur.libor + E.LATE_RATE) / 36500);
   for (const l of G.loans.slice()) {
     if (G.day >= l.nextQ) {
       const int = l.bal * E.loanRate(G, l) / 100 / 4, am = l.skipQ === l.nextQ ? 0 : Math.min(l.bal, l.amortQ);
@@ -694,7 +774,7 @@ E.financeDay = G => {
   }
   for (const p of G.prefs.slice()) {
     if (G.day >= p.nextQ) { E.book(G, 'prefdiv', -p.amt * p.rate / 100 / 4); p.nextQ += 91; }
-    if (G.day >= p.end) { if (E.ensureCash(G, p.amt)) { E.cash(G, 'pref', -p.amt); G.prefs = G.prefs.filter(x => x !== p); E.news(G, 'Preferred equity redeemed', `$${(p.amt / MIL).toFixed(0)}m repaid.`, 'co'); } else { p.rate += 4; p.end += 180; E.alert(G, 'Preferred equity not redeemed', 'The dividend rate steps up by 4% until redemption.', null, false); } }
+    if (G.day >= p.end) { if (E.ensureCash(G, p.amt)) { E.cash(G, 'pref', -p.amt); G.prefs = G.prefs.filter(x => x !== p); E.news(G, 'Preferred equity redeemed', `$${(p.amt / MIL).toFixed(0)}m repaid.`, 'co'); } else { p.late = true; p.rate += 4; p.end += 180; E.alert(G, 'Preferred equity not redeemed', 'The dividend rate steps up by 4 points, and shareholders receive nothing until it is redeemed.', null, false); } }
   }
   if (SG.PE) SG.PE.day(G);
   if (G.day % 7 === 0) { G.pnavNoise = clamp((G.pnavNoise || 0) * 0.9 + 0.03 * rn(G), -0.25, 0.25); E.hedgeMark(G); }

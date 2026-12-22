@@ -5,18 +5,20 @@
 const SG = window.SG, E = SG.E, clamp = SG.clamp, MIL = 1e6;
 const RP = SG.RP = {};
 const $m = v => Math.abs(v) < 0.1 * MIL ? '$' + Math.round(v / 1e3) + 'k' : '$' + (Math.abs(v) >= 9.95 * MIL ? Math.round(v / MIL) : (v / MIL).toFixed(1)) + 'm';
-RP.KIND = { int: 'Interest', am: 'Repayment', ball: 'Balloon', bond: 'Bond repayment', pref: 'Preferred dividend', prefRed: 'Preferred equity redemption', pe: 'Private equity exit', nb: 'Newbuilding instalment', nbLoan: 'Loan at delivery', snp: 'Ship purchase balance' };
+RP.KIND = { int: 'Interest', am: 'Repayment', ball: 'Balloon', bond: 'Bond repayment', pref: 'Preferred dividend', prefRed: 'Preferred equity redemption', pe: 'Private equity exit', nb: 'Newbuilding instalment', nbLoan: 'Loan at delivery', snp: 'Ship purchase balance', sale: 'Ship sale, less her loan' };
 
 // every payment due in the next `days` days: { d, k, who, v, id } (v > 0 is cash out; a loan drawn at delivery is negative)
 RP.items = (G, days = 366) => {
   const h = G.day + days, out = [], add = (d, k, who, v, id) => { d = Math.max(G.day, d); if (Math.abs(v) > 1 && d <= h) out.push({ d, k, who, v, id }); };
   for (const l of G.loans) {
     const rate = E.loanRate(G, l) / 100; let bal = l.bal;
-    for (let q = l.nextQ; q <= Math.min(h, l.end) && bal > 0; q += 91) {
+    // a loan whose ships are all sold ends at their handover, out of the price (the 'sale' items below)
+    const ss = (l.ships || []).map(id => E.ship(G, id)).filter(Boolean), gone = ss.length && ss.every(s => s.st === 'sold' || s.st === 'scrapping') ? Math.max(...ss.map(s => E.saleDue(G, s))) : Infinity;
+    for (let q = l.nextQ; q <= Math.min(h, l.end, gone) && bal > 0; q += 91) {
       add(q, 'int', l.lender, bal * rate / 4, l.id);
       const a = l.skipQ === q ? 0 : Math.min(bal, l.amortQ || 0); add(q, 'am', l.lender, a, l.id); bal -= a;
     }
-    if (bal > 1) add(l.end, l.kind === 'bond' ? 'bond' : 'ball', l.lender, bal, l.id);
+    if (bal > 1 && l.end < gone) add(l.end, l.kind === 'bond' ? 'bond' : 'ball', l.lender, bal, l.id);
   }
   for (const p of G.prefs) {
     for (let q = p.nextQ; q <= Math.min(h, p.end); q += 91) add(q, 'pref', 'Preferred shareholders', p.amt * p.rate / 400, p.id);
@@ -29,6 +31,7 @@ RP.items = (G, days = 366) => {
     if (ins.label === 'Delivery' && n.fin === 'eca' && n.eca) add(ins.d, 'nbLoan', `${n.eca.lender} (export credit)`, -n.price * n.eca.share, n.id);
     else if (ins.label === 'Delivery' && n.fin === 'bank') add(ins.d, 'nbLoan', 'Delivery loan, not yet signed', -n.price * 0.6, n.id);
   }
+  for (const s of G.ships) if (s.st === 'sold' || s.st === 'scrapping') add(E.saleDue(G, s), 'sale', s.name, -E.saleNet(G, s), s.id);
   for (const s of G.snpDeals || []) if (!s.done) add(s.deliv, 'snp', SG.CLASS[s.o.cls].name + ' purchase', s.price - s.dep, s.id);
   return out.sort((a, b) => a.d - b.d);
 };

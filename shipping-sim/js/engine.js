@@ -202,13 +202,15 @@ E.seaLeg = (G, s, from, to, laden, speedKey, avoid, f) => {
 E.startVoyage = (G, s, voy) => {
   s.voy = voy; voy.i = -1; E.nextLeg(G, s, G.day);
 };
+// a ship that has been sold keeps that status until she is handed over, whatever her last voyage does
+const setSt = (s, st) => { if (s.st !== 'sold' && s.st !== 'scrapping') s.st = st; };
 E.nextLeg = (G, s, t0) => {
   const voy = s.voy; voy.i++;
   if (voy.i >= voy.legs.length) return E.endVoyage(G, s);
   const L = voy.legs[voy.i]; L.d0 = t0 ?? G.day;
   const ownerPays = voy.ownerCosts !== false && !L.chCost;
   if (L.k === 'sea') {
-    s.st = L.laden ? 'laden' : 'ballast'; s.port = null;
+    setSt(s, L.laden ? 'laden' : 'ballast'); s.port = null;
     L.route = L.rt;
     // canal tolls and war-risk premiums at leg start
     for (const t of L.tags) {
@@ -216,7 +218,7 @@ E.nextLeg = (G, s, t0) => {
       if (['hra', 'red', 'bsea', 'gog'].includes(t)) E.transitRisk(G, s, t, !ownerPays);
     }
   } else {
-    s.st = L.op === 'load' ? 'load' : L.op === 'disch' ? 'disch' : L.op === 'dock' ? 'dock' : 'port'; s.port = L.at;
+    setSt(s, L.op === 'load' ? 'load' : L.op === 'disch' ? 'disch' : L.op === 'dock' ? 'dock' : 'port'); s.port = L.at;
     s.pos = [SG.PORTS[L.at].lat, SG.PORTS[L.at].lon, 0];
     if (L.op === 'load' && voy.fix && G.day > voy.fix.lc1 + 1) {
       // missed cancelling date (Ch.3 laycan / cancelling clause)
@@ -279,11 +281,11 @@ E.endVoyage = (G, s) => {
     s.emp = null;
   }
   if (s.emp && ['tc', 'pool', 'bb'].includes(s.emp.type)) { if (s.emp.end && G.day >= s.emp.end) return E.redeliver(G, s); return E.tradeLoop(G, s); }
+  if (s.st === 'sold' || s.st === 'scrapping') { s.pendingDock = s.nextFix = null; return; }
   s.st = 'idle';
   if (s.own === 'tcin' && G.day >= s.hire.end) return E.redeliverIn(G, s);
   if (s.pendingDock) return E.goDock(G, s, s.pendingDock);
   if (s.nextFix) { const p = s.nextFix; s.nextFix = null; return E.startFixture(G, s, p); }
-  if (s.st === 'sold' || s.st === 'scrapping') return;
   E.open(G, s);
 };
 E.open = (G, s) => {
@@ -796,6 +798,7 @@ E.monthEnd = G => {
   }
   if (co.ins.kr) { hm += own.length * 15 * K / 12; for (const s of own) E.sl(G, s, 'ins', -15 * K / 12); }
   E.book(G, 'ins', -(hm + pi + loh)); E.book(G, 'flag', -flag);
+  if (co.insNext) { Object.assign(co.ins, co.insNext); co.insNext = null; } // cover changes with the next premium, not in between
   // depreciation (straight line to scrap value)
   for (const s of own) {
     const life = E.lifeOf(s), left = life - E.age(G, s);
@@ -852,7 +855,11 @@ E.solvency = G => {
     G.overdue = (G.overdue || 0) + 1;
     if (G.overdue === 30) SG.CR.note(G, 'broke'); if (G.overdue === 1) E.alert(G, 'Cash is negative', 'Bills and crew wages are going unpaid (MLC 2006). Sell ships, raise capital or borrow within 60 days or the company fails.', null, true);
     if (G.overdue > 20) { for (const s of G.ships) if (s.own !== 'tcin' && r(G) < 0.01) s.mlcBreach = true; }
-    if (G.overdue > 60 && !G.over) { G.over = { reason: 'Insolvency: the company could not meet its obligations for 60 days.' }; }
+    // creditors wait up to two months longer for the money from a ship that is already sold, if it pays all the bills
+    const sold = G.overdue > 60 && G.overdue <= 120 ? G.ships.filter(s => s.st === 'sold' || s.st === 'scrapping') : [];
+    if (sold.length && sold.reduce((a, s) => a + E.saleNet(G, s), 0) >= -G.co.cash) {
+      if (G.overdue === 61) E.alert(G, 'Creditors grant a delay', `They wait for the money from ${sold.map(s => s.name).join(', ')}, expected about ${SG.fmtDate(Math.max(...sold.map(s => E.saleDue(G, s))))}. If it does not pay the bills, the company fails.`, null, true);
+    } else if (G.overdue > 60 && !G.over) { G.over = { reason: 'Insolvency: the company could not meet its obligations for 60 days.' }; }
   } else G.overdue = 0;
   if (!G.over && E.nav(G) < -5 * MIL && G.co.cash < 0) G.over = { reason: 'Insolvency: liabilities exceed assets and cash is exhausted.' };
 };

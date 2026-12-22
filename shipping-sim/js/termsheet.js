@@ -64,7 +64,8 @@ const x2 = v => v.toFixed(2) + ' times';
 TS.quote = (G, L, ids, C = {}) => {
   const no = err => ({ lender: L.n, kind: L.kind, err }), m = mood(G, L.n), P = POL[L.kind], CR = SG.CR;
   const ships = ids.map(id => E.ship(G, id)), refi = C.refi != null ? C.refi : (C.refi = TS.oldLoans(G, ids).reduce((a, l) => a + l.bal, 0));
-  const cr = C.cr || (C.cr = CR.credit(G)), co = C.co || (C.co = CR.company(G, { refi, add: refi })), avgAge = ships.reduce((a, s) => a + E.age(G, s), 0) / ships.length;
+  // with bills overdue, such as after a ship was paid for, the lender rates the company as it will stand once the loan is drawn
+  const cr = C.cr || (C.cr = CR.credit(G)), due = G.co.cash < 0, co = C.co || (C.co = CR.company(G, { refi, add: due ? Math.max(refi, ships.reduce((a, s) => a + E.value(G, s), 0) * cr.ltv) : refi })), avgAge = ships.reduce((a, s) => a + E.age(G, s), 0) / ships.length;
   if (m.out) return no(`${L.n} broke off talks and will not quote again before ${SG.fmtDate(m.till)}.`);
   const bad = CR.hadTrouble(G, L.n); if (bad) return no(`${L.n} remembers the ${bad.k === 'forced' ? 'forced sale' : 'missed payment'} of ${SG.yearOf(bad.d)} and will not lend to you before ${SG.yearOf(bad.d) + 5}.`);
   if (co.breach && L.kind !== 'fund') return no(`${L.n} does not lend while ${co.breach}.`);
@@ -97,6 +98,7 @@ TS.quote = (G, L, ids, C = {}) => {
   o.std = { ltv: amt / d.val, termY, balloon, vmc: Math.floor(Math.min(L.vmc, 0.95 * d.val / amt) * 100) / 100,
     fee: L.kind === 'fund' ? 0.02 : L.kind === 'lease' ? 0.012 : 0.01, ppf: L.kind === 'bank' ? 0.005 : L.kind === 'lease' ? 0.01 : 0.02, sweep: 0,
     liq: co.score < 50 ? Math.min(1, Math.max(0.5, L.liq * 2)) * MIL : L.liq * MIL, div: L.div || (L.kind === 'bank' && co.score < 50) };
+  if (due && G.co.cash + amt * (1 - o.std.fee) - TS.payoff(G, ids) < 0) return no(`${L.n} would lend ${$m(amt)} on ${ids.length > 1 ? 'these ships' : 'this ship'}, too little to pay the bills that are overdue.`);
   o.fee0 = feeY(Object.assign({}, o.std)); o.w = P.w;
   o.room = m.room + 0.03 * Math.min(3, CR.relation(G, L.n)) + (co.score - 55) * 0.002 + Math.max(0, co.score - 85) * 0.004 + 0.15 * (cr.a - 0.5) + 0.1 * (Math.min(1.2, E.cov(G, 'finance')) - 1);
   o.ask = TS.solve(o, Object.assign({ amt, fix: false }, o.std, { margin: 0 }), o.sc); delete o.ask.ltv;
@@ -278,6 +280,7 @@ TS.sign = (G, o, t) => {
   const chg = TS.refresh(G, o); if (chg) return chg;
   const bad = TS.check(o, t); if (bad) return bad;
   const ids = T.ships, f = TS.fig(G, o, t, ids);
+  if (G.co.cash + f.net < 0 && !(f.pay > 0)) return 'The loan would not pay all the bills that are overdue. Ask for a larger amount.';
   if (G.co.cash + f.net < 0) return `The loan does not repay the existing debt on these ships (${$m(f.pay)}), and cash does not cover the rest.`;
   const old = TS.oldLoans(G, ids);
   const l = E.takeLoan(G, TS.loan(G, o, t, ids));
@@ -312,6 +315,7 @@ TS.month = G => {
 // months' profit, and nothing while a covenant is in breach.
 TS.payout = G => {
   if (G.liqBreach && TS.liqNeed(G)) return { cap: 0, why: 'No payments to shareholders while the minimum liquidity covenant is breached.' };
+  if (G.prefs.some(p => p.late)) return { cap: 0, why: 'No payments to shareholders while preferred equity is overdue.' };
   const l = G.loans.find(l => l.div); if (!l) return { cap: Infinity };
   let p = 0, d = 0;
   for (const row of G.ledHist.slice(-12).concat([G.led.cur])) for (const k in row) { if (k === 'cf_div' || (k === 'cf_equity_out')) d -= row[k]; else if (k !== 'm' && !k.startsWith('cf_')) p += row[k]; }

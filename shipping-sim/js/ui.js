@@ -26,7 +26,52 @@ U.yrs = yrs;
 // ---------- persistence ----------
 const KEY = 'bluewater-save-v1', SLOTS = 'bluewater-slots-v1';
 U.store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } } };
-U.autosave = () => { if (G && !G.over) U.store.set(KEY, JSON.stringify(G)); };
+// A game of several decades takes 1 to 4 MB, and browsers keep about 5 MB for a page, so saves are packed (LZW, 15 bits a
+// character). The monthly save stays plain while there is room, because packing takes a moment.
+const PACKED = 'LZ1:';
+U.pack = s => {
+  const out = [], N = s.length; let buf = 0, n = 0, dict = new Map(), next = 258, w = 9, cur = -1;
+  const put = (v, k) => { while (k > 0) { const t = Math.min(k, 15 - n); buf = (buf << t) | ((v >> (k - t)) & ((1 << t) - 1)); n += t; k -= t; if (n === 15) { out.push(buf + 32); buf = n = 0; } } };
+  for (let i = 0; i < N; i++) {
+    const c = s.charCodeAt(i);
+    if (c > 255) { if (cur >= 0) { put(cur, w); if (++next > (1 << w)) w++; } put(256, w); put(c, 16); cur = -1; continue; } // the code counts, so that both sides stay in step
+    if (cur < 0) { cur = c; continue; }
+    const key = cur * 256 + c, hit = dict.get(key);
+    if (hit !== undefined) { cur = hit; continue; }
+    put(cur, w); dict.set(key, next++); cur = c;
+    if (next > (1 << w)) w++;
+    if (next >= 65000) { put(cur, w); put(257, w); dict = new Map(); next = 258; w = 9; cur = -1; }
+  }
+  if (cur >= 0) put(cur, w);
+  if (n) out.push((buf << (15 - n)) + 32);
+  let t = PACKED + N + ':'; for (let i = 0; i < out.length; i += 8192) t += String.fromCharCode.apply(null, out.slice(i, i + 8192));
+  return t;
+};
+U.unpack = t => {
+  if (!t || !t.startsWith(PACKED)) return t;
+  let p = t.indexOf(':', PACKED.length), n = 0, buf = 0, len = 0; const N = +t.slice(PACKED.length, p), out = [];
+  const get = k => { let v = 0; while (k > 0) { if (!n) { buf = t.charCodeAt(++p) - 32; n = 15; } const q = Math.min(k, n); v = (v << q) | ((buf >> (n - q)) & ((1 << q) - 1)); n -= q; k -= q; } return v; };
+  let dict = [], next = 258, w = 9, prev = null;
+  while (len < N) {
+    const c = get(w);
+    if (c === 256) { const s = String.fromCharCode(get(16)); out.push(s); len++; if (prev !== null) next++; prev = null; continue; }
+    if (c === 257) { dict = []; next = 258; w = 9; prev = null; continue; }
+    const s = c < 256 ? String.fromCharCode(c) : dict[c] !== undefined ? dict[c] : prev + prev[0];
+    out.push(s); len += s.length;
+    // the packer is always one entry ahead of what can be known here
+    if (prev !== null) dict[next++] = prev + s[0];
+    prev = s;
+    if (next + 1 > (1 << w)) w++;
+  }
+  return out.join('');
+};
+// how the last automatic save went: false when the browser had no room for it
+U.autosave = () => {
+  if (!G || G.over) return;
+  const s = JSON.stringify(G), ok = U.store.set(KEY, s) || U.store.set(KEY, U.pack(s));
+  if (!ok && U.saveOk !== false) U.toast('The game is not being saved', 'This browser has no room for the automatic save. Open the Menu, use Copy current game and keep the text somewhere safe, or overwrite a save slot with a younger game.');
+  U.saveOk = ok;
+};
 U.slots = () => { try { return JSON.parse(U.store.get(SLOTS) || '[]'); } catch (e) { return []; } };
 
 // white is the standard display; the choice is kept outside the save, for this browser
@@ -145,7 +190,7 @@ U.go = (tab, opts = {}) => { if (SG.FH) SG.FH.hide(); U.tab = tab; Object.assign
 
 // ---------- shared bits ----------
 const status = s => {
-  if (s.st === 'sold') return 'Sold, delivering to buyers';
+  if (s.st === 'sold') return `Sold, handover about ${F.date(E.saleDue(G, s))}`;
   if (s.st === 'scrapping') return 'Sold for recycling';
   if (s.st === 'layup') return `Laid up (${s.layup}) at ${F.pn(s.port)}`;
   const v = s.voy, L = v && v.legs[v.i];
@@ -513,7 +558,10 @@ U.negCalc = () => {
     el.innerHTML = `<table class="mini est"><tbody>${rows}</tbody></table>
       <p class="mute small">${inn ? `About ${F.m(p.mu * o.yrs * 365)} of hire over the period. You pay bunkers, port costs and tolls and keep the freight.` : bb ? 'The charterer crews, runs, insures and dry-docks the ship: you have no running costs, and she comes back more worn.' : `Net of ${(o.comm * 100).toFixed(2)}% commission${s ? `, against running costs of about ${F.d(opx)}/day for ${esc(s.name)}` : ''}.`}${t.h !== 'fixed' || t.opt ? ' Values are risk-adjusted: certain hire is worth a little more than the same expected hire.' : ''}</p>
       ${t.h !== 'fixed' ? cpPayoff(o, t, p) : ''}`;
-  } else { el.textContent = `Deposit ${F.m(n.rate * 0.1)} now, balance ${F.m(n.rate * 0.9)} on delivery. Cash ${F.m(G.co.cash)}.`; }
+  } else {
+    const bal = n.rate * 0.9, left = E.liquidity(G) - n.rate * 0.1 - (G.snpDeals || []).reduce((a, d) => a + (d.done ? 0 : d.price - d.dep), 0), can = E.canPay(G, o.val) - E.liquidity(G) + left;
+    el.innerHTML = `Deposit ${F.m(n.rate * 0.1)} now, balance ${F.m(bal)} on delivery in three to six weeks. Cash and funds ${F.m(E.liquidity(G))}.${n.done || left >= bal ? '' : can >= bal ? ` <b class="warnline">You will be ${F.m(bal - left)} short and need a loan on the ship once she is delivered.</b>` : ' <b class="neg">You could not pay the balance, even with a mortgage on the ship: the seller would cancel and keep the deposit.</b>'}`;
+  }
 };
 U.negSend = acceptCounter => {
   const n = U.neg, o = findOffer(n.k, n.id); if (!o || n.done) return; n.o = o; const est0 = $('#est'); n.estHtml = est0 ? est0.innerHTML : null;
@@ -572,7 +620,7 @@ const A = U.A = {
   layup: d => { E.layup(G, E.ship(G, +d.id), d.k); U.refresh(); }, react: d => { E.reactivate(G, E.ship(G, +d.id)); U.refresh(); },
   sell: d => { E.sellShip(G, E.ship(G, +d.id), d.k); U.refresh(); }, unlist: d => { const s = E.ship(G, +d.id); s.forSale = null; U.refresh(); },
   scrap: d => { const err = E.scrapShip(G, E.ship(G, +d.id), d.k === '1'); if (err) U.toast('Not allowed', err); U.refresh(); },
-  coaq: () => { U.coaCls = $('#coacls').value; U.coaQ = E.coaQuote(G, U.coaCls); U.render(true); },
+  coaq: () => { U.coaCls = $('#coacls').value; const q = E.coaQuote(G, U.coaCls); if (q && q.err) { U.coaQ = null; U.toast('No quote', q.err); } else U.coaQ = q; U.render(true); },
   coaok: () => { if (U.coaQ) { E.acceptCoa(G, U.coaQ); U.coaQ = null; U.render(true); } }, coano: () => { U.coaQ = null; U.render(true); },
 };
 U.refresh = () => { if (U.modal && U.shipOpen) { const s = E.ship(G, U.shipOpen); if (s) $('#mbox').innerHTML = shipHtml(s); else U.close(); } U.dirty = true; U.render(false); };
@@ -609,7 +657,7 @@ $('#shq').innerHTML = SG.HQS.map(h => `<option value="${h.id}" ${h.id === 'PIR' 
 ['syear', 'sstart', 'scap', 'shq'].forEach(id => { $('#' + id).addEventListener('input', U.setupPreview); $('#' + id).addEventListener('change', U.setupPreview); });
 document.querySelectorAll('input[name=smode]').forEach(r => r.addEventListener('change', U.setupPreview));
 $('#setupform').addEventListener('submit', e => { e.preventDefault(); U.newGame(); });
-$('#continue').addEventListener('click', () => { try { G = JSON.parse(SG.reviveSave(U.store.get(KEY))); U.enter(); } catch (err) { U.toast('Could not load', 'The saved game is damaged.'); } });
+$('#continue').addEventListener('click', () => { try { G = JSON.parse(SG.reviveSave(U.unpack(U.store.get(KEY)))); U.enter(); } catch (err) { U.toast('Could not load', 'The saved game is damaged.'); } });
 
 // label stacked table cells on phones; keep the sticky tab bar under the header
 new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; const t = c.closest('table'); c.dataset.l = (t.tHead && t.tHead.rows[0].cells[i] ? t.tHead.rows[0].cells[i].textContent : ''); } }).observe(document.body, { childList: true, subtree: true });

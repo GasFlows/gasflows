@@ -385,6 +385,11 @@ M.value = (G, id, age, cond = 85, extra = {}) => {
   if (extra.eco === false && SG.yearOf(cur.d) >= 2013) v *= 0.95;
   if (extra.scrubber && cur.m >= 228) v *= 1.02;
   v *= M.valMult(G, c);
+  // an owner close to the end of a ship's life can refit her and trade on, and buyers pay for most of that chance
+  if (rem < 4 && !extra.raw && (extra.ext || 0) <= 7 && SG.E.lifexCost) {
+    const w = M.value(G, id, age, Math.max(cond, 85), Object.assign({}, extra, { raw: true, ext: (extra.ext || 0) + 3, rejuv: young + 3 }));
+    v = Math.max(v, w - (1.3 * SG.E.lifexCost(G, { cls: id }, 'light', 'CN').total / 1e6 + 1.5 * c.dd * cur.opexIdx));
+  }
   return Math.max(scrapV, v);
 };
 

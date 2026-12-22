@@ -371,13 +371,16 @@ R.absorb = (G, co, to, price, perShare) => {
 const usual = cls => { const a = SG.RIVALS.filter(d => d.p[cls] && d.st !== 'liner' && d.p[cls][0]).map(d => d.p[cls][0]); return a.reduce((x, y) => x + y, 0) / a.length; }; // typical fleet in a class
 const founders = (G, t) => {
   const rv = G.rv, add = (def, amb) => { const co = mkCo(G, def, amb); co.ob = []; if (!R.owned(co)) return; rv.cos.push(co); ev(G, co, 'Company founded'); news(G, `New competitor: ${def.n}`, `${SG.STRATS[def.st].name} in ${R.segName(R.main(G, co))}, based in ${def.hq}, starting with ${R.owned(co)} ship${R.owned(co) === 1 ? '' : 's'}.`); };
-  for (const d of SG.RIVALS) if (d.fy > rv.y0 && d.fy <= t.y && !rv.cos.some(c => c.id === d.id) && !rv.gone.some(g => g.id === d.id) && (d.fy < t.y || SG.rand(rv) < 0.15)) add(d, 0.4);
+  if (!rv.fd) rv.fd = SG.RIVALS.filter(d => d.fy > rv.y0 && (rv.cos.some(c => c.id === d.id) || rv.gone.some(g => g.id === d.id) || d.fy < t.y - 1)).map(d => d.id); // founded once only, also when they left long ago
+  for (const d of SG.RIVALS) if (d.fy > rv.y0 && d.fy <= t.y && !rv.fd.includes(d.id) && (d.fy < t.y || SG.rand(rv) < 0.15)) { rv.fd.push(d.id); add(d, 0.4); }
   // later newcomers replace companies that left, sooner when markets are strong
   const target = SG.RIVALS.filter(d => d.fy <= t.y).length, gap = target - rv.cos.length;
-  if (gap > 0 && SG.rand(rv) < clamp(0.022 * gap * E.sentiment(G), 0, 0.35)) {
+  // (about one in thirty of the gap a month, so that the list stays near its size over decades)
+  for (let k = gap > 0 ? Math.min(4, sr(rv, 0.03 * gap * E.sentiment(G))) : 0; k > 0; k--) {
     const list = Object.keys(SG.SEGMENTS).map(s => { const cl = SG.CLASSES.filter(c => c.seg === s && !E.nbAvail(G, c.id)), here = rv.cos.filter(c => R.main(G, c) === s).length, was = SG.RIVALS.filter(d => d.fy <= t.y && seg(Object.keys(d.p)[0]) === s).length; return { s, cl, w: cl.length ? clamp((was - here + 1) / 2, 0.2, 5) * clamp(tight(G, cl[0].id, 'tc1'), 0.4, 2) : 0 }; });
     const g = SG.wpick(rv, list, x => x.w); if (!g.cl.length) return;
-    const nm = rv.nn < SG.NEWCOMERS.length ? SG.NEWCOMERS[rv.nn] : [`${SG.SHIP_NAMES[(rv.nn * 7) % SG.SHIP_NAMES.length]} ${['Bay', 'Sound', 'Cape', 'Harbour'][Math.floor(rv.nn / 7) % 4]} Shipping`, SG.NEWCOMERS[rv.nn % SG.NEWCOMERS.length][1]];
+    const used = n => rv.cos.some(c => R.name(G, c.id) === n) || rv.gone.some(c => c.n === n), call = () => rv.nn < SG.NEWCOMERS.length ? SG.NEWCOMERS[rv.nn] : [`${SG.SHIP_NAMES[(rv.nn * 7) % SG.SHIP_NAMES.length]} ${['Bay', 'Sound', 'Cape', 'Harbour'][Math.floor(rv.nn / 7) % 4]} Shipping`, SG.NEWCOMERS[rv.nn % SG.NEWCOMERS.length][1]];
+    let nm = call(); for (let i = 0; i < 200 && used(nm[0]); i++) { rv.nn++; nm = call(); }
     rv.nn++;
     const p = {}; for (const c of g.cl.slice().sort(() => SG.rand(rv) - 0.5).slice(0, 1 + Math.floor(2 * SG.rand(rv)))) p[c.id] = [Math.round(usual(c.id) * (0.5 + 1 * SG.rand(rv)) + 2), 0];
     const line = g.s === 'box' && liners(G).length < 13; if (line) for (const c in p) p[c] = [Math.round(tab(c, 2025) * 0.012), Math.round(tab(c, 2025) * 0.012)];

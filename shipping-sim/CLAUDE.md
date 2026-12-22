@@ -22,7 +22,8 @@ session, and push at the end when asked.
   `SG.TS` loan term sheets, `SG.FH` financial
   health, `SG.RP` repayment plan and payment warnings, `SG.PE` private equity, `SG.SM` stock market, `SG.Inv` investments, `SG.SK` stakes in competitors (`G.stk`), `SG.MA` takeovers and subsidiaries (`G.ma`), `SG.Traffic` competitors' ships,
   `SG.LK` company look (house flag `G.logo`, ship colours and design `G.look`), `SG.U` interface.
-- The whole game is one plain object `G`, saved as JSON in the browser's localStorage. Saves move between computers
+- The whole game is one plain object `G`, saved as JSON in the browser's localStorage. Long games reach 1 to 4 MB, so
+  save slots are packed, and the monthly save too when room runs out: read both through `U.unpack`. Saves move between computers
   through the menu: "Transfer a save" > Copy current game / Load pasted game.
 - Interface: buttons use `data-a` (handlers in `U.A`), change handlers `data-c` (`U.C`), inputs `data-i` (`U.I`).
   Tabs open with the `go` action (`data-t`, `data-s`); sub-tabs use `U.subOf` and `U.subNav`. Format money with
@@ -60,6 +61,9 @@ to the change in cash only if every flow is booked this way: run `tools/cash-aud
 - Old saves must keep loading: create new state when first needed (as `SM.init` creates `G.sm`), never assume it.
 - Realistic, and not exploitable: no risk-free profits from hindsight, timing or borrowing. The stock market has
   realistic volatility, no predictable day-to-day moves, a 25% of NAV cap on share funds and buybacks 2% above market.
+- Limits that keep deals realistic: `E.hedgeRoom` (hedges only against what the company owns, burns or owes), `E.coaLoad`
+  (cargo contracts its ships can carry), `E.canPay` (a purchase it cannot pay is cancelled and the deposit lost),
+  `E.bbRoom` (buybacks), and the caps on bonds and preferred equity. A new way to raise money or bet needs one too.
 - New screens must work at phone width (375 px).
 
 ## Testing
