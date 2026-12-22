@@ -1,9 +1,10 @@
 # Bluewater
 
 A sandbox browser game: the player runs a merchant shipping company across dry bulk, crude and product tankers,
-chemical, LPG and LNG carriers and containerships. Markets replay real history from 2000 to 2025, then run as a
-simulation. It follows the operations in a shipping operations management textbook: chartering, technical, crewing,
-financing and safety decisions.
+chemical, LPG and LNG carriers and containerships. Markets are simulated from the start year (2026 unless the
+player picks another). An additional history mode, ticked at the end of the start screen, replays the
+real markets of 2000 to 2025 first. The game follows the operations in a shipping operations management textbook:
+chartering, technical, crewing, financing and safety decisions.
 
 Plain HTML, CSS and classic JavaScript: no build step, no packages, no server needed. Open `index.html` directly
 (the shortcut "Bluewater shipping game" in the project folder does this; recreate it on a new computer with
@@ -38,7 +39,7 @@ session, and push at the end when asked.
 
 ## Markets
 
-`js/market.js` replays 2000 to 2025 and simulates every month after that. What makes each market its own is data in `js/data.js`:
+`js/market.js` simulates every month from the start year on, or after 2025 in history mode, which replays 2000 to 2025. What makes each market its own is data in `js/data.js`:
 
 - `SG.DYN` per segment (rate curve, demand shocks, how far and how fast the 1-year rate follows spot, yard time, ordering, scrapping),
   `SG.SVOL` and `SG.AMP` per ship class (size of the swings), `SG.LR` long-run rates, `SG.SEASON` and, for the replay, `SG.SHAPES`.

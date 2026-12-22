@@ -89,16 +89,18 @@ U.showSetup = () => {
   $('#game').hidden = true; $('#setup').hidden = false; U.setSpeed(0);
   const has = !!U.store.get(KEY);
   $('#continue').hidden = !has;
-  const y = $('#syear'); $('#syearv').textContent = y.value;
   $('#hero').innerHTML = '';
   $('#cname').value ||= 'Bluewater Shipping'; LK.ed = { ...LK.start($('#cname').value), name: $('#cname').value, cls: 'VLCC', change: null };
   $('#lkpanels').innerHTML = LK.panels(); LK.redraw();
-  U.setupPreview();
+  U.setupMode();
 };
+// markets are simulated unless the player ticks the history mode; each mode keeps its own start year
+const setupYr = { sim: SG.Y1 + 1, hist: 2005 }, setupMode = () => $('#shist').checked ? 'hist' : 'sim';
+U.setupMode = () => { const y = $('#syear'), m = setupMode(); y.max = m === 'hist' ? SG.Y1 : SG.Y1 + 1; y.value = setupYr[m]; U.setupPreview(); };
 U.setupPreview = () => {
   const yr = +$('#syear').value, seg = $('#sstart').value, cap = +$('#scap').value * 1e6;
   $('#syearv').textContent = yr; $('#shqnote').textContent = SG.hqText(SG.HQ[$('#shq').value]);
-  const mode = document.querySelector('input[name=smode]:checked').value;
+  const mode = setupMode(); setupYr[mode] = yr;
   const ev = SG.EVENTS.filter(e => +e[0].slice(0, 4) >= yr).slice(0, 3).map(e => esc(e[0].slice(0, 4) + ': ' + e[1])).join(' · ');
   $('#snote').innerHTML = mode === 'hist' ? `Markets replay the real cycle from ${yr} ${ev ? `(${ev})` : ''}, then develop freely from 2026.` : `Booms, busts and world events are different in every game.`;
   if (seg !== 'none') {
@@ -109,7 +111,7 @@ U.setupPreview = () => {
 };
 U.newGame = () => {
   const name = ($('#cname').value || 'Bluewater Shipping').trim().slice(0, 40);
-  const yr = +$('#syear').value, mode = document.querySelector('input[name=smode]:checked').value, cap = +$('#scap').value * 1e6, seed = (+$('#sseed').value || Math.floor(Math.random() * 1e9)) >>> 0;
+  const yr = +$('#syear').value, mode = setupMode(), cap = +$('#scap').value * 1e6, seed = (+$('#sseed').value || Math.floor(Math.random() * 1e9)) >>> 0;
   G = E.newGame({ name, year: yr, mode, capital: cap, seed, evRate: +$('#sev').value, hq: $('#shq').value });
   LK.set(G, LK.ed.look, LK.ed.logo);
   const seg = $('#sstart').value, got = seg !== 'none' && E.starter(G, seg);
@@ -655,7 +657,7 @@ LK.wire(U);
 $('#cname').addEventListener('input', () => { const n = $('#cname').value.trim().slice(0, 40); LK.ed.name = n; if (!LK.ed.own) LK.ed.logo.txt = LK.initials(n); LK.redraw(); });
 $('#shq').innerHTML = SG.HQS.map(h => `<option value="${h.id}" ${h.id === 'PIR' ? 'selected' : ''}>${esc(h.full)}</option>`).join('');
 ['syear', 'sstart', 'scap', 'shq'].forEach(id => { $('#' + id).addEventListener('input', U.setupPreview); $('#' + id).addEventListener('change', U.setupPreview); });
-document.querySelectorAll('input[name=smode]').forEach(r => r.addEventListener('change', U.setupPreview));
+$('#shist').addEventListener('change', U.setupMode);
 $('#setupform').addEventListener('submit', e => { e.preventDefault(); U.newGame(); });
 $('#continue').addEventListener('click', () => { try { G = JSON.parse(SG.reviveSave(U.unpack(U.store.get(KEY)))); U.enter(); } catch (err) { U.toast('Could not load', 'The saved game is damaged.'); } });
 
