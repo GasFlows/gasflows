@@ -130,19 +130,42 @@ E.mgmtQ = (G, s) => s.mgmt === 'inhouse' ? clamp(0.8 + 0.22 * Math.min(1.1, E.co
 E.retention = G => clamp(0.86 + G.co.crew.wage * 0.8 + (G.co.crew.scheme === 'inhouse' ? 0.02 : 0) + 0.01 * Math.min(3, G.co.crew.cadets) + (G.co.crew.src === 'budget' ? -0.08 : 0), 0.55, 0.98);
 
 // ---------- costs ----------
-E.opexDay = (G, s) => {
-  if (s.own === 'tcin' || (s.emp && s.emp.type === 'bb')) return 0;
-  const c = E.cls(s), base = c.opex * E.idx(G) * (1 + 0.012 * E.effAge(G, s)) * (1 + 0.04 * E.pastLife(G, s));
+// a day's crew, maintenance and stores; opexDay, what the company pays each day, is their sum
+E.opexParts = (G, s) => {
+  if (s.own === 'tcin' || (s.emp && s.emp.type === 'bb')) return { crew: 0, maint: 0, stores: 0 };
+  // an ageing ship needs more repairs, spares and lubricants; her crew costs the same
+  const c = E.cls(s), old = c.opex * ((1 + 0.012 * E.effAge(G, s)) * (1 + 0.04 * E.pastLife(G, s)) - 1);
   let crewM;
   if (s.mgmt === 'inhouse') { const cr = G.co.crew; crewM = SG.CREW_SRC[cr.src].cost * (1 + cr.wage) * SG.FLAG[s.flag].crew; }
   else crewM = { budget: 0.9, standard: 1.0, premium: 1.08 }[s.mgmt] * SG.FLAG[s.flag].crew;
   crewM *= M.fx(G).crew;
-  let v = base * (0.45 * crewM + 0.35 * SG.MAINT[s.maint].cost * (s.soc === 'non' ? 0.95 : 1) + 0.2);
-  if (s.st === 'layup') v *= s.layup === 'cold' ? 0.22 : 0.55;
-  return v;
+  const v = E.idx(G) * (s.st === 'layup' ? (s.layup === 'cold' ? 0.22 : 0.55) : 1);
+  return { crew: v * c.parts[0] * crewM, maint: v * (c.parts[1] + 0.7 * old) * SG.MAINT[s.maint].cost * (s.soc === 'non' ? 0.95 : 1), stores: v * (c.parts[2] + 0.3 * old) };
 };
+E.opexDay = (G, s) => { const p = E.opexParts(G, s); return p.crew + p.maint + p.stores; };
 E.mgmtFeeDay = (G, s) => s.own === 'tcin' || (s.emp && s.emp.type === 'bb') ? 0 : (SG.MGMT[s.mgmt].fee + (s.mgmt === 'inhouse' ? SG.CREW_SCHEME[G.co.crew.scheme].fee : 0)) * E.idx(G);
-E.crewExtraYear = G => { const n = G.ships.filter(s => s.own !== 'tcin' && s.mgmt === 'inhouse').length; return n * (G.co.crew.training * 15 * 350 + G.co.crew.cadets * 15000) * E.idx(G); };
+E.crewExtraShip = G => (G.co.crew.training * 15 * 350 + G.co.crew.cadets * 15000) * E.idx(G); // training and cadets, a year for each ship managed in-house
+E.crewExtraYear = G => G.ships.filter(s => s.own !== 'tcin' && s.mgmt === 'inhouse').length * E.crewExtraShip(G);
+// a ship's insurance and flag costs for a year at today's values: monthEnd pays a twelfth
+E.insYear = (G, s) => {
+  const co = G.co, kr = s.own !== 'tcin' && co.ins.kr ? 15 * K : 0;
+  if (s.own === 'tcin' || (s.emp && s.emp.type === 'bb')) return { ins: kr, flag: 0 };
+  const own = G.ships.filter(x => x.own !== 'tcin').length, c = E.cls(s), fl = SG.FLAG[s.flag], idx = E.idx(G), mkt = M.fx(G).ins;
+  const claimsLoad = 1 + Math.max(0, (co.kpi.brk + co.kpi.coll * 3) / Math.max(1, own) - 0.3) * 0.5;
+  const hm = E.value(G, s) * SG.DEDUCT[co.ins.ded] * fl.ins * (s.soc === 'non' ? 1.15 : 1) * claimsLoad * mkt;
+  const pi = SG.piYear(c, co.ins.pandi) * idx * fl.ins * mkt * (E.pastLife(G, s) > 0 ? 1.2 : 1);
+  const loh = co.ins.loh ? (s.emp && s.emp.rate ? s.emp.rate : G.mk.cur[s.cls].tc1 * K) * 90 * 0.035 : 0;
+  return { ins: hm + pi + loh + kr, flag: fl.fee * K * idx };
+};
+// all running costs of a ship at today's level, $ a day by item. dock: her dry docks spread over the years between them,
+// not part of the total. open: as if she were in service without a charter
+E.runCosts = (G, s, open) => {
+  const x = open ? Object.assign({}, s, { emp: null, st: 'idle' }) : s, p = E.opexParts(G, x), q = E.insYear(G, x);
+  const r = { crew: p.crew + (x.own !== 'tcin' && x.mgmt === 'inhouse' ? E.crewExtraShip(G) / 365 : 0), maint: p.maint, stores: p.stores, mgmt: E.mgmtFeeDay(G, x), ins: q.ins / 365, flag: q.flag / 365 };
+  r.total = r.crew + r.maint + r.stores + r.mgmt + r.ins + r.flag;
+  r.dock = x.own === 'tcin' ? 0 : E.ddCost(G, x, G.co.autoDock || 'CN') / ((E.age(G, x) >= 15 ? 2.5 : 5) * 365);
+  return r;
+};
 E.fuelFactor = (G, s) => { let f = s.eco ? 1 : 1.12; if (s.esd) f *= 0.95; f *= 1 - SG.SEEMP[G.co.seemp].save; f *= 1 + Math.max(0, 70 - s.cond) / 250; f /= Math.pow(E.crewComp(G, s), 0.25); return f; };
 E.speeds = (G, s) => { const c = E.cls(s), box = c.seg === 'box', max = c.speed + (box ? 2 : 1) - (s.epl ? 1.5 : 0); return { eco: c.speed - (box ? 4 : 1.5), service: Math.min(c.speed, max), full: max }; };
 E.consAt = (G, s, v, laden) => { const c = E.cls(s); return c.cons * Math.pow(v / c.speed, 3) * (laden ? 1 : 0.82) * E.fuelFactor(G, s); };
@@ -783,21 +806,9 @@ E.monthEnd = G => {
   const own = G.ships.filter(s => s.own !== 'tcin');
   E.book(G, 'ga', -SG.SEEMP[co.seemp].cost * K * own.length * idx / 12);
   // insurance (Ch.10)
-  let hm = 0, pi = 0, loh = 0, flag = 0;
-  for (const s of own) {
-    if (s.emp && s.emp.type === 'bb') continue;
-    const v = E.value(G, s), fl = SG.FLAG[s.flag];
-    const claimsLoad = 1 + Math.max(0, (co.kpi.brk + co.kpi.coll * 3) / Math.max(1, own.length) - 0.3) * 0.5;
-    const mkt = M.fx(G).ins;
-    const h0 = hm + pi + loh, f0 = flag;
-    hm += v * SG.DEDUCT[co.ins.ded] * fl.ins * (s.soc === 'non' ? 1.15 : 1) * claimsLoad * mkt / 12;
-    pi += E.cls(s).gt * SG.PANDI[co.ins.pandi].rate * idx * fl.ins * mkt / 12 * (E.pastLife(G, s) > 0 ? 1.2 : 1);
-    if (co.ins.loh) loh += (s.emp && s.emp.rate ? s.emp.rate : G.mk.cur[s.cls].tc1 * K) * 90 * 0.035 / 12;
-    flag += fl.fee * K * idx / 12;
-    E.sl(G, s, 'ins', -(hm + pi + loh - h0)); E.sl(G, s, 'flag', -(flag - f0));
-  }
-  if (co.ins.kr) { hm += own.length * 15 * K / 12; for (const s of own) E.sl(G, s, 'ins', -15 * K / 12); }
-  E.book(G, 'ins', -(hm + pi + loh)); E.book(G, 'flag', -flag);
+  let ins = 0, flag = 0;
+  for (const s of own) { const q = E.insYear(G, s); ins += q.ins / 12; flag += q.flag / 12; E.sl(G, s, 'ins', -q.ins / 12); E.sl(G, s, 'flag', -q.flag / 12); }
+  E.book(G, 'ins', -ins); E.book(G, 'flag', -flag);
   if (co.insNext) { Object.assign(co.ins, co.insNext); co.insNext = null; } // cover changes with the next premium, not in between
   // depreciation (straight line to scrap value)
   for (const s of own) {

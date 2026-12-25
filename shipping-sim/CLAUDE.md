@@ -45,7 +45,8 @@ session, and push at the end when asked.
   `SG.SVOL` and `SG.AMP` per ship class (size of the swings), `SG.LR` long-run rates, `SG.SEASON` and, for the replay, `SG.SHAPES`.
 - Targets, from published statistics, as yearly volatility: spot about 110% Capesize and VLCC, 60 to 75% smaller bulkers and MR, 20 to 35%
   chemical and mid-size gas carriers, under 20% containerships; the 1-year rate a third to a half of that; five-year-old ships 20 to 30% dry
-  and about 15% tankers; newbuildings about 8%. An unborrowed ship held ten years earns about 3 to 10% a year on the median.
+  and about 15% tankers; newbuildings about 8%. An unborrowed ship held ten years earns about 6 to 11% a year on the median, before
+  shore costs (steam LNG carriers lose money).
 - A 1-year charter must cost about what spot is expected to earn over the year, at market highs and lows alike (within about a tenth).
   Otherwise chartering in or freight futures become free money. Check this after changing `tw`, `ta`, `tau` or `rho`.
 - Saves from when all segments shared one curve carry on through `restate` in `market.js` (`G.mk.cal`, `G.mk.calM`).
@@ -60,6 +61,18 @@ Every change to company cash goes through one of these; never change `G.co.cash`
   `equity`, `pref`, `div`. Debt, equity, pref and inv are kept as `_in` and `_out`.
 - `E.pl(G, key, v)`: profit and loss without cash: `dep`, `gain`, `invgain`.
 - `E.noncash(G, key, v)`: a balance-sheet change paid without cash, such as a note issued instead of money.
+
+A ship's running costs are worked out in `E.opexParts` (crew, maintenance and stores, paid daily), `E.mgmtFeeDay` and `E.insYear`
+(insurance and flag, a twelfth paid monthly). `E.runCosts` adds them up by item for the opex overview in the ship window
+and the fleet cards, so a new running cost belongs there too.
+
+The level comes from published accounts for 2025 (Moore Maritime Index 2026, checked against listed owners). `opex` in
+`SG.CLASSES` holds crew, repairs and stores of a new ship in 2020 money. `c.run` (from `SG.runDay`) adds management fee,
+insurance and flag, and is what the market, the ship values, the competitors and bareboat hires count with. Ageing raises
+repairs and stores, not crew. P&I grows more slowly than size (`SG.piYear`). A 10-year-old with a standard manager should
+cost, all in but without dry docking, in $ a day of 2025: Handysize 5,700, Kamsarmax 6,500, Capesize 7,200, MR 7,300,
+Aframax 8,200, VLCC 10,300, VLGC 9,200, modern LNG 15,900, feeder 5,800, Neo-Panamax box 7,900. Changing `opex` moves ship
+values and returns, and through `fl` in `SG.DYN` how low rates can fall: measure the markets again.
 
 The ledger closes each month into `G.ledHist` (360 months, older months summed in `G.ledOld`). The P&L rows are `PL`
 in `ui2.js`; lines below EBITDA are `BELOW` in `finhealth.js`. The cash flow statement (`cfTable` in `ui2.js`) adds up

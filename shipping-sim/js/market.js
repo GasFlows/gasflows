@@ -77,6 +77,7 @@ for (const c of SG.CLASSES) {
   const realNb = nb.map((v, i) => v / SG.HIST.opexIdx[i]).sort((a, b) => a - b);
   c.lrBase = SG.LR[c.id] || realTc[Math.floor(realTc.length / 2)];
   c.nbBase = realNb[Math.floor(realNb.length / 2)];
+  c.run = SG.runDay(c, c.nbBase);
 }
 const vl = SG.HIST.vlsfo.map((v, i) => v == null ? SG.HIST.hsfo[i] : v);
 MH.hsfo = toMonthly(SG.HIST.hsfo, SG.SHAPES.hsfo, null);
@@ -128,7 +129,7 @@ M.lr = (G, id, m) => M.lrBase(id, m) * M.g(G, 'opexIdx', m);
 // The yearly average and the cycle behind it are unchanged: scrapping, ordering and 1-year rates look through the season.
 // fl: the lay-up floor of a class, as a multiple of its long-run rate (small ships earn little more than their running costs, so they have less far to fall)
 const DY = c => SG.DYN[c.seg], steep = c => SG.DYN[c.seg].k * SG.AMP[c.id];
-for (const c of SG.CLASSES) c.floor = clamp(DY(c).fl * c.opex / 1000 / c.lrBase, 0.08, 0.7);
+for (const c of SG.CLASSES) c.floor = clamp(DY(c).fl * c.run / 1000 / c.lrBase, 0.08, 0.7);
 const SEA = {}; for (const c of SG.CLASSES) { const a = SG.SEASON[c.seg]; if (a) SEA[c.id] = a.map(x => 1 + (x / mean(a) - 1) / (1 - c.floor)); }
 // seasonal multiplier on the spot rate in month m, when the rate without season is r times the long-run rate
 const moy = m => ((m % 12) + 12) % 12; // month of the year, also for months before January 2000
@@ -380,7 +381,7 @@ M.daily = (G, d) => {
     const tc1 = interpM(mm => M.c(G, c.id, 'tc1', mm), d) * Math.exp(n.t);
     const nb = interpM(mm => M.c(G, c.id, 'nb', mm), d);
     const lr = M.lrBase(c.id, m) * cur.opexIdx;
-    const be = (nb * 0.0897 * 1000) / 365 + c.opex * cur.opexIdx / 1000;
+    const be = (nb * 0.0897 * 1000) / 365 + c.run * cur.opexIdx / 1000;
     cur[c.id] = { spot: c.basis === 'tc' ? tc1 : spot, tc1, nb, lr, be, sea: c.basis === 'tc' ? 1 : interpM(mm => seaIn(G, c, mm), d), day: c.basis === 'tc' ? 1 : Math.exp(n.s) };
   }
 };
@@ -430,7 +431,7 @@ M.value = (G, id, age, cond = 85, extra = {}) => {
   for (; k <= Math.ceil(rem); k++) {
     const frac = Math.min(1, rem - (k - 1));
     const e = lrExp + (q.tc1 - lrExp) * Math.pow(DY(c).vp, k - 1);
-    const opex = c.opex * cur.opexIdx / 1000 * (1 + 0.012 * (age - young + k));
+    const opex = c.run * cur.opexIdx / 1000 * (1 + 0.012 * (age - young + k));
     dcf += Math.max(e - opex, -0.3 * opex) * 355 * frac / 1000 / Math.pow(1 + r, k);
   }
   dcf += scrapV / Math.pow(1 + r, rem);

@@ -57,8 +57,8 @@ const vAt = (cls, t) => { const s = M.volAt(cls, t); return s * s; };
 // expected spot index ($/day), month by month
 const fwd = (G, cls, k0, n) => { const a = []; for (let k = k0; k < k0 + n; k++) a.push(M.forward(G, cls, k, k) / 1.01 * K); return a; };
 const escAvg = yrs => { let s = 0; for (let j = 0; j < Math.ceil(yrs - 1e-9); j++) s += Math.min(1, yrs - j) * (Math.pow(1 + INFL, j) - 1); return s / yrs; };
-CP.opex0 = (G, cls) => r250(SG.CLASS[cls].opex * E.idx(G) * 1.1);
-CP.bbCost = (G, cls) => SG.CLASS[cls].opex * E.idx(G) * 1.1 + 600 * E.idx(G);
+CP.opex0 = (G, cls) => r250(CP.bbCost(G, cls));
+CP.bbCost = (G, cls) => SG.CLASS[cls].run * E.idx(G) * 1.08; // running costs of a ship in mid-life
 // fixed market hire for a period: time charter, or bareboat (time-charter hire less running costs, management and a risk margin)
 CP.mkt = (G, cls, type, yrs) => { const tc = M.tc(G, cls, yrs) * K; return type === 'bb' ? Math.max(1000, (tc - CP.bbCost(G, cls)) * 0.95) : tc; };
 
@@ -260,7 +260,7 @@ E.startTC = (G, s, o, rate, bb, t) => {
   // a ship still on another voyage (e.g. to dry dock) starts trading for the charterer when that voyage ends
   if (!s.voy) E.tradeLoop(G, s);
 };
-E.bbRate = (G, s, yrs) => Math.max(1000, (M.tc(G, s.cls, yrs) * K - E.opexDay(G, Object.assign({}, s, { emp: null, st: 'idle' })) - 600) * 0.95);
+E.bbRate = (G, s, yrs) => Math.max(1000, (M.tc(G, s.cls, yrs) * K - E.runCosts(G, s, true).total) * 0.95);
 // hire due now under a contract's terms ($/day); running costs indexed once a year on the anniversary
 CP.hireNow = (G, cls, e) => {
   const t = e.t; if (!t) return e.rate;
@@ -329,7 +329,7 @@ CP.mtm = (G, s) => {
   let net;
   if (!t || (t.h === 'fixed' && !t.esc && !(t.opt && !e.optDone))) {
     const mkt = M.tc(G, s.cls, yrs) * K;
-    net = e.type === 'bb' ? e.rate - (mkt - E.opexDay(G, Object.assign({}, s, { emp: null }))) : e.rate - mkt;
+    net = e.type === 'bb' ? e.rate - (mkt - E.runCosts(G, s, true).total) : e.rate - mkt;
   } else {
     const u = Object.assign({}, t);
     if (t.esc && t.i0) { const f = (e.escI || t.i0) / t.i0; if (u.h === 'fixed') u.rate = t.rate + t.opex0 * (f - 1); u.opex0 = t.opex0 * f; }

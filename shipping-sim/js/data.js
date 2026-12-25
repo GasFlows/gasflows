@@ -16,78 +16,79 @@ SG.SEGMENTS = {
 };
 
 // basis: ws = Worldscale voyage charter, pt = $/tonne voyage charter, trip = trip time charter ($/day), tc = time charter only
+// opex: [crew, repairs and spares, stores and lubricants] of a new ship, $ a day in 2020 money; insurance, flag and management fee come on top (SG.runDay)
 // panama: 'old' fits Panamax locks; 'neo' only after the June 2016 expansion; 'no' never.
 SG.CLASSES = [
-  { id: 'CAPE',  seg: 'dry', name: 'Capesize',       size: '180k dwt', dwt: 180000, cap: 170000, unit: 't',   ldt: 22500, speed: 13,   cons: 50,  opex: 7400,  gt: 93000,  port: 110000, panama: 'no',  suez: false, basis: 'pt',  dd: 1.4, life: 25, ffa: 'C5TC',
+  { id: 'CAPE',  seg: 'dry', name: 'Capesize',       size: '180k dwt', dwt: 180000, cap: 170000, unit: 't',   ldt: 22500, speed: 13,   cons: 50,  opex: [3000, 750, 730],  gt: 93000,  port: 110000, panama: 'no',  suez: false, basis: 'pt',  dd: 1.4, life: 25, ffa: 'C5TC',
     spot: [14,10,9.5,35,70,60,55,120,115,45,33,15,7.5,14,13,7.5,7,15,16.5,18,13,33,16,16,22.5,21],
     tc1:  [15,12,10.5,30,65,55,55,110,120,40,36,16,9,15,14.5,8,7.5,14,17,17.5,14,33,17.5,16,23,20],
     nb:   [38,35,36,42,60,59,63,88,97,59,57,53,48,49,56,46,42,44,49,51,47,59,63,64,74,74] },
-  { id: 'KMAX',  seg: 'dry', name: 'Kamsarmax',      size: '82k dwt',  dwt: 82000,  cap: 75000,  unit: 't',   ldt: 12800, speed: 13.5, cons: 31,  opex: 6300,  gt: 44000,  port: 65000,  panama: 'old', suez: true,  basis: 'pt',  dd: 1.0, life: 25, ffa: 'P5TC',
+  { id: 'KMAX',  seg: 'dry', name: 'Kamsarmax',      size: '82k dwt',  dwt: 82000,  cap: 75000,  unit: 't',   ldt: 12800, speed: 13.5, cons: 31,  opex: [2960, 480, 680],  gt: 44000,  port: 65000,  panama: 'old', suez: true,  basis: 'pt',  dd: 1.0, life: 25, ffa: 'P5TC',
     spot: [9,8,7.5,18,35,25,24,52,50,18,23,14,8,9,7.5,6,6,10.5,12,11.5,10,26,21,13,14,13],
     tc1:  [10,9,8,18,33,27,25,50,50,17,25,14.5,9,10,10.5,7,6.5,10.5,12.5,12,10.5,25,20,14.5,15,13.5],
     nb:   [21,20,20,25,35,34,36,50,54,35,34,31,27,27,30,26,24,26,29,29,27,33,36,35,37,36] },
-  { id: 'UMAX',  seg: 'dry', name: 'Ultramax',       size: '61k dwt',  dwt: 61000,  cap: 57000,  unit: 't',   ldt: 10800, speed: 13.5, cons: 28,  opex: 6000,  gt: 35000,  port: 55000,  panama: 'old', suez: true,  basis: 'pt',  dd: 0.9, life: 25, ffa: 'S10TC',
+  { id: 'UMAX',  seg: 'dry', name: 'Ultramax',       size: '61k dwt',  dwt: 61000,  cap: 57000,  unit: 't',   ldt: 10800, speed: 13.5, cons: 28,  opex: [2790, 470, 640],  gt: 35000,  port: 55000,  panama: 'old', suez: true,  basis: 'pt',  dd: 0.9, life: 25, ffa: 'S10TC',
     spot: [8.5,7.5,7,16,28,22,22,45,43,15,22,14,9.5,10,10,7.5,6.5,9.5,11,9.5,8.5,26,21,11,14,12.5],
     tc1:  [9.5,8,7.5,15.5,28,22,22,45,45,15,22,14,9.5,10,10,7,6.5,10,12,11,9.5,25,20,13,14,13],
     nb:   [19,18,18,22,30,30,32,44,46,30,31,28,25,25,28,24,22,24,27,27,25,31,34,34,35,34] },
-  { id: 'HANDY', seg: 'dry', name: 'Handysize',      size: '38k dwt',  dwt: 38000,  cap: 35000,  unit: 't',   ldt: 8800,  speed: 13.5, cons: 22,  opex: 5600,  gt: 23000,  port: 42000,  panama: 'old', suez: true,  basis: 'pt',  dd: 0.8, life: 25, ffa: 'HS7TC',
+  { id: 'HANDY', seg: 'dry', name: 'Handysize',      size: '38k dwt',  dwt: 38000,  cap: 35000,  unit: 't',   ldt: 8800,  speed: 13.5, cons: 22,  opex: [2610, 380, 570],  gt: 23000,  port: 42000,  panama: 'old', suez: true,  basis: 'pt',  dd: 0.8, life: 25, ffa: 'HS7TC',
     spot: [6.5,6,5.5,10,18,15,15,27,27,10,14,11,7.5,8,8,5.5,5.5,7.5,9,8,8,23,19,10.5,12,11],
     tc1:  [7,6.5,6,10,18,16,15.5,28,28,10.5,14.5,11,8,8,8.5,6,5.5,8,9.5,8.5,8,22,18.5,11,11.5,11],
     nb:   [15,14.5,14.5,18,23,23,25,33,36,25,25,24,21,21,23,21,20,21,24,24,24,28,30,30,31,30] },
-  { id: 'VLCC',  seg: 'crude', name: 'VLCC',         size: '300k dwt', dwt: 300000, cap: 270000, unit: 't',   ldt: 43000, speed: 13,   cons: 68,  opex: 10200, gt: 160000, port: 190000, panama: 'no',  suez: false, basis: 'ws',  dd: 1.8, life: 25, ffa: 'TD3C',
+  { id: 'VLCC',  seg: 'crude', name: 'VLCC',         size: '300k dwt', dwt: 300000, cap: 270000, unit: 't',   ldt: 43000, speed: 13,   cons: 68,  opex: [4310, 1080, 1140], gt: 160000, port: 190000, panama: 'no',  suez: false, basis: 'ws',  dd: 1.8, life: 25, ffa: 'TD3C',
     spot: [42,35,20,55,90,60,55,45,95,25,38,15,20,16,28,65,41,18,17,40,52,3,30,39,38,55],
     tc1:  [35,38,27,35,55,58,55,52,72,40,37,26,22,20,26,47,40,26,25,37,48,23,30,48,48,55],
     nb:   [75,73,64,67,92,121,128,140,150,112,102,101,96,90,97,95,87,81,90,93,88,105,118,126,129,126] },
-  { id: 'SUEZ',  seg: 'crude', name: 'Suezmax',      size: '158k dwt', dwt: 158000, cap: 135000, unit: 't',   ldt: 24500, speed: 13.5, cons: 52,  opex: 8900,  gt: 81000,  port: 130000, panama: 'no',  suez: true,  basis: 'ws',  dd: 1.4, life: 25, ffa: 'TD20',
+  { id: 'SUEZ',  seg: 'crude', name: 'Suezmax',      size: '158k dwt', dwt: 158000, cap: 135000, unit: 't',   ldt: 24500, speed: 13.5, cons: 52,  opex: [3970, 810, 850],  gt: 81000,  port: 130000, panama: 'no',  suez: true,  basis: 'ws',  dd: 1.4, life: 25, ffa: 'TD20',
     spot: [38,30,17,42,60,50,45,42,75,22,30,14,15,13,25,47,25,15,15,31,30,6,50,55,40,45],
     tc1:  [25,27,20,27,40,43,45,40,52,30,27,20,18,16,20,35,29,18,18,28,30,17,30,45,40,40],
     nb:   [51,50,44,46,60,71,75,85,90,70,64,63,60,58,64,66,57,54,60,61,57,70,78,84,86,83] },
-  { id: 'AFRA',  seg: 'crude', name: 'Aframax',      size: '115k dwt', dwt: 115000, cap: 100000, unit: 't',   ldt: 18500, speed: 13.5, cons: 44,  opex: 8300,  gt: 63000,  port: 100000, panama: 'neo', suez: true,  basis: 'ws',  dd: 1.2, life: 25, ffa: 'TD25',
+  { id: 'AFRA',  seg: 'crude', name: 'Aframax',      size: '115k dwt', dwt: 115000, cap: 100000, unit: 't',   ldt: 18500, speed: 13.5, cons: 44,  opex: [3820, 600, 750],  gt: 63000,  port: 100000, panama: 'neo', suez: true,  basis: 'ws',  dd: 1.2, life: 25, ffa: 'TD25',
     spot: [30,27,14,30,45,40,33,30,45,15,18,12,12,12,22,37,20,13,14,22,18,6,50,52,42,38],
     tc1:  [20,22,16,21,30,33,35,33,37,23,18,15,14,13,16,28,21,15,15,21,22,14,28,45,40,35],
     nb:   [39,36,33,36,47,57,63,66,71,54,52,51,49,48,53,53,46,44,48,50,48,56,63,68,72,70] },
-  { id: 'LR2',   seg: 'product', name: 'LR2 product', size: '115k dwt', dwt: 115000, cap: 90000,  unit: 't',   ldt: 19000, speed: 13.5, cons: 44,  opex: 8500,  gt: 63000,  port: 100000, panama: 'neo', suez: true,  basis: 'ws',  dd: 1.2, life: 25, ffa: 'TC1',
+  { id: 'LR2',   seg: 'product', name: 'LR2 product', size: '115k dwt', dwt: 115000, cap: 90000,  unit: 't',   ldt: 19000, speed: 13.5, cons: 44,  opex: [3880, 680, 780],  gt: 63000,  port: 100000, panama: 'neo', suez: true,  basis: 'ws',  dd: 1.2, life: 25, ffa: 'TC1',
     spot: [30,32,15,28,40,42,38,32,45,14,16,13,14,13,18,38,20,12,13,22,25,7,45,55,45,35],
     tc1:  [21,24,17,21,30,33,35,33,37,22,17,15,14,14,17,28,21,15,15,21,23,15,30,48,42,35],
     nb:   [41,38,35,38,49,60,66,69,74,57,55,54,51,50,56,56,48,46,50,53,50,59,66,71,76,74] },
-  { id: 'LR1',   seg: 'product', name: 'LR1 product', size: '75k dwt',  dwt: 75000,  cap: 60000,  unit: 't',   ldt: 14000, speed: 13.5, cons: 35,  opex: 8000,  gt: 42000,  port: 80000,  panama: 'old', suez: true,  basis: 'ws',  dd: 1.0, life: 25, ffa: 'TC5',
+  { id: 'LR1',   seg: 'product', name: 'LR1 product', size: '75k dwt',  dwt: 75000,  cap: 60000,  unit: 't',   ldt: 14000, speed: 13.5, cons: 35,  opex: [3680, 630, 580],  gt: 42000,  port: 80000,  panama: 'old', suez: true,  basis: 'ws',  dd: 1.0, life: 25, ffa: 'TC5',
     spot: [25,26,13,22,32,34,30,27,35,12,14,12,13,13,15,30,16,11,11,18,22,7,42,45,38,30],
     tc1:  [17,20,14,17,24,27,28,27,30,18,14,13,13,13.5,15,22,17,13,13,17,19,13,25,38,33,28],
     nb:   [33,32,30,32,40,46,50,55,58,45,44,43,42,41,46,45,41,40,44,46,45,50,54,58,60,58] },
-  { id: 'MR',    seg: 'product', name: 'MR product',  size: '50k dwt',  dwt: 50000,  cap: 37000,  unit: 't',   ldt: 10500, speed: 13.5, cons: 26,  opex: 7400,  gt: 29000,  port: 60000,  panama: 'old', suez: true,  basis: 'ws',  dd: 0.9, life: 25, ffa: 'TC2',
+  { id: 'MR',    seg: 'product', name: 'MR product',  size: '50k dwt',  dwt: 50000,  cap: 37000,  unit: 't',   ldt: 10500, speed: 13.5, cons: 26,  opex: [3570, 570, 540],  gt: 29000,  port: 60000,  panama: 'old', suez: true,  basis: 'ws',  dd: 0.9, life: 25, ffa: 'TC2',
     spot: [17,20,11,17,23,25,24,22,23,10,11,11,12,13,13,22,13,11,11,14,15,8,35,30,27,22],
     tc1:  [14,17,12,14,19,22,22,21,21,14,12,13,13.5,14.5,15,18,15,13,13.5,15,15,12.5,22,28,25,21],
     nb:   [27,26,26,28,34,40,45,47,50,37,36,36,34,35,37,36,33,33,36,36,35,39,43,47,49,48] },
-  { id: 'CH38',  seg: 'chem', name: 'Chemical 38k',  size: '38k dwt stainless', dwt: 38000, cap: 30000, unit: 't', ldt: 9800, speed: 14, cons: 25, opex: 8800, gt: 25000, port: 55000, panama: 'old', suez: true, basis: 'pt', dd: 1.0, life: 25,
+  { id: 'CH38',  seg: 'chem', name: 'Chemical 38k',  size: '38k dwt stainless', dwt: 38000, cap: 30000, unit: 't', ldt: 9800, speed: 14, cons: 25, opex: [3840, 760, 620], gt: 25000, port: 55000, panama: 'old', suez: true, basis: 'pt', dd: 1.0, life: 25,
     spot: [13,14,12,13,17,20,21,21,22,14,13,13,13,14,15,18,16,13.5,13,15,15,13,24,30,27,22],
     tc1:  [13,14,12.5,13,16,19,20,20.5,21,15,13.5,13,13,14,15,17.5,16,14,13.5,15,15,13.5,21,27,26,22],
     nb:   [33,32,31,33,38,45,50,54,58,46,44,42,41,40,42,42,39,38,40,42,41,45,50,54,56,55] },
-  { id: 'CH19',  seg: 'chem', name: 'Chemical 19k',  size: '19k dwt stainless', dwt: 19000, cap: 15000, unit: 't', ldt: 6200, speed: 13.5, cons: 17, opex: 7600, gt: 12500, port: 38000, panama: 'old', suez: true, basis: 'pt', dd: 0.8, life: 25,
+  { id: 'CH19',  seg: 'chem', name: 'Chemical 19k',  size: '19k dwt stainless', dwt: 19000, cap: 15000, unit: 't', ldt: 6200, speed: 13.5, cons: 17, opex: [3340, 540, 530], gt: 12500, port: 38000, panama: 'old', suez: true, basis: 'pt', dd: 0.8, life: 25,
     spot: [9.5,10,9,9.5,12,14,15,15.5,16,10.5,10,10,10,10.5,11,13,12,10.5,10,11,11,10,17,21,20,17],
     tc1:  [9.5,10,9,9.5,11.5,13.5,14.5,15,15.5,11,10,10,10,10.5,11,12.5,12,10.5,10,11,11,10,15.5,19.5,19,16.5],
     nb:   [21,20.5,20,21,24,28,31,34,36,29,28,27,26,26,27,27,25,25,26,27,27,30,33,35,37,36] },
-  { id: 'VLGC',  seg: 'lpg', name: 'VLGC',           size: '84k cbm', dwt: 55000, cap: 46000, unit: 't', ldt: 17500, speed: 16.5, cons: 44, opex: 9600, gt: 48000, port: 110000, panama: 'neo', suez: true, basis: 'pt', dd: 1.3, life: 30, ffa: 'BLPG1',
+  { id: 'VLGC',  seg: 'lpg', name: 'VLGC',           size: '84k cbm', dwt: 55000, cap: 46000, unit: 't', ldt: 17500, speed: 16.5, cons: 44, opex: [4170, 920, 780], gt: 48000, port: 110000, panama: 'neo', suez: true, basis: 'pt', dd: 1.3, life: 30, ffa: 'BLPG1',
     spot: [20,22,15,18,30,35,32,38,35,18,20,28,30,35,75,85,28,15,22,48,40,38,38,60,50,45],
     tc1:  [22,22,18,19,25,30,32,35,35,25,22,25,30,35,55,65,35,20,20,40,38,35,38,50,45,42],
     nb:   [60,60,58,58,64,70,76,85,90,75,72,70,70,74,76,75,72,70,72,72,72,80,85,95,115,110] },
-  { id: 'MGC',   seg: 'lpg', name: 'MGC',            size: '38k cbm', dwt: 30000, cap: 22000, unit: 't', ldt: 11000, speed: 16, cons: 30, opex: 8300, gt: 25000, port: 70000, panama: 'old', suez: true, basis: 'pt', dd: 1.0, life: 30,
+  { id: 'MGC',   seg: 'lpg', name: 'MGC',            size: '38k cbm', dwt: 30000, cap: 22000, unit: 't', ldt: 11000, speed: 16, cons: 30, opex: [3830, 720, 600], gt: 25000, port: 70000, panama: 'old', suez: true, basis: 'pt', dd: 1.0, life: 30,
     spot: [14,15,12,13,17,21,23,26,27,18,17,19,23,27,32,34,25,16,15,22,22,23,26,33,31,28],
     tc1:  [15,15,13,14,18,22,24,26,27,20,18,20,24,27,30,32,26,18,17,22,22,23,26,32,30,28],
     nb:   [40,40,39,40,44,50,55,60,62,52,50,48,47,46,48,48,46,44,45,46,46,50,55,60,66,65] },
   // LNG: one reference series (TFDE-equivalent) with technology multipliers per year (see SG.LNG_TECH)
-  { id: 'LNG174', seg: 'lng', name: 'LNG 2-stroke',  size: '174k cbm', dwt: 80000, cap: 174000, unit: 'cbm', ldt: 33000, speed: 18.5, cons: 95,  opex: 15500, gt: 117000, port: 200000, panama: 'neo', suez: true, basis: 'trip', dd: 2.0, life: 35, tech: 'x2', nbFrom: 2013,
+  { id: 'LNG174', seg: 'lng', name: 'LNG 2-stroke',  size: '174k cbm', dwt: 80000, cap: 174000, unit: 'cbm', ldt: 33000, speed: 18.5, cons: 95,  opex: [5830, 2560, 2030], gt: 117000, port: 200000, panama: 'neo', suez: true, basis: 'trip', dd: 2.0, life: 35, tech: 'x2', nbFrom: 2013,
     spot: 'LNG', tc1: 'LNG', nb: 'LNG' },
-  { id: 'LNG160', seg: 'lng', name: 'LNG TFDE',      size: '160k cbm', dwt: 78000, cap: 160000, unit: 'cbm', ldt: 31000, speed: 19,   cons: 125, opex: 15000, gt: 107000, port: 195000, panama: 'neo', suez: true, basis: 'trip', dd: 2.0, life: 35, tech: 'tfde', nbFrom: 2003, nbTo: 2016,
+  { id: 'LNG160', seg: 'lng', name: 'LNG TFDE',      size: '160k cbm', dwt: 78000, cap: 160000, unit: 'cbm', ldt: 31000, speed: 19,   cons: 125, opex: [5920, 2690, 2030], gt: 107000, port: 195000, panama: 'neo', suez: true, basis: 'trip', dd: 2.0, life: 35, tech: 'tfde', nbFrom: 2003, nbTo: 2016,
     spot: 'LNG', tc1: 'LNG', nb: 'LNG' },
-  { id: 'LNG145', seg: 'lng', name: 'LNG steam',     size: '145k cbm', dwt: 72000, cap: 145000, unit: 'cbm', ldt: 29000, speed: 19,   cons: 165, opex: 14500, gt: 97000,  port: 190000, panama: 'neo', suez: true, basis: 'trip', dd: 2.0, life: 35, tech: 'steam', nbTo: 2008,
+  { id: 'LNG145', seg: 'lng', name: 'LNG steam',     size: '145k cbm', dwt: 72000, cap: 145000, unit: 'cbm', ldt: 29000, speed: 19,   cons: 165, opex: [5920, 2420, 1540], gt: 97000,  port: 190000, panama: 'neo', suez: true, basis: 'trip', dd: 2.0, life: 35, tech: 'steam', nbTo: 2008,
     spot: 'LNG', tc1: 'LNG', nb: 'LNG' },
-  { id: 'FEED',  seg: 'box', name: 'Feeder',          size: '1,700 TEU', dwt: 23000, cap: 1700, unit: 'TEU', ldt: 7800, speed: 18, cons: 40, opex: 6200, gt: 17000, port: 45000, panama: 'old', suez: true, basis: 'tc', dd: 0.9, life: 25,
+  { id: 'FEED',  seg: 'box', name: 'Feeder',          size: '1,700 TEU', dwt: 23000, cap: 1700, unit: 'TEU', ldt: 7800, speed: 18, cons: 40, opex: [2800, 390, 480], gt: 17000, port: 45000, panama: 'old', suez: true, basis: 'tc', dd: 0.9, life: 25,
     tc1:  [9,7.5,5.5,9,13,15,11,11.5,10,4,6,8,6,6.5,7,7.5,5.5,7,8.5,8.5,8.5,25,38,16,17,17],
     nb:   [22,21,20,22,26,30,32,33,35,25,24,24,22,21,22,22,20,20,22,23,23,28,32,30,30,30] },
-  { id: 'PMAX',  seg: 'box', name: 'Panamax box',     size: '4,250 TEU', dwt: 52000, cap: 4250, unit: 'TEU', ldt: 15500, speed: 21, cons: 95, opex: 7800, gt: 40000, port: 90000, panama: 'old', suez: true, basis: 'tc', dd: 1.3, life: 25,
+  { id: 'PMAX',  seg: 'box', name: 'Panamax box',     size: '4,250 TEU', dwt: 52000, cap: 4250, unit: 'TEU', ldt: 15500, speed: 21, cons: 95, opex: [2930, 840, 800], gt: 40000, port: 90000, panama: 'old', suez: true, basis: 'tc', dd: 1.3, life: 25,
     tc1:  [18,15,10,20,30,33,24,24,20,6,10,14,7,7,7.5,9,5.5,8,9.5,9,11,50,65,25,30,32],
     nb:   [40,38,36,42,50,55,57,58,62,45,44,45,42,40,42,42,38,38,40,40,40,50,58,56,56,55] },
-  { id: 'NPMX',  seg: 'box', name: 'Neo-Panamax box', size: '9,000 TEU', dwt: 110000, cap: 9000, unit: 'TEU', ldt: 30000, speed: 21, cons: 140, opex: 10200, gt: 95000, port: 150000, panama: 'neo', suez: true, basis: 'tc', dd: 1.8, life: 25,
+  { id: 'NPMX',  seg: 'box', name: 'Neo-Panamax box', size: '9,000 TEU', dwt: 110000, cap: 9000, unit: 'TEU', ldt: 30000, speed: 21, cons: 140, opex: [3090, 790, 930], gt: 95000, port: 150000, panama: 'neo', suez: true, basis: 'tc', dd: 1.8, life: 25,
     tc1:  [30,28,22,32,45,48,40,42,38,18,25,32,20,20,22,28,15,18,22,25,28,85,100,50,60,60],
     nb:   [75,73,70,78,90,100,103,105,110,85,85,88,84,80,82,85,80,78,82,85,85,100,115,112,112,110] },
 ];
@@ -97,20 +98,20 @@ SG.CLASSES = [
 SG.LR = { CAPE: 18.5, KMAX: 13, UMAX: 12.5, HANDY: 11.5, VLCC: 33, SUEZ: 25, AFRA: 21, LR2: 22, LR1: 18.5, MR: 16.3, CH38: 18.6, CH19: 14.5,
   VLGC: 30, MGC: 22, LNG174: 68, LNG160: 38, LNG145: 16, FEED: 12.3, PMAX: 18.2, NPMX: 30 };
 // How the market of each segment behaves.
-// k: how steeply rates climb when ships run short · fl: rates at which owners lay ships up, as a share of running costs
+// k: how steeply rates climb when ships run short · fl: how low rates fall before owners lay ships up, as a share of running costs (segments working under contracts hardly fall below them)
 // sh: lasting shocks to demand each month · sw: passing swings in demand (share left after a month, size)
 // rho: share of a spot spike left after a month · qv: how lively spot rates are in each quarter
 // tw: how far the 1-year rate follows the market away from its long-run level · ta: how fast · ts: its own swings
 // tau: months in which rates find back to normal, as charterers see it · vp: the same for buyers of ships, share left after a year
 // lead: extra months at the yard · scr: ships scrapped a year in a normal market · oe, oc: how strongly owners order in good times, and the most
 SG.DYN = {
-  dry:     { k: 20, fl: 0.50, sh: 0.0040, sw: [0.80, 0.003], rho: 0.70, qv: [1.15, 0.95, 0.90, 1.00], tw: 0.90, ta: 0.80, ts: 0.045, tau: 38, vp: 0.72, lead: 0, scr: 0.027, oe: 1.00, oc: 2.6 },
-  crude:   { k: 20, fl: 0.40, sh: 0.0026, sw: [0.80, 0.004], rho: 0.75, qv: [1.25, 0.90, 0.80, 1.05], tw: 0.78, ta: 0.50, ts: 0.025, tau: 28, vp: 0.70, lead: 2, scr: 0.027, oe: 0.90, oc: 2.2 },
-  product: { k: 20, fl: 0.45, sh: 0.0023, sw: [0.80, 0.003], rho: 0.75, qv: [1.25, 0.95, 0.80, 1.00], tw: 0.80, ta: 0.45, ts: 0.018, tau: 28, vp: 0.72, lead: 0, scr: 0.026, oe: 0.90, oc: 2.2 },
-  chem:    { k: 11, fl: 0.80, sh: 0.0035, sw: [0.85, 0.003], rho: 0.70, qv: [1, 1, 1, 1], tw: 0.90, ta: 0.70, ts: 0.012, tau: 50, vp: 0.70, lead: 2, scr: 0.026, oe: 0.80, oc: 1.8 },
-  lpg:     { k: 18, fl: 0.50, sh: 0.0038, sw: [0.80, 0.004], rho: 0.75, qv: [1.10, 0.90, 0.90, 1.10], tw: 0.86, ta: 0.55, ts: 0.022, tau: 32, vp: 0.70, lead: 4, scr: 0.020, oe: 1.00, oc: 2.5 },
-  lng:     { k: 16, fl: 0.40, sh: 0.0042, sw: [0.80, 0.005], rho: 0.75, qv: [1.25, 0.75, 0.80, 1.20], tw: 0.86, ta: 0.60, ts: 0.030, tau: 50, vp: 0.68, lead: 10, scr: 0.014, oe: 0.60, oc: 2.0 },
-  box:     { k: 16, fl: 0.80, sh: 0.0045, sw: [0.85, 0.003], rho: 0.60, qv: [1, 1, 1, 1], tw: 1.00, ta: 0.40, ts: 0.012, tau: 38, vp: 0.70, lead: 5, scr: 0.024, oe: 1.10, oc: 2.8 },
+  dry:     { k: 20, fl: 0.65, sh: 0.0040, sw: [0.80, 0.003], rho: 0.70, qv: [1.15, 0.95, 0.90, 1.00], tw: 0.90, ta: 0.80, ts: 0.045, tau: 38, vp: 0.72, lead: 0, scr: 0.027, oe: 1.00, oc: 2.6 },
+  crude:   { k: 20, fl: 0.54, sh: 0.0026, sw: [0.80, 0.004], rho: 0.75, qv: [1.25, 0.90, 0.80, 1.05], tw: 0.78, ta: 0.50, ts: 0.025, tau: 28, vp: 0.70, lead: 2, scr: 0.027, oe: 0.90, oc: 2.2 },
+  product: { k: 20, fl: 0.61, sh: 0.0023, sw: [0.80, 0.003], rho: 0.75, qv: [1.25, 0.95, 0.80, 1.00], tw: 0.80, ta: 0.45, ts: 0.018, tau: 28, vp: 0.72, lead: 0, scr: 0.026, oe: 0.90, oc: 2.2 },
+  chem:    { k: 11, fl: 1.18, sh: 0.0035, sw: [0.85, 0.003], rho: 0.70, qv: [1, 1, 1, 1], tw: 0.90, ta: 0.70, ts: 0.012, tau: 50, vp: 0.70, lead: 2, scr: 0.026, oe: 0.80, oc: 1.8 },
+  lpg:     { k: 18, fl: 0.68, sh: 0.0038, sw: [0.80, 0.004], rho: 0.75, qv: [1.10, 0.90, 0.90, 1.10], tw: 0.86, ta: 0.55, ts: 0.022, tau: 32, vp: 0.70, lead: 4, scr: 0.020, oe: 1.00, oc: 2.5 },
+  lng:     { k: 16, fl: 0.52, sh: 0.0042, sw: [0.80, 0.005], rho: 0.75, qv: [1.25, 0.75, 0.80, 1.20], tw: 0.86, ta: 0.60, ts: 0.030, tau: 50, vp: 0.68, lead: 10, scr: 0.014, oe: 0.60, oc: 2.0 },
+  box:     { k: 16, fl: 1.12, sh: 0.0045, sw: [0.85, 0.003], rho: 0.60, qv: [1, 1, 1, 1], tw: 1.00, ta: 0.40, ts: 0.012, tau: 38, vp: 0.70, lead: 5, scr: 0.024, oe: 1.10, oc: 2.8 },
 };
 // Size of the monthly surprises in spot earnings: larger ships have fewer cargoes and ports to choose from and swing far more than small ones;
 // chemical tankers and mid-size gas carriers work largely under contracts. Containerships are hired by the period: no spot market.
@@ -119,6 +120,7 @@ SG.SVOL = { CAPE: 0.22, KMAX: 0.14, UMAX: 0.115, HANDY: 0.085, VLCC: 0.22, SUEZ:
 // How strongly each size feels the swings of its segment, in the replayed months and in the simulation
 SG.AMP = { CAPE: 1.25, KMAX: 1, UMAX: 0.85, HANDY: 0.7, VLCC: 1.15, SUEZ: 1, AFRA: 0.95, LR2: 1.1, LR1: 1, MR: 0.9, CH38: 1, CH19: 0.9, VLGC: 1.05, MGC: 0.65, LNG174: 1, LNG160: 1, LNG145: 1, FEED: 0.95, PMAX: 1.05, NPMX: 1 };
 SG.CLASS = Object.fromEntries(SG.CLASSES.map(c => [c.id, c]));
+for (const c of SG.CLASSES) { c.parts = c.opex; c.opex = c.parts.reduce((a, b) => a + b, 0); }
 // Size for the narrow waters: length overall (m), beam (m) and summer draft at full deadweight (m), typical of each class
 SG.DIMS = { CAPE: [292, 45, 18.2], KMAX: [229, 32.25, 14.45], UMAX: [200, 32.24, 13.3], HANDY: [180, 30, 10.5], VLCC: [333, 60, 22.5], SUEZ: [274, 48, 17.0],
   AFRA: [250, 44, 15.0], LR2: [250, 44, 15.0], LR1: [228, 32.24, 14.3], MR: [183, 32.2, 13.3], CH38: [183, 32.2, 11.2], CH19: [145, 23.7, 9.3], VLGC: [230, 36.6, 11.6],
@@ -428,7 +430,7 @@ SG.MGMT = {
   standard:{ name: 'Third-party: standard manager', fee: 420, q: 1.0 },
   premium: { name: 'Third-party: premium manager', fee: 620, q: 1.15 },
 };
-SG.MAINT = { minimal: { name: 'Minimal', cost: 0.82, decay: 1.6 }, standard: { name: 'Planned maintenance', cost: 1, decay: 1 }, enhanced: { name: 'Condition-based maintenance', cost: 1.12, decay: 0.6 } };
+SG.MAINT = { minimal: { name: 'Minimal', cost: 0.6, decay: 1.6 }, standard: { name: 'Planned maintenance', cost: 1, decay: 1 }, enhanced: { name: 'Condition-based maintenance', cost: 1.35, decay: 0.6 } };
 // Crew (Ch.4 crew operations)
 SG.CREW_SRC = {
   eu:     { name: 'European officers, mixed ratings', cost: 1.35, comp: 1.15 },
@@ -468,8 +470,12 @@ SG.hqText = h => {
   return `Office costs are ${d ? `${Math.abs(d)}% ${d > 0 ? 'above' : 'below'} average` : 'average'}.${dep ? ` Your ${dep} staff do the work of 15% more people.` : ''}${h.good.includes('finance') ? ' Banks ask for 0.1 points less margin.' : ''}${h.good.includes('crewing') ? ' Crews on ships you manage in-house are 2% more competent.' : ''}`;
 };
 // Insurance (Ch.10 marine insurance)
-SG.DEDUCT = { 150: 0.0032, 300: 0.0025, 600: 0.0019 }; // H&M deductible $000 -> annual premium rate on insured value
-SG.PANDI = { ig: { name: 'International Group P&I club', rate: 4.5 }, fixed: { name: 'Fixed-premium P&I', rate: 3.2 } }; // $/GT/yr (2020)
+SG.DEDUCT = { 150: 0.0026, 300: 0.0020, 600: 0.0015 }; // H&M deductible $000 -> annual premium rate on insured value
+SG.PANDI = { ig: { name: 'International Group P&I club', rate: 26.8 }, fixed: { name: 'Fixed-premium P&I', rate: 19 } };
+// P&I premium of a ship, $ a year in 2020 money: large ships pay far less per ton than small ones
+SG.piYear = (c, k) => SG.PANDI[k].rate * 1000 * Math.pow(c.gt / 1000, 0.3);
+// all running costs of a new ship under a standard manager, $ a day in 2020 money; nb: her newbuilding price then, $m. She is insured for what she is worth in mid-life.
+SG.runDay = (c, nb) => c.opex + SG.MGMT.standard.fee + (SG.FLAGS[0].fee * 1000 + SG.DEDUCT[300] * 0.6 * nb * 1e6 + SG.piYear(c, 'ig')) / 365;
 // Shipyards
 SG.YARDS = {
   CN: { name: 'China', price: 0.92, lead: 6, quality: 0.92, eca: 'China Exim' },

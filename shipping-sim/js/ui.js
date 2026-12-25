@@ -294,12 +294,12 @@ U.views.fleet = () => {
     if (!show.length && !nbs.length) h += `<p class="mute">${{ owned: 'You own no ships yet. Buy one in <button class="link" data-a="go" data-t="snp" data-s="offers">Sale &amp; purchase</button> or order one in <button class="link" data-a="go" data-t="nb" data-s="order">Newbuilding</button>.', tcin: 'No ships chartered in. Charter one in under <button class="link" data-a="go" data-t="charter" data-ct="cin">Chartering</button>.', nb: 'Nothing on order. Order a ship in <button class="link" data-a="go" data-t="nb" data-s="order">Newbuilding</button>.' }[cur]}</p>`;
   }
   h += `<div class="cards">${show.map(s => {
-    const c = SG.CLASS[s.cls], due = E.nextDock(G, s);
+    const c = SG.CLASS[s.cls], due = E.nextDock(G, s), ox = s.own === 'tcin' || (s.emp && s.emp.type === 'bb') ? 0 : E.runCosts(G, s).total;
     return `<article class="card ship" data-seg="${c.seg}"><div class="pic">${SP.side(s.cls, LK.of(G, s), s.st === 'laden' || s.st === 'disch' || s.st === 'load')}</div>
       <div class="ch"><b>${esc(s.name)}</b><span class="tag" style="--c:${SG.SEGMENTS[c.seg].color}">${esc(c.name)}</span></div>
       <p class="mute small">${esc(c.size)} · built ${SG.yearOf(s.built)} (${esc(SG.YARDS[s.yard] ? SG.YARDS[s.yard].name : s.yard)}) · ${esc(SG.FLAG[s.flag].name)}${s.own === 'tcin' ? ` · chartered in until ${F.date(s.hire.end)} at ${s.hire.t && s.hire.t.h !== 'fixed' ? SG.CP.describe(s.hire.t, true) + ', now ' : ''}${F.d(s.hire.rate)}/day${s.hire.t && s.hire.t.opt && !s.hire.optDone ? `, your option ${yrs(s.hire.t.opt.yrs)} at ${F.d(s.hire.t.opt.rate)}` : ''}` : ''}</p>
       <p>${esc(status(s))}</p><p class="mute small">${esc(empText(s))}</p>
-      <dl class="facts">${s.own !== 'tcin' ? `<div><dt>Condition</dt><dd>${condBar(s.cond)}</dd></div><div><dt>Value</dt><dd>${F.m(E.value(G, s))}</dd></div><div><dt>Special survey</dt><dd class="${due - G.day < 90 ? 'neg' : ''}">${F.date(due)}</dd></div><div><dt>CII</dt><dd>${s.cii.rating}</dd></div>` : `<div><dt>Hire</dt><dd>${F.d(s.hire.rate)}/day</dd></div><div><dt>Redelivery</dt><dd>${F.date(s.hire.end)}</dd></div>`}</dl>
+      <dl class="facts">${s.own !== 'tcin' ? `<div><dt>Condition</dt><dd>${condBar(s.cond)}</dd></div><div><dt>Value</dt><dd>${F.m(E.value(G, s))}</dd></div><div><dt>Special survey</dt><dd class="${due - G.day < 90 ? 'neg' : ''}">${F.date(due)}</dd></div><div><dt>CII</dt><dd>${s.cii.rating}</dd></div><div><dt>Opex per day</dt><dd>${ox ? F.d(ox) : 'Charterer pays'}</dd></div><div><dt>Opex per year</dt><dd>${ox ? F.m(ox * 365) : '–'}</dd></div>` : `<div><dt>Hire</dt><dd>${F.d(s.hire.rate)}/day</dd></div><div><dt>Redelivery</dt><dd>${F.date(s.hire.end)}</dd></div>`}</dl>
       ${s.classSusp ? '<p class="warnline">Class suspended: dry-dock now</p>' : ''}${s.own !== 'tcin' && E.lifeOf(s) - E.age(G, s) < 2 && s.st !== 'sold' && s.st !== 'scrapping' ? `<p class="warnline small">${E.lifeOf(s) - E.age(G, s) > 0 ? 'Near the end of her useful life' : 'Past her useful life'}: sell, recycle or refit her</p>` : ''}${s.lifex ? `<p class="small">${esc(E.LIFEX[s.lifex].name)} booked for her next dry dock</p>` : ''}
       <div class="row"><button data-a="ship" data-id="${s.id}">Manage</button>${c.basis !== 'tc' ? `<button class="ghost" data-a="employ" data-id="${s.id}">Cargoes</button>` : `<button class="ghost" data-a="employtc" data-id="${s.id}">Charters</button>`}<button class="ghost" data-a="locate" data-id="${s.id}">Map</button></div></article>`;
   }).join('')}${nbs.map(n => `<article class="card ship nb"><div class="pic">${SP.side(n.cls, LK.of(G), false)}</div><div class="ch"><b>${esc(n.name || 'Newbuilding')}</b><span class="tag">On order</span></div>
@@ -356,6 +356,7 @@ const shipHtml = s => {
   h += `</div><label class="chk"><input type="checkbox" id="auto-${s.id}" data-c="auto" data-id="${s.id}" ${s.auto ? 'checked' : ''}> Let the chartering department employ her automatically when open</label>`;
   if (!busy && s.st === 'idle' && !s.voy) h += `<div class="row wrap"><label>Reposition in ballast to ${sel('repo', Object.values(SG.PORTS).filter(p => E.canReach(G, s, p.id)).sort((a, b) => a.name.localeCompare(b.name)).map(p => [p.id, p.name]), s.port)}</label><button class="ghost" data-a="repo" data-id="${s.id}">Sail</button></div>`;
   h += `</section>`;
+  if (U.shipOpex) h += U.shipOpex(s);
   if (U.shipEarn) h += U.shipEarn(s);
   h += `<section class="ms"><h3>Speed (own voyages)</h3><div class="row wrap">${['eco', 'service', 'full'].map(k => `<label class="radio"><input type="radio" name="spd-${s.id}" data-c="speed" data-id="${s.id}" value="${k}" ${s.speed === k ? 'checked' : ''}> ${k === 'eco' ? 'Slow steaming' : k === 'service' ? 'Service speed' : 'Full speed'}: ${sp[k].toFixed(1)} kn, ${E.consAt(G, s, sp[k], true).toFixed(0)} t/day</label>`).join('')}</div><p class="mute small">Speed is the main lever on fuel cost, CII rating and voyage time.</p></section>`;
   if (own) {
@@ -556,7 +557,7 @@ U.negCalc = () => {
     if (t.opt) rows += inn ? row('Your extension option is worth', '+' + F.d(p.opt) + '/day') : row('Their extension option costs you', '−' + F.d(p.opt) + '/day', 'neg');
     if (p.hhw) rows += row('Hell-and-high-water protection', '+' + F.d(p.hhw) + '/day');
     rows += `<tr class="tot"><td>${inn ? 'Cost to you as fixed hire' : 'Worth to you as fixed hire'}</td><td class="${vs >= 0 ? 'pos' : 'neg'}">${F.d(worth)}/day</td></tr>` + row(`Fixed ${bb ? 'bareboat ' : ''}market hire for ${yrs(o.yrs)}`, F.d(o.mkt) + '/day');
-    const opx = s ? E.opexDay(G, Object.assign({}, s, { emp: null, st: 'idle' })) + E.mgmtFeeDay(G, Object.assign({}, s, { emp: null })) : 0;
+    const opx = s ? E.runCosts(G, s, true).total : 0;
     el.innerHTML = `<table class="mini est"><tbody>${rows}</tbody></table>
       <p class="mute small">${inn ? `About ${F.m(p.mu * o.yrs * 365)} of hire over the period. You pay bunkers, port costs and tolls and keep the freight.` : bb ? 'The charterer crews, runs, insures and dry-docks the ship: you have no running costs, and she comes back more worn.' : `Net of ${(o.comm * 100).toFixed(2)}% commission${s ? `, against running costs of about ${F.d(opx)}/day for ${esc(s.name)}` : ''}.`}${t.h !== 'fixed' || t.opt ? ' Values are risk-adjusted: certain hire is worth a little more than the same expected hire.' : ''}</p>
       ${t.h !== 'fixed' ? cpPayoff(o, t, p) : ''}`;
@@ -630,7 +631,7 @@ const C = U.C = {
   auto: (el) => { E.ship(G, +el.dataset.id).auto = el.checked; },
   speed: (el) => { E.ship(G, +el.dataset.id).speed = el.value; },
   mgmt: (el) => { E.setMgmt(G, E.ship(G, +el.dataset.id), el.value); U.refresh(); },
-  maint: (el) => { E.ship(G, +el.dataset.id).maint = el.value; },
+  maint: (el) => { E.ship(G, +el.dataset.id).maint = el.value; U.refresh(); },
   flag: (el) => { E.reflag(G, E.ship(G, +el.dataset.id), el.value); U.refresh(); },
   soc: (el) => { E.setSoc(G, E.ship(G, +el.dataset.id), el.value); U.refresh(); },
   lifex: el => { const s = E.ship(G, +el.dataset.id); s.lifex = el.value || null; U.refresh(); },

@@ -113,7 +113,7 @@ const earn = (G, co, t, m, fv, past) => {
     const tr = co.tr[cls] || (co.tr[cls] = [tc1, tc1]);
     if (!past) { tr[0] = r2(tr[0] + (tc1 - tr[0]) / S.lag); tr[1] = r2(tr[1] + (tc1 - tr[1]) / 10); }
     let age = 0; for (const y in co.f[cls] || {}) age += (t.y - y) * co.f[cls][y]; age = n ? age / n : 0;
-    const opex = c.opex * idx * (1 + 0.012 * age) / K;
+    const opex = c.run * idx * (1 + 0.012 * age) / K;
     dd += n * c.dd * (0.55 + 0.07 * age) * 0.7 * idx / 60;
     if (liner) { teu += (n + k) * c.cap; ratio += (n + k) * c.cap * spot / M.lr(G, cls, m); continue; }
     const vc = c.basis === 'tc' ? 0 : (c.cons * 0.72 * fuel + c.port * 0.05) / K, cov = c.basis === 'tc' ? 0.92 : S.cov; // voyage costs earned back in the freight

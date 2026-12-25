@@ -85,7 +85,7 @@ CR.forecast = (G, ships, years) => {
   const base = Array(years).fill(0), str = Array(years).fill(0), oh = overhead(G), one = {};
   for (const s of ships) {
     const id = s.cls, q = G.mk.cur[id], per = onPeriod(G, s), bb = per && s.emp.type === 'bb', left = per ? (s.emp.end - G.day) / YR : 0, hire = per ? s.emp.rate * (1 - (s.emp.comm || 0)) : 0;
-    const open = Object.assign({}, s, { emp: null, st: s.st === 'layup' ? 'idle' : s.st }), run = E.opexDay(G, open) + E.mgmtFeeDay(G, open), age = E.age(G, s);
+    const open = Object.assign({}, s, { emp: null, st: s.st === 'layup' ? 'idle' : s.st }), run = E.runCosts(G, open).total, age = E.age(G, s);
     const R = one[id] || (one[id] = Array.from({ length: years }, (_, y) => (M.expect(G, id, y * 12 + 3) + M.expect(G, id, y * 12 + 9)) / 2 * 1000));
     const cut = clamp(1 - Math.exp(-0.65 * M.volAt(id, 12)), 0.12, 0.45);
     for (let y = 0; y < years; y++) {
@@ -108,7 +108,7 @@ CR.company = (G, o = {}) => {
   const D = SG.FH.due(G), P = SG.FH.period(G), k = E.debt(G) > 0 ? Math.max(0, (E.debt(G) - refi) / E.debt(G)) : 0;
   const serv = (D.int + D.am) * k + D.prefDiv + add * ((G.mk.cur.libor + G.mk.cur.margin) / 100 + 0.09), fall = D.balloon * k + D.prefDue;
   const fc = CR.forecast(G, S, 2), w = clamp(P.n / 12, 0, 1) * 0.5, ebitda = w * P.ebitda * P.ann + (1 - w) * (fc.base[0] + fc.base[1]) / 2;
-  const opex = S.reduce((a, s) => a + E.opexDay(G, s) + E.mgmtFeeDay(G, s), 0) * 365, need = opex / 2 + serv + fall * 0.5;
+  const opex = S.reduce((a, s) => a + E.runCosts(G, s).total, 0) * 365, need = opex / 2 + serv + fall * 0.5;
   const capex = G.nbs.reduce((a, n) => a + Math.max(0, n.price - (n.paid || 0)) * (n.fin === 'cash' || !n.fin ? 1 : 0.3), 0);
   const cover = serv > 0 ? ebitda / serv : ebitda >= 0 ? 9 : 0, lev = assets > 0 ? net / assets : net > 0 ? 2 : 0;
   const fixed = fv > 0 ? S.reduce((a, s) => a + (onPeriod(G, s) ? E.value(G, s) * clamp((s.emp.end - G.day) / YR, 0, 1) : 0), 0) / fv : 0;

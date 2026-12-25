@@ -377,7 +377,7 @@ const COLS = [
   { k: 'nb', l: 'Newbuild, $m', v: (c, g) => g.mk.cur[c.id].nb, f: (c, g) => E.nbAvail(g, c.id) ? `<span class="mute">${F.m(g.mk.cur[c.id].nb * 1e6)}</span>` : F.m(g.mk.cur[c.id].nb * 1e6) },
   { k: 'v5', l: '5-yr-old, $m', v: (c, g) => M.value(g, c.id, 5), f: (c, g) => F.m(M.value(g, c.id, 5) * 1e6) },
   { k: 'tc1', l: '1-yr TC, $/day', v: (c, g) => g.mk.cur[c.id].tc1, f: (c, g) => F.d(g.mk.cur[c.id].tc1 * 1000) },
-  { k: 'opex', l: 'Running cost, $/day', t: 'Crew, repairs, stores, insurance', v: c => c.opex, f: (c, g) => F.d(c.opex * E.idx(g)) },
+  { k: 'opex', l: 'Running cost, $/day', t: 'New ship: crew, repairs, stores, insurance and management', v: c => c.run, f: (c, g) => F.d(c.run * E.idx(g)) },
   { k: 'world', l: 'World fleet', v: (c, g) => R.world(g, c.id), f: (c, g) => F.n(Math.round(R.world(g, c.id))) },
   { k: 'panama', l: 'Panama', t: 'Which locks she fits today', v: (c, g) => SG.WAYS.panama.lim(c, g.mk.cur.m, false), f: (c, g) => { const x = fits(g, c, 'panama'); return `<span class="${x[1]}">${x[1] === 'neg' ? 'No' : x[0] === 'Full cargo' ? 'Yes' : x[0].replace('About ', '').replace(' of a full cargo', ' load')}</span>`; } },
   { k: 'suez', l: 'Suez, laden', v: c => c.suez ? 1 : 0, f: c => c.suez ? 'Yes' : '<span class="mute">Round the Cape</span>' },
@@ -397,7 +397,7 @@ const tableView = g => {
 const detail = (g, c) => {
   const i = SG.SHIPINFO[c.id], q = g.mk.cur[c.id], m = g.mk.cur.m, sp = speedOf(c), av = E.nbAvail(g, c.id), s = SG.SEGMENTS[c.seg];
   const all = SG.CLASSES, k = all.indexOf(c), prev = all[(k + all.length - 1) % all.length], next = all[(k + 1) % all.length];
-  const v5 = M.value(g, c.id, 5), v10 = M.value(g, c.id, 10), v15 = M.value(g, c.id, 15), scrap = c.ldt * g.mk.cur.scrap / 1e6, opex = c.opex * E.idx(g);
+  const v5 = M.value(g, c.id, 5), v10 = M.value(g, c.id, 10), v15 = M.value(g, c.id, 15), scrap = c.ldt * g.mk.cur.scrap / 1e6, opex = c.run * E.idx(g);
   const world = R.world(g, c.id), riv = fleetOf(g, c.id), mine = mineOf(g, c.id), ob = M.obRatio(g, c.seg, m);
   const sn = M.season(c), lanes = lanesOf(c), y = E.year(g), sw = swing(c);
   const dock = c.dd * (0.55 + 0.07 * 10) * E.idx(g);
@@ -453,10 +453,10 @@ const detail = (g, c) => {
   if (dt === 'market') h += `<div class="panel"><h3>Her market today</h3><div class="kpis five">
     <div><span>${c.basis === 'tc' ? '1-yr time charter' : 'Spot earnings'}</span><b>${F.d(q.spot * 1000)}</b><small>a day${c.basis === 'tc' ? '' : ' after voyage costs'}</small></div>
     <div><span>1-yr time charter</span><b>${F.d(q.tc1 * 1000)}</b><small>long-run about ${F.d(q.lr * 1000)}</small></div>
-    <div><span>Running cost</span><b>${F.d(opex)}</b><small>a day: crew, repairs, insurance</small></div>
+    <div><span>Running cost</span><b>${F.d(opex)}</b><small>a day when new, with insurance and management</small></div>
     <div><span>Newbuild price</span><b>${F.m(q.nb * 1e6)}</b><small>${av ? esc(av) : `world orderbook ${F.p(ob)} of the ${esc(s.short.toLowerCase())} fleet`}</small></div>
     <div><span>Second-hand</span><b>${F.m(v5 * 1e6)}</b><small>5 years old; 10 yrs ${F.m(v10 * 1e6)}, 15 yrs ${F.m(v15 * 1e6)}, scrap ${F.m(scrap * 1e6)}</small></div></div>
-    <p class="small">A one-year charter ${q.tc1 * 1000 > opex ? `earns ${F.d(q.tc1 * 1000 - opex)} a day above running costs, before interest and repayments` : `does not cover the running costs: she loses ${F.d(opex - q.tc1 * 1000)} a day before interest`}.</p>
+    <p class="small">A one-year charter ${q.tc1 * 1000 > opex ? `earns ${F.d(q.tc1 * 1000 - opex)} a day above running costs, before dry docking, interest and repayments` : `does not cover the running costs: she loses ${F.d(opex - q.tc1 * 1000)} a day before dry docking and interest`}.</p>
     <div class="grid2 plain"><div><h4>Earnings since 2000, $ a day</h4><div id="stc1" class="chartbox"></div></div><div><h4>Newbuild and scrap value, $m</h4><div id="stc2" class="chartbox"></div></div></div></div>`;
   if (dt === 'bg') h += `<div class="panel"><h3>Background</h3><p>${esc(i.hist)}</p></div>`;
   return h;
@@ -479,7 +479,7 @@ U.after.types = () => {
   const rng = f => { const o = []; for (let m = 0; m <= m1; m++) o.push([m, f(m)]); return o; };
   const s1 = [{ name: c.basis === 'tc' ? '1-yr TC' : 'Spot', color: col, pts: rng(m => M.c(g, id, 'spot', m) * 1000) }];
   if (c.basis !== 'tc') s1.push({ name: '1-yr TC', color: 'var(--ink)', w: 1.4, pts: rng(m => M.c(g, id, 'tc1', m) * 1000) });
-  s1.push({ name: 'Running cost', color: 'var(--mute)', dash: true, w: 1, pts: rng(m => c.opex * M.g(g, 'opexIdx', m)) });
+  s1.push({ name: 'Running cost', color: 'var(--mute)', dash: true, w: 1, pts: rng(m => c.run * M.g(g, 'opexIdx', m)) });
   SG.CH.line($('#stc1'), s1, { band, marker: m1, yMin: 0, yFmt: v => '$' + (v / 1000).toFixed(0) + 'k', h: 220 });
   SG.CH.line($('#stc2'), [{ name: 'Newbuild', color: col, pts: rng(m => M.c(g, id, 'nb', m)) }, { name: 'Scrap', color: 'var(--mute)', pts: rng(m => c.ldt * M.g(g, 'scrap', m) / 1e6) }], { band, marker: m1, yMin: 0, h: 220 });
 };
