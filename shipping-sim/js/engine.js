@@ -117,7 +117,7 @@ E.required = G => {
 E.hq = G => SG.HQ[G.co.hq] || null;
 E.hqCost = G => { const h = E.hq(G); return h ? h.cost : 1; };
 E.hqGood = (G, k) => { const h = E.hq(G); return !!h && h.good.includes(k); };
-E.coverage = G => { const req = E.required(G), out = {}; for (const k of Object.keys(SG.DEPTS)) out[k] = req[k] <= 0.01 ? 1.2 : clamp(G.co.depts[k] * (E.hqGood(G, k) ? 1.15 : 1) / req[k], 0, 1.3); return out; };
+E.coverage = G => { const req = E.required(G), out = {}; for (const k of Object.keys(SG.DEPTS)) out[k] = req[k] <= 0.01 ? 1.2 : clamp((G.co.depts[k] * (E.hqGood(G, k) ? 1.15 : 1) + SG.BR.staff(G, k)) / req[k], 0, 1.3); return out; };
 E.cov = (G, k) => { if (!G._cov || G._covDay !== G.day) { G._cov = E.coverage(G); G._covDay = G.day; } return G._cov[k]; };
 E.crewComp = (G, s) => {
   if (s.own === 'tcin') return 1;
@@ -243,12 +243,14 @@ E.nextLeg = (G, s, t0) => {
   } else {
     setSt(s, L.op === 'load' ? 'load' : L.op === 'disch' ? 'disch' : L.op === 'dock' ? 'dock' : 'port'); s.port = L.at;
     s.pos = [SG.PORTS[L.at].lat, SG.PORTS[L.at].lon, 0];
+    if (L.op === 'load' && voy.fix && G.day > voy.fix.lc1) voy.fix.lateD = G.day - voy.fix.lc1;
     if (L.op === 'load' && voy.fix && G.day > voy.fix.lc1 + 1) {
       // missed cancelling date (Ch.3 laycan / cancelling clause)
       const f = voy.fix, q = G.mk.cur[s.cls];
       const mktNow = f.basis === 'trip' ? q.spot * K : null;
       const p = (mktNow ? (mktNow < f.rate ? 0.6 : 0.2) : (q.spot < (f.est ? f.est.tce / K : q.spot) ? 0.55 : 0.25));
       if (r(G) < p) {
+        SG.BR.mark(G, f.ch, 12, 0.4, 'Voyage cancelled', s, [[-60, 'arrived after the cancelling date']]);
         E.news(G, `${s.name}: charterers cancel`, `She arrived at ${SG.PORTS[L.at].name} after the cancelling date (${SG.fmtDate(f.lc1)}). ${f.ch} declared the charter cancelled.`, 'bad', s.id);
         if (f.coa) { const o = E.mkOrder(G, s.cls, { lane: [f.load, f.disch, 1, f.cargo], lcIn: 3, exp: 3, coa: f.coa }); if (o) { o.fixedRate = f.rate; G.orders.push(o); } }
         s.voy = null; s.emp = null; return E.open(G, s);
@@ -291,8 +293,8 @@ E.settleVoyage = (G, s) => {
   if (f.etsCost) E.vc(G, s, 'ets', f.etsCost);
   if (f.coa) { const coa = G.coas.find(c => c.id === f.coa); if (coa) coa.done++; }
   // cargo claims (Ch.3 post-fixture: shortage / contamination)
-  if (r(G) < 0.025 / E.crewComp(G, s) / E.mgmtQ(G, s)) E.decide(G, s, 'cargoClaim', { amt: Math.round((40 + 200 * r(G)) * K * E.idx(G)) });
-  else if (r(G) < (f.trader ? 0.07 : 0.03)) E.decide(G, s, 'loi', {});
+  if (r(G) < 0.025 / E.crewComp(G, s) / E.mgmtQ(G, s)) { f.claim = 1; E.decide(G, s, 'cargoClaim', { ch: f.ch, amt: Math.round((40 + 200 * r(G)) * K * E.idx(G)) }); }
+  else if (r(G) < (f.trader ? 0.07 : 0.03)) E.decide(G, s, 'loi', { ch: f.ch });
   f.tce = (s.pnl.rev - (f.rev0 || 0) - (f.vc || 0)) / Math.max(1, (G.day - f.d0));
 };
 E.endVoyage = (G, s) => {
@@ -301,6 +303,7 @@ E.endVoyage = (G, s) => {
   if (voy.kind === 'spot' || voy.kind === 'coa') {
     const f = voy.fix; if (!f.settled) E.settleVoyage(G, s);
     E.news(G, `${s.name} completed discharge`, `${f.cargo} at ${SG.PORTS[voy.legs[voy.legs.length - 1].at].name}. Voyage result ${f.tce ? '$' + Math.round(f.tce).toLocaleString() + '/day TCE' : ''}${f.demAmt ? ', demurrage $' + Math.round(f.demAmt / K) + 'k' : ''}.`, 'co', s.id);
+    SG.BR.voyage(G, s, f);
     s.emp = null;
   }
   if (s.emp && ['tc', 'pool', 'bb'].includes(s.emp.type)) { if (s.emp.end && G.day >= s.emp.end) return E.redeliver(G, s); return E.tradeLoop(G, s); }
@@ -347,6 +350,7 @@ E.step = G => {
   for (const s of G.ships.slice()) E.shipDay(G, s);
   E.contractsDay(G);
   E.nbDay(G);
+  SG.BR.day(G);
   SG.Rivals.day(G);
   if (E.marketsDay) E.marketsDay(G);
   if (E.financeDay) E.financeDay(G);
@@ -451,7 +455,7 @@ E.shipDay = (G, s) => {
     if (G.day === Math.round(due - 90)) E.alert(G, `${s.name}: dry dock due`, `Special survey due ${SG.fmtDate(due)}. Schedule a dry dock (Technical) to keep class.`, s.id, false);
     if (G.day > due + 60 && !s.classSusp) { s.classSusp = true; E.alert(G, `${s.name}: class suspended`, 'Survey overdue. Insurance cover lapses and charterers will not fix her until she is dry-docked.', s.id, true); }
   }
-  if (s.emp && s.emp.type === 'pool') { const q = G.mk.cur[s.cls]; const pr = q.spot * K * (0.985 + 0.02 * (E.crewComp(G, s) - 1)) * (s.eco ? 1 : 0.95) * (1 - 0.0125) - 300 * E.idx(G); if (!s.offUntil || G.day >= s.offUntil) { s.emp.acc = (s.emp.acc || 0) + pr; } }
+  if (s.emp && s.emp.type === 'pool') { const q = G.mk.cur[s.cls]; const pr = q.spot * K * (0.985 + 0.02 * (E.crewComp(G, s) - 1)) * (s.eco ? 1 : 0.95) * SG.BR.pool(G, s.cls) * (1 - 0.0125) - 300 * E.idx(G); if (!s.offUntil || G.day >= s.offUntil) { s.emp.acc = (s.emp.acc || 0) + pr; } }
 };
 
 E.portCall = (G, s, port) => {
@@ -469,6 +473,7 @@ E.portCall = (G, s, port) => {
   }
 };
 E.delay = (G, s, days, why) => {
+  SG.BR.lost(G, s, days, why);
   if (s.voy) { const L = s.voy.legs[s.voy.i]; if (L) L.days += days; }
   s.offUntil = Math.max(s.offUntil || 0, G.day) + days;
   // time-charter off-hire (none under a hell-and-high-water clause: hire runs whatever happens)
@@ -539,6 +544,13 @@ const DEC = {
   offspec: (G, s) => ({ t: `${s.name}: off-specification bunkers`, x: 'Lab analysis of the MARPOL sample shows the stem exceeds catalytic fines limits.', o: [
     ['debunker', 'De-bunker and re-stem', '$120k and 2 days'],
     ['use', 'Burn it with extra purifier care', 'No cost now; engine damage risk'] ] }),
+  complaint: (G, s, p) => ({ t: `${p.ch} complains`, x: `${s ? s.name + ': t' : 'T'}he charterer is unhappy with your service (${p.why}). Customers who feel ignored take their business elsewhere.`, o: [
+    ['pay', `Offer ${fmtUsd(p.amt)} as compensation`, 'Repairs most of the damage'],
+    ['meet', 'Visit them, explain and apologise', `About ${fmtUsd(12 * K * E.idx(G))}; repairs some of it`],
+    ['refuse', 'Reject the complaint', 'No cost; the relationship suffers further'] ] }),
+  renew: (G, s, p) => ({ t: `${s.name}: ${p.ch} wants to keep her`, x: `Her charter ends on ${SG.fmtDate(p.end)}. ${p.ch} is happy with your service and offers to renew directly for ${p.yrs >= 1 ? p.yrs + ' year' + (p.yrs > 1 ? 's' : '') : Math.round(p.yrs * 12) + ' months'} at $${Math.round(p.rate).toLocaleString('en-US')}/day. Market hire for that period is about $${Math.round(p.mkt).toLocaleString('en-US')}/day.`, o: [
+    ['take', `Renew at $${Math.round(p.rate).toLocaleString('en-US')}/day`, 'No idle days, no broker commission'],
+    ['no', 'Let the charter end', 'She is free on the day it ends'] ] }),
   unpaid: (G, s, p) => ({ t: `${s.name}: hire not received`, x: `${p.ch} has missed a hire payment. The charter party allows suspension of service or withdrawal of the vessel.`, o: [
     ['withdraw', 'Serve notice and withdraw the vessel', `Ship returns to you; market TC is $${Math.round(p.mkt).toLocaleString()}/day`],
     ['wait', 'Give them time to pay', 'Keep the charter; payment may still fail'] ] }),
@@ -600,11 +612,13 @@ E.resolve = (G, id, opt, auto) => {
         say(`${s.name} HIJACKED`, `Pirates hold the ship and crew for ${days} days. Ransom $${(ransom / MIL).toFixed(1)}m${G.co.ins.kr ? ', mostly covered by K&R insurance' : ''}.`, 'bad');
       } break; }
     case 'attack': { const net = Math.min(p.cost, 0.2 * p.cost + ded); E.book(G, 'claims', -net); E.sl(G, s, 'claims', -net); E.delay(G, s, p.days, 'attack'); G.co.kpi.coll++; break; }
-    case 'cargoClaim': { const c = opt === 'settle' ? p.amt * 0.6 : Math.min(p.amt, 25 * K) + (r(G) < 0.3 ? p.amt * 0.2 : 0); E.book(G, 'claims', -c); E.sl(G, s, 'claims', -c); G.co.kpi.claims++; break; }
-    case 'loi': if (opt === 'wait') { E.delay(G, s, 2 + 3 * r(G), 'weather'); } else if (r(G) < 0.04) { const c = (1 + 3 * r(G)) * MIL; E.book(G, 'claims', -c); E.sl(G, s, 'claims', -c); say(`${s.name}: misdelivery claim`, `The cargo was delivered to the wrong party; the LOI only partly responds. Cost $${(c / MIL).toFixed(1)}m.`, 'bad'); } break;
-    case 'speedClaim': if (opt === 'clean') { E.book(G, 'opex', -60 * K * idx); E.sl(G, s, 'opex', -60 * K * idx); s.cond = Math.min(100, s.cond + 3); } else { E.book(G, 'hire', -p.amt); E.sl(G, s, 'hire', -p.amt); } break;
+    case 'cargoClaim': { const c = opt === 'settle' ? p.amt * 0.6 : Math.min(p.amt, 25 * K) + (r(G) < 0.3 ? p.amt * 0.2 : 0); E.book(G, 'claims', -c); E.sl(G, s, 'claims', -c); G.co.kpi.claims++; SG.BR.shift(G, p.ch, opt === 'settle' ? 6 : -3, opt === 'settle' ? 'Cargo claim settled quickly' : 'Cargo claim disputed', s); break; }
+    case 'loi': SG.BR.shift(G, p.ch, opt === 'wait' ? -4 : 2, opt === 'wait' ? 'Cargo held until the bills arrived' : 'Cargo released without waiting', s); if (opt === 'wait') { E.delay(G, s, 2 + 3 * r(G), 'weather'); } else if (r(G) < 0.04) { const c = (1 + 3 * r(G)) * MIL; E.book(G, 'claims', -c); E.sl(G, s, 'claims', -c); say(`${s.name}: misdelivery claim`, `The cargo was delivered to the wrong party; the LOI only partly responds. Cost $${(c / MIL).toFixed(1)}m.`, 'bad'); } break;
+    case 'speedClaim': if (s.emp) { s.emp.clm = (s.emp.clm || 0) + 1; SG.BR.shift(G, s.emp.ch, opt === 'clean' ? 4 : 0, 'Hull cleaned after a speed claim', s); } if (opt === 'clean') { E.book(G, 'opex', -60 * K * idx); E.sl(G, s, 'opex', -60 * K * idx); s.cond = Math.min(100, s.cond + 3); } else { E.book(G, 'hire', -p.amt); E.sl(G, s, 'hire', -p.amt); } break;
     case 'offspec': if (opt === 'debunker') { E.book(G, 'bunkers', -120 * K * idx); E.sl(G, s, 'bunkers', -120 * K * idx); E.delay(G, s, 2, 'weather'); } else if (r(G) < 0.3) E.decide(G, s, 'breakdown', { cost: E.cls(s).dd * 500 * K * idx, days: 8 }); break;
     case 'unpaid': if (E.unpaidResolve) E.unpaidResolve(G, s, p, opt); break;
+    case 'complaint': SG.BR.complaint(G, s, p, opt); break;
+    case 'renew': SG.BR.renew(G, s, p, opt); break;
     case 'reneg': E.renegResolve(G, s, p, opt); break;
     case 'cinOpt': E.cinOptResolve(G, s, p, opt); break;
     case 'covenant': if (E.covenantResolve) E.covenantResolve(G, p, opt); break;
@@ -659,7 +673,7 @@ E.contractsDay = G => {
   }
 };
 E.redeliver = (G, s) => {
-  const e = s.emp; s.emp = null; if (s.voy) { s.voy = null; }
+  const e = s.emp; SG.BR.ended(G, s, e); s.emp = null; if (s.voy) { s.voy = null; }
   if (s.port == null) s.port = SG.nearestPort(s.pos[0], s.pos[1]);
   s.pos = [SG.PORTS[s.port].lat, SG.PORTS[s.port].lon, 0];
   E.news(G, `${s.name} redelivered`, `${e.type === 'pool' ? 'Left the pool' : 'Charter with ' + e.ch + ' ended'} at ${SG.PORTS[s.port].name}.`, 'co', s.id);
@@ -805,6 +819,7 @@ E.monthEnd = G => {
   // SEEMP programme, TMSA programme
   const own = G.ships.filter(s => s.own !== 'tcin');
   E.book(G, 'ga', -SG.SEEMP[co.seemp].cost * K * own.length * idx / 12);
+  SG.BR.month(G); // offices abroad, marketing and memberships
   // insurance (Ch.10)
   let ins = 0, flag = 0;
   for (const s of own) { const q = E.insYear(G, s); ins += q.ins / 12; flag += q.flag / 12; E.sl(G, s, 'ins', -q.ins / 12); E.sl(G, s, 'flag', -q.flag / 12); }

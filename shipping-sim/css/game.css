@@ -333,3 +333,8 @@ fieldset{border-color:var(--line)}
 .card .ch:first-child{margin-top:-12px}.cii--{background:var(--soft);color:var(--ink)}
 .scenlist details{padding-left:16px}
 @media(min-width:1101px){nav.sub:not(.sub2):has(>button:nth-child(9)){gap:6px;padding-inline:10px}nav.sub:not(.sub2):has(>button:nth-child(9)) button{padding:0 9px;font-size:13px}}
+/* customers and brand */
+.hbar.br{grid-template-columns:minmax(140px,300px) minmax(0,1fr) 44px;padding:7px 0;border-top:1px solid var(--line)}.hbar.br:first-of-type{border-top:0}.hbar.br small{display:block;color:var(--mute);line-height:1.35}
+.brline{padding:8px 14px}.brline .row{gap:8px 14px}
+td .tag+.tag{margin-left:2px}
+@media (max-width:700px){.hbar.br{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 34px}}

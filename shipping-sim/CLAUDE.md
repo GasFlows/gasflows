@@ -16,12 +16,13 @@ session, and push at the end when asked.
 
 ## Code
 
-- `index.html` loads the scripts in a fixed order. Engine: data, land, scenarios, market, geo, engine, ops, charter, credit,
+- `index.html` loads the scripts in a fixed order. Engine: data, land, scenarios, market, geo, engine, ops, charter, brand, credit,
   termsheet, finhealth, repay, pe, stocks, stakes, ma, routes, miles, cargo, rivals-data, rivals, traffic. Interface: sprites, map, charts, look, ui, ui2, termsheet-ui, repay-ui,
-  rivals-ui, traffic-ui, markets-ui, stocks-ui, ma-ui, shiptypes. A new engine file also goes into `tools/load.js`.
+  rivals-ui, traffic-ui, markets-ui, stocks-ui, ma-ui, brand-ui, shiptypes. A new engine file also goes into `tools/load.js`.
 - Everything hangs off the global `SG`: `SG.E` engine, `SG.Market` markets, `SG.CP` charter terms, `SG.CR` lenders' credit desk,
   `SG.TS` loan term sheets, `SG.FH` financial
   health, `SG.RP` repayment plan and payment warnings, `SG.PE` private equity, `SG.SM` stock market, `SG.Inv` investments, `SG.SK` stakes in competitors (`G.stk`), `SG.MA` takeovers and subsidiaries (`G.ma`), `SG.Traffic` competitors' ships,
+  `SG.BR` customers, brand and network (`G.br`),
   `SG.LK` company look (house flag `G.logo`, ship colours and design `G.look`), `SG.U` interface.
 - The whole game is one plain object `G`, saved as JSON in the browser's localStorage. Long games reach 1 to 4 MB, so
   save slots are packed, and the monthly save too when room runs out: read both through `U.unpack`. Saves move between computers
@@ -77,6 +78,19 @@ values and returns, and through `fl` in `SG.DYN` how low rates can fall: measure
 The ledger closes each month into `G.ledHist` (360 months, older months summed in `G.ledOld`). The P&L rows are `PL`
 in `ui2.js`; lines below EBITDA are `BELOW` in `finhealth.js`. The cash flow statement (`cfTable` in `ui2.js`) adds up
 to the change in cash only if every flow is booked this way: run `tools/cash-audit.js` after touching money.
+
+## Customers and brand
+
+`js/brand.js`. Every charterer keeps an opinion of the company (`G.br.cust`, 0 to 100). `BR.mark` moves it after each voyage, contract
+cargo, charter or pool review, `BR.shift` after single events (claims, letters of indemnity, renegotiations, visits). The brand per region is
+the root of awareness times image (`BR.brand`): offices, marketing and conferences raise awareness, only service and reputation raise image.
+
+- They act through `BR.vol` (number of offers), `BR.weight` (who calls), `BR.direct` (business without a broker), `BR.terms`, `BR.vet`,
+  `BR.pool`, charter renewals and invitations to contracts. A new kind of employment needs a mark at its end and a delay hook (`BR.lost`).
+- It has its own random stream (`G.br.rng`). Network costs build up daily and are booked monthly under `mktg`; ending or reducing one costs
+  three months' notice, so that switching things on and off gains nothing.
+- Balance to keep: a company that ignores all this earns about what it did without the feature. A small network (one office, about $1.9m a year)
+  pays for itself from about 12 ships, the full one (about $14m) from about 35 mid-size ships. Freight never moves more than about 2% through it.
 
 ## Rules for content
 

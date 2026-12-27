@@ -79,7 +79,7 @@ CR.market = (G, id) => {
 // counts as fixed; open days earn the expected market rate, or in the downturn that rate cut by a bad swing.
 const overhead = G => { // shore costs per ship and day
   const h = G.ledHist.slice(-12), n = own(G).length; if (h.length < 3 || !n) return 1200;
-  return clamp(-h.reduce((a, r) => a + (r.ga || 0), 0) / h.length * 12 / 365 / n, 300, 2500);
+  return clamp(-h.reduce((a, r) => a + (r.ga || 0) + (r.mktg || 0), 0) / h.length * 12 / 365 / n, 300, 2500);
 };
 CR.forecast = (G, ships, years) => {
   const base = Array(years).fill(0), str = Array(years).fill(0), oh = overhead(G), one = {};

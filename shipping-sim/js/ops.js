@@ -55,7 +55,8 @@ E.marketVoyage = (G, cls, load, disch) => {
 E.myClasses = G => { const set = new Set(); for (const s of G.ships) set.add(s.cls); for (const n of G.nbs) if (n.deliv - G.day < 75) set.add(n.cls); return [...set]; };
 E.chartererFor = (G, c, period) => {
   const pool = SG.Rivals.clients(G, c.seg);
-  return SG.wpick(G, pool, x => (x.kind === 'major' ? 1.2 : x.kind === 'trader' ? 1.4 : 1) * (period && x.kind === 'trader' ? 0.6 : 1));
+  const w = pool.map(x => SG.BR.weight(G, x, period) * (x.kind === 'major' ? 1.2 : x.kind === 'trader' ? 1.4 : 1) * (period && x.kind === 'trader' ? 0.6 : 1));
+  return SG.wpick(G, pool, x => w[pool.indexOf(x)]);
 };
 E.mkOrder = (G, cls, opts = {}) => {
   const c = SG.CLASS[cls]; if (c.basis === 'tc') return null;
@@ -113,26 +114,26 @@ E.refreshMarkets = (G, init) => {
   G.cin = G.cin.filter(o => o.exp > G.day);
   G.snp = G.snp.filter(o => o.exp > G.day);
   for (const cls of mine) {
-    const c = SG.CLASS[cls];
-    const nOrd = c.basis === 'tc' ? 0 : Math.round(clamp(5 * cov, 2, 7));
+    const c = SG.CLASS[cls], vol = SG.BR.vol(G, cls); // satisfied customers and a good name bring more offers
+    const nOrd = c.basis === 'tc' ? 0 : Math.round(clamp(5 * cov * vol, 2, 9));
     let have = G.orders.filter(o => o.cls === cls && !o.coa && !o.for).length;
-    while (have < nOrd && (init || r(G) < 0.5)) { const o = E.mkOrder(G, cls, init ? { lcIn: 2 + 18 * r(G) } : {}); if (!o) break; G.orders.push(o); have++; }
+    while (have < nOrd && (init || r(G) < 0.5 * vol)) { const o = E.mkOrder(G, cls, init ? { lcIn: 2 + 18 * r(G) } : {}); if (!o) break; G.orders.push(SG.BR.direct(G, o)); have++; }
     // brokers circulate cargoes that suit each open ship's position and date
     if (c.basis !== 'tc') for (const s of G.ships.filter(x => x.cls === cls)) {
       const pos = E.openPos(G, s); if (!pos || pos.day > G.day + 20 || s.st === 'layup' || s.st === 'sold' || s.forSale) continue;
-      const mineN = G.orders.filter(o => o.for === s.id).length, want = Math.round(clamp(3 * cov, 1, 4));
-      for (let k = mineN; k < want && (init || r(G) < 0.6); k++) {
+      const mineN = G.orders.filter(o => o.for === s.id).length, want = Math.round(clamp(3 * cov * vol, 1, 5));
+      for (let k = mineN; k < want && (init || r(G) < 0.6 * vol); k++) {
         const lanes = E.lanes(G, cls); if (!lanes.length) break;
         const dist = l => l[0] === pos.port ? 0 : (SG.route(pos.port, l[0], { suez: true, panama: true }) || { nm: 9000 }).nm;
         const ln = SG.wpick(G, lanes, l => M.laneW(G, l) * Math.exp(-dist(l) / 2200));
         const eta = pos.day - G.day + dist(ln) / ((c.speed + 0.5) * 24) * 1.05;
         const o = E.mkOrder(G, cls, { lane: ln, lcIn: Math.max(1, eta + 3 * rn(G) + 1.5), exp: 3 + 6 * r(G) });
-        if (o) { o.for = s.id; G.orders.push(o); }
+        if (o) { o.for = s.id; G.orders.push(SG.BR.direct(G, o)); }
       }
     }
-    const nTc = c.basis === 'tc' ? Math.round(clamp(5 * cov, 2, 6)) : Math.round(clamp(3 * cov, 1, 4));
+    const nTc = c.basis === 'tc' ? Math.round(clamp(5 * cov * vol, 2, 8)) : Math.round(clamp(3 * cov * vol, 1, 5));
     let haveT = G.tcEnq.filter(o => o.cls === cls).length;
-    while (haveT < nTc && (init || r(G) < 0.25)) { G.tcEnq.push(E.mkTcEnq(G, cls)); haveT++; }
+    while (haveT < nTc && (init || r(G) < 0.25 * vol)) { G.tcEnq.push(SG.BR.direct(G, E.mkTcEnq(G, cls))); haveT++; }
   }
   while (G.cin.length < 14 && (init || r(G) < 0.3)) G.cin.push(E.mkCin(G, SG.pick(G, SG.CLASSES).id));
   let tries = 0; while (G.snp.length < 28 && (init || r(G) < 0.35) && tries++ < 60) { const x = E.mkSnp(G, SG.pick(G, SG.CLASSES).id); if (x) G.snp.push(x); }
@@ -248,14 +249,14 @@ E.vettingRisk = (G, s, kind, seg) => {
 // side: 'owner' means the player is the owner offering a ship (cargo order, TC enquiry, sale);
 // 'buyer' means the player is buying (charter-in, S&P purchase). Returns {res, rate, msg}.
 E.negotiate = (G, o, x, side, s) => {
-  const qual = side === 'owner' ? E.ownerQuality(G, s) * (0.97 + 0.03 * Math.min(1.2, E.cov(G, 'chartering'))) : 1;
+  const qual = side === 'owner' ? E.ownerQuality(G, s) * (0.97 + 0.03 * Math.min(1.2, E.cov(G, 'chartering'))) * (o.ch ? SG.BR.terms(G, o.ch) : 1) : 1;
   const lim = side === 'owner' ? o.lim * qual : o.lim / (0.99 + 0.01 * Math.min(1.2, E.cov(G, 'chartering')));
   const better = side === 'owner' ? (a, b) => a <= b : (a, b) => a >= b; // is player's price acceptable to them
   o.rounds++;
   if (better(x, lim)) { o.counter = x; return { res: 'accept', rate: x, msg: 'Accepted.' }; }
   const gap = side === 'owner' ? x / lim - 1 : lim / x - 1;
   const nRiv = o.rv ? o.rv.length : 1; // the longer the talks, the likelier a competitor closes the deal first
-  if (o.rounds >= 4 || gap > 0.25 || r(G) < (nRiv ? 0.05 + 0.025 * nRiv : 0.04) * o.rounds) {
+  if (o.rounds >= 4 || gap > 0.25 || r(G) < (nRiv ? 0.05 + 0.025 * nRiv : 0.04) * o.rounds * (side === 'owner' && o.ch ? SG.BR.patience(G, o.ch) : 1)) {
     o.dead = true; const won = SG.Rivals.lost(G, o);
     return { res: 'reject', won, msg: side === 'owner' ? `${o.ch || 'They'} fixed ${won ? 'with ' + won : 'elsewhere'}.` : won ? `${o.seller ? 'Sold' : 'Fixed'} to ${won}.` : o.seller ? 'Seller withdrew from negotiations.' : 'Owners fixed the ship elsewhere.' };
   }
@@ -284,7 +285,7 @@ E.fixVoyage = (G, s, o, rate, speedKey, avoid) => {
   if (!est) return { err: 'Ship not available' };
   G.orders = G.orders.filter(x => x !== o);
   const ch = SG.Rivals.client(G, o.ch) || { kind: 'trader', rating: 'BBB' };
-  const vr = E.vettingRisk(G, s, ch.kind, E.cls(s).seg);
+  const vr = SG.BR.vet(G, s, o.ch, E.vettingRisk(G, s, ch.kind, E.cls(s).seg));
   s.pendingFix = { o, rate, speedKey: speedKey || s.speed, avoid, est: { tce: est.tce, days: est.days }, subsDay: G.day + 1, vr, kind: 'voy' };
   s.speed = speedKey || s.speed;
   E.news(G, `${s.name} fixed on subjects`, `${o.cargo}, ${SG.PORTS[o.load].name} → ${SG.PORTS[o.disch].name} for ${o.ch} at ${E.fmtRate(o.basis, rate)}. ${vr > 0.05 ? 'Subject to charterers\' vetting approval.' : 'Subjects: stem/receivers\' approval.'}`, 'co', s.id);
@@ -296,6 +297,7 @@ E.liftSubs = (G, s) => {
   if (r(G) < p.vr) {
     E.news(G, `${s.name}: subjects failed`, `${p.o.ch} ${p.kind === 'tc' ? '' : ''}declined the ship on vetting/inspection. The fixture fails.`, 'bad', s.id);
     if (p.o.coa) G.orders.push(p.o);
+    if (p.kind !== 'pool') SG.BR.shift(G, p.o.ch, -3, 'Ship declined at vetting', s);
     if (!s.voy && s.st === 'idle') E.alert(G, `${s.name} is open again`, 'Subjects failed. Look for another employment.', s.id, true);
     return;
   }
@@ -358,7 +360,7 @@ E.autoFix = (G, s) => {
     if (tgt && tgt[0] !== pos) { E.reposition(G, s, tgt[0], 'eco'); return true; }
     return false;
   }
-  E.fixVoyage(G, s, best.o, best.o.fixedRate ?? best.o.mkt * 0.985, s.speed); return true;
+  E.fixVoyage(G, s, best.o, best.o.fixedRate ?? best.o.mkt * (best.o.direct ? 1 : 0.985) * SG.BR.terms(G, best.o.ch), s.speed); return true;
 };
 
 E.reposition = (G, s, port, speedKey) => {
@@ -376,18 +378,21 @@ E.coaLoad = (G, cls) => {
   const d = lanes.length ? lanes.reduce((a, l) => a + l[2] * E.marketVoyage(G, cls, l[0], l[1]).days, 0) / lanes.reduce((a, l) => a + l[2], 0) : 60;
   return { ships: n, can: Math.floor(n * 350 / d), has: G.coas.filter(k => k.cls === cls && k.done < k.n).reduce((a, k) => a + k.n / k.yrs, 0) };
 };
-E.coaQuote = (G, cls) => {
+E.coaQuote = (G, cls, opts = {}) => {
   const c = SG.CLASS[cls]; if (c.basis !== 'pt' && c.basis !== 'ws') return null;
   const load = E.coaLoad(G, cls), py = c.seg === 'dry' ? 6 : 5;
   if (!load.ships) return { err: `Charterers sign with owners who control a ship of this type. Buy or charter in ${SG.Rivals.an(cls)} first.` };
   if (load.has + py > Math.max(py, load.can)) return { err: `Your ships of this type can carry about ${load.can} cargoes a year, and ${Math.round(load.has)} are already under contract. Charterers want to see free ships.` };
   const lanes = E.lanes(G, cls); const ln = SG.pick(G, lanes);
-  const o = E.mkOrder(G, cls, { lane: ln });
-  const yrs = SG.pick(G, [1, 2]), n = yrs * py;
+  const o = E.mkOrder(G, cls, { lane: ln, ch: opts.ch || E.chartererFor(G, c, true) });
+  if (!opts.ch && SG.BR.v(G, o.ch) < 40) return { err: `${o.ch} is the only charterer looking for a contract today, and it is not happy with your service. Try again later, or win it back first (Company, Customers).` };
+  const yrs = SG.pick(G, opts.yrs || [1, 2]), n = yrs * py;
   // the freight that pays the forward earnings of the contract period, not today's
   const mv = E.marketVoyage(G, cls, ln[0], ln[1]), sp = G.mk.cur[cls].spot * K * mv.days, fwd = (M.forward(G, cls, 1, yrs * 12) * K * mv.days + mv.costs) / (sp + mv.costs);
   return { id: E.uid(G), cls, ch: o.ch, load: ln[0], disch: ln[1], cargo: ln[3], qty: o.qty, n, yrs, every: Math.round(yrs * 365 / n), basis: o.basis, flat: o.flat, rate: o.mkt * fwd * (0.96 + 0.04 * r(G)), comm: o.comm };
 };
+// today's spot freight for the voyage of a contract
+E.mkRateNow = (G, q) => { const mv = E.marketVoyage(G, q.cls, q.load, q.disch); if (!mv) return null; const v = (G.mk.cur[q.cls].spot * K * SG.Routes.dev(G, q.cls, q.load, q.disch) * mv.days + mv.costs) / (1 - COMM[q.basis]) / q.qty; return q.basis === 'ws' ? 100 * v / q.flat : v; };
 E.acceptCoa = (G, q) => { G.coas.push(Object.assign({}, q, { issued: 0, done: 0, next: G.day + 10, start: G.day })); E.news(G, `COA signed with ${q.ch}`, `${q.n} cargoes of ${q.cargo} over ${q.yrs} year(s) at ${E.fmtRate(q.basis, q.rate)}.`, 'co'); };
 E.coaRelet = (G, o) => {
   G.orders = G.orders.filter(x => x !== o);
@@ -396,7 +401,7 @@ E.coaRelet = (G, o) => {
   const diff = gross(o.mkt) * 1.02 - gross(o.fixedRate);
   E.book(G, 'freight', -diff);
   E.news(G, 'COA cargo relet to the market', `No ship nominated: the cargo was sub-let to a third-party owner at ${E.fmtRate(o.basis, o.mkt * 1.02)} against the COA rate of ${E.fmtRate(o.basis, o.fixedRate)}. ${diff > 0 ? 'Cost' : 'Gain'} $${Math.abs(diff / K).toFixed(0)}k.`, diff > 0 ? 'bad' : 'co');
-  const coa = G.coas.find(c => c.id === o.coa); if (coa) coa.done++;
+  const coa = G.coas.find(c => c.id === o.coa); if (coa) { coa.done++; SG.BR.relet(G, coa); }
 };
 
 // Charter-in (operator model)
@@ -820,8 +825,8 @@ E.forceSale = (G, l) => {
 };
 E.unpaidResolve = (G, s, p, opt) => {
   if (!s || !s.emp) return;
-  if (opt === 'withdraw') { E.news(G, `${s.name} withdrawn from ${p.ch}`, 'Notice of withdrawal served; the ship is free to trade.', 'co', s.id); s.emp.end = G.day; E.redeliver(G, s); }
-  else { if (r(G) < 0.55) { s.emp.def = false; E.book(G, 'hire', s.emp.rate * 7.5); E.sl(G, s, 'hire', s.emp.rate * 7.5); E.news(G, `${p.ch} pays`, 'Outstanding hire received.', 'co', s.id); } else { E.alert(G, `${p.ch} defaults`, 'Charterers are insolvent; the charter is terminated.', s.id, true); s.emp.end = G.day; E.redeliver(G, s); } }
+  if (opt === 'withdraw') { SG.BR.shift(G, p.ch, -15, 'Ship withdrawn for unpaid hire', s); E.news(G, `${s.name} withdrawn from ${p.ch}`, 'Notice of withdrawal served; the ship is free to trade.', 'co', s.id); s.emp.end = G.day; E.redeliver(G, s); }
+  else { if (r(G) < 0.55) { s.emp.def = false; SG.BR.shift(G, p.ch, 5, 'Patience with a late payment', s); E.book(G, 'hire', s.emp.rate * 7.5); E.sl(G, s, 'hire', s.emp.rate * 7.5); E.news(G, `${p.ch} pays`, 'Outstanding hire received.', 'co', s.id); } else { E.alert(G, `${p.ch} defaults`, 'Charterers are insolvent; the charter is terminated.', s.id, true); s.emp.end = G.day; E.redeliver(G, s); } }
 };
 
 // ---------- company policies (Ch.1, 2, 4, 5, 6, 8, 9, 10) ----------

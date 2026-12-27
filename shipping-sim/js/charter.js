@@ -245,7 +245,7 @@ E.fixTC = (G, s, o, t) => {
   const ch = SG.Rivals.client(G, o.ch) || { kind: 'trader' }, bb = o.type === 'bb';
   if (typeof t === 'number') t = { h: 'fixed', rate: t };
   t = JSON.parse(JSON.stringify(t)); if (t.esc) t.opex0 = t.opex0 ?? CP.opex0(G, s.cls);
-  const vr = E.vettingRisk(G, s, ch.kind, E.cls(s).seg) * (bb ? 0.4 : 0.8);
+  const vr = SG.BR.vet(G, s, o.ch, E.vettingRisk(G, s, ch.kind, E.cls(s).seg)) * (bb ? 0.4 : 0.8);
   s.pendingFix = { o, t, rate: CP.hireAt(t, G.mk.cur[s.cls].spot * K), subsDay: G.day + 2, vr, kind: 'tc', bb };
   E.news(G, `${s.name} fixed on subjects`, `${yt(o.yrs)} ${bb ? 'bareboat' : 'time'} charter to ${o.ch}: ${CP.describe(t)}. Subject to inspection${vr > 0.05 ? ' and vetting' : ''}.`, 'co', s.id);
   return { ok: true };
@@ -298,10 +298,11 @@ E.renegResolve = (G, s, p, opt) => {
   if (opt === 'cut') {
     const t = e.t || { h: 'fixed', rate: e.rate };
     if (t.h === 'fixed') t.rate = p.cut; else if (t.h === 'ps') t.base = Math.min(t.base, p.cut); else if (t.floor) t.floor = Math.min(t.floor, p.cut);
-    e.t = t; e.rate = CP.hireNow(G, s.cls, e); G.co.rep = Math.min(100, G.co.rep + 1);
+    e.t = t; e.rate = CP.hireNow(G, s.cls, e); G.co.rep = Math.min(100, G.co.rep + 1); SG.BR.shift(G, p.ch, 9, 'Hire cut agreed', s);
     E.news(G, `${s.name}: hire cut agreed`, `${p.ch} now pays ${CP.describe(t, true)} for the rest of the charter.`, 'co', s.id);
     return;
   }
+  SG.BR.shift(G, p.ch, -6, 'Hire cut refused', s);
   const ch = SG.Rivals.client(G, p.ch), keep = p.hhw ? 0.92 : (KEEP[ch ? ch.rating : 'BB'] ?? 0.5);
   if (r(G) < keep) { E.news(G, `${p.ch} keeps paying`, `${s.name}'s charter continues on the agreed terms.`, 'co', s.id); return; }
   const award = (p.hhw ? 0.5 : 0.25) * Math.max(0, p.rate - p.mkt) * Math.max(0, e.end - G.day);
