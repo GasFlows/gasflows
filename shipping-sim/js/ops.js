@@ -82,6 +82,7 @@ E.mkOrder = (G, cls, opts = {}) => {
   return o;
 };
 E.mkCin = (G, cls) => {
+  if (E.year(G) < (SG.CLASS[cls].nbFrom || 0) + 1) return E.mkCin(G, SG.pick(G, SG.CLASSES).id); // no such ships yet
   const c = SG.CLASS[cls]; const yrs = SG.pick(G, c.seg === 'lng' ? [0.5, 1, 2, 3] : [0.25, 0.5, 1, 2, 3]);
   const mkt = M.tc(G, cls, yrs) * K; const age = Math.round(2 + 15 * r(G));
   const lanes = E.lanes(G, cls); const port = lanes.length ? SG.pick(G, lanes)[1] : SG.pick(G, SG.BOX_HUBS);
@@ -93,6 +94,7 @@ E.mkSnp = (G, cls, atAge) => {
   const c = SG.CLASS[cls];
   let age = atAge ?? Math.round((0.5 + 20 * Math.pow(r(G), 1.2)) * 10) / 10; age = Math.min(age, c.life - 2);
   if (c.id === 'LNG174') age = Math.min(age, Math.max(0.5, E.year(G) - 2014));
+  if (c.id === 'ULCV') { if (E.year(G) < 2008) return null; age = Math.min(age, E.year(G) - 2007); }
   if (c.id === 'LNG145') age = Math.max(age, E.year(G) - 2008);
   if (c.id === 'LNG160') age = clamp(age, E.year(G) - 2016, E.year(G) - 2003);
   if (age < 0.3 || age > c.life - 1) return null;
@@ -136,6 +138,7 @@ E.refreshMarkets = (G, init) => {
     while (haveT < nTc && (init || r(G) < 0.25 * vol)) { G.tcEnq.push(SG.BR.direct(G, E.mkTcEnq(G, cls))); haveT++; }
   }
   while (G.cin.length < 14 && (init || r(G) < 0.3)) G.cin.push(E.mkCin(G, SG.pick(G, SG.CLASSES).id));
+  for (const id of SG.LN.wanted(G)) if (G.cin.filter(o => o.cls === id).length < 4 && r(G) < 0.4) G.cin.push(E.mkCin(G, id)); // brokers look for ships for your lines
   let tries = 0; while (G.snp.length < 28 && (init || r(G) < 0.35) && tries++ < 60) { const x = E.mkSnp(G, SG.pick(G, SG.CLASSES).id); if (x) G.snp.push(x); }
   SG.Rivals.tag(G); // name the owners and sellers, and the competitors who quote for the same business
   G.cin.sort((a, b) => a.cls.localeCompare(b.cls)); G.snp.sort((a, b) => a.cls.localeCompare(b.cls) || a.age - b.age);
@@ -149,7 +152,7 @@ E.marketsDay = G => {
     if (s.st === 'sold' && G.day >= s.saleDay) E.completeSale(G, s);
     if (s.st === 'scrapping' && G.day >= s.saleDay) E.completeScrap(G, s);
     // technical department books special surveys; chartering department re-tries auto-employment
-    if (G.co.autoDock && s.own !== 'tcin' && !s.pendingDock && s.st !== 'dock' && s.st !== 'sold' && s.st !== 'scrapping' && !(s.voy && s.voy.kind === 'dock') && E.nextDock(G, s) - G.day < 75) E.goDock(G, s, G.co.autoDock);
+    if (G.co.autoDock && s.own !== 'tcin' && !s.pendingDock && s.st !== 'dock' && s.st !== 'sold' && s.st !== 'scrapping' && !(s.voy && s.voy.kind === 'dock') && E.nextDock(G, s) - G.day < SG.LN.dockAhead(G, s)) E.goDock(G, s, G.co.autoDock);
     if (s.auto && s.st === 'idle' && !s.voy && !s.pendingFix && (G.day + s.id) % 2 === 0) E.autoFix(G, s);
   }
   for (const d of G.snpDeals || []) if (G.day >= d.deliv && !d.done) E.snpDeliver(G, d);
@@ -273,6 +276,7 @@ E.canFix = (G, s, o) => {
   if (s.st === 'sold' || s.st === 'scrapping' || s.forSale) return 'Ship is being sold';
   if (s.st === 'layup') return 'Ship is laid up';
   if (s.classSusp) return 'Class suspended: dry-dock first';
+  if (s.emp && s.emp.type === 'line') return 'Ship sails on your liner service';
   if (s.emp && s.emp.type !== 'spot') return 'Ship is on period employment';
   if (s.pendingFix || s.nextFix) return 'Ship already has a next fixture';
   if (s.cls !== o.cls) return 'Wrong ship type';
@@ -329,6 +333,7 @@ E.canFixTC = (G, s) => {
   if (s.st === 'layup') return 'Ship is laid up';
   if (s.classSusp) return 'Class suspended';
   if (s.pendingFix || s.nextFix) return 'Ship already has a next fixture';
+  if (s.emp && s.emp.type === 'line') return 'Sails on your liner service';
   if (s.emp && ['tc', 'bb', 'pool'].includes(s.emp.type)) return 'Already on period employment';
   if (s.voy || s.st !== 'idle') return 'Must be open (idle) to deliver';
   return null;
@@ -491,6 +496,7 @@ E.completeSale = (G, s) => {
   E.news(G, `${s.name} delivered to ${s.buyer ? SG.Rivals.name(G, s.buyer) : 'buyers'}`, `Proceeds $${(price / MIL).toFixed(1)}m; book ${price - comm - s.bv >= 0 ? 'gain' : 'loss'} $${(Math.abs(price - comm - s.bv) / MIL).toFixed(1)}m.`, 'co');
 };
 E.scrapShip = (G, s, green) => {
+  if (s.emp && s.emp.type === 'line') return 'She sails on one of your lines. Take her off the line first.';
   if (!green && SG.FLAG[s.flag].eu && E.year(G) >= 2019) return 'EU Ship Recycling Regulation: EU-flagged ships must use an approved (green) yard';
   s.st = 'scrapping'; s.green = green; s.saleDay = G.day + 25; s.voy = null; s.emp = null;
   s.salePrice = E.cls(s).ldt * G.mk.cur.scrap * (green ? 0.8 : 1);

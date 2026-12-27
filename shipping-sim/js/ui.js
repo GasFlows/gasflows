@@ -161,7 +161,7 @@ U.header = () => {
   if (tick !== U.tick) { U.tick = tick; $('#ticker').innerHTML = '<span>Spot market</span>' + tick; }
   const n = G.decisions.length; const b = $('#tab-bridge .badge'); b.textContent = n || ''; b.hidden = !n;
 };
-const TABS = ['bridge', 'fleet', 'charter', 'snp', 'nb', 'markets', 'types', 'rank', 'finance', 'company', 'news'];
+const TABS = ['bridge', 'fleet', 'charter', 'liner', 'snp', 'nb', 'markets', 'types', 'rank', 'finance', 'company', 'news'];
 U.views = {};
 U.render = (force) => {
   if (!G) return;
@@ -199,7 +199,7 @@ const status = s => {
   let t;
   if (!v || !L) t = `Open at ${F.pn(s.port)}`;
   else if (L.k === 'sea') t = `${L.laden ? 'Laden' : 'Ballast'} to ${F.pn(L.to)}, ETA ${F.date(L.d0 + L.days)}`;
-  else t = ({ load: 'Loading at ', disch: 'Discharging at ', dock: 'Dry dock at ', call: 'In port at ', wait: 'Waiting at ' }[L.op] || 'At ') + F.pn(L.at) + (L.op === 'load' && L.early && G.day < L.d0 + L.early ? ' (waiting for laycan)' : '') + (L.op === 'dock' ? ' until ' + F.date(L.d0 + L.days) : '');
+  else t = ({ load: 'Loading at ', disch: 'Discharging at ', dock: 'Dry dock at ', call: 'In port at ', line: 'Loading and discharging at ', wait: 'Waiting at ' }[L.op] || 'At ') + F.pn(L.at) + (L.op === 'load' && L.early && G.day < L.d0 + L.early ? ' (waiting for laycan)' : '') + (L.op === 'dock' ? ' until ' + F.date(L.d0 + L.days) : '');
   if (s.offUntil > G.day) t += ' · off-hire';
   return t;
 };
@@ -209,6 +209,7 @@ const empText = s => {
   if (!e) t = s.st === 'idle' ? 'No employment' : s.voy && s.voy.kind === 'ballast' ? 'Repositioning' : s.voy && s.voy.kind === 'dock' ? 'Technical off-hire' : '';
   else if (e.type === 'spot' || e.type === 'coa') { const f = s.voy && s.voy.fix; t = f ? `${e.type === 'coa' ? 'COA' : 'Voyage charter'}: ${f.cargo} for ${f.ch} at ${F.rate(f.basis, f.rate)}` : 'Spot'; }
   else if (e.type === 'tc' || e.type === 'bb') t = `${e.type === 'bb' ? 'Bareboat' : 'Time charter'} to ${e.ch} until ${F.date(e.end)}: ${e.t && e.t.h !== 'fixed' ? SG.CP.describe(e.t, true) + `, now ${F.d(e.rate)}/day` : F.d(e.rate) + '/day'}${e.t && e.t.hhw ? ', hell and high water' : ''}${e.t && e.t.opt && !e.optDone ? `, charterer's option ${yrs(e.t.opt.yrs)} at ${F.d(e.t.opt.rate)}` : ''}`;
+  else if (e.type === 'line') { const l = SG.LN.of(G, s), n = SG.LN.onboard(s); t = l ? `${l.name}${n > 1 ? `, ${F.n(Math.round(n))} TEU on board` : ''}${e.leave ? ', leaving the line' : ''}` : ''; }
   else if (e.type === 'pool') t = `${SG.CLASS[s.cls].name} pool${e.end ? ', leaving ' + F.date(e.end) : ''}`;
   if (s.pendingFix) t += (t ? ' · ' : '') + 'new fixture on subjects';
   if (s.nextFix) t += (t ? ' · ' : '') + `next: ${s.nextFix.o.cargo} ${F.pn(s.nextFix.o.load)} → ${F.pn(s.nextFix.o.disch)}`;
@@ -256,7 +257,7 @@ U.bridgeSide = () => {
   if (open.length) h += `<div class="panel tight"><h3>Open ships</h3>${open.map(s => `<div class="li"><span>${segDot(SG.CLASS[s.cls].seg)}<b>${esc(s.name)}</b> <span class="mute">at ${esc(F.pn(s.port))}</span></span><button data-a="${SG.CLASS[s.cls].basis === 'tc' ? 'employtc' : 'employ'}" data-id="${s.id}">Employ</button></div>`).join('')}</div>`;
   E.pruneAlerts(G);
   if (G.alerts.length) h += `<div class="panel tight"><h3>Alerts</h3>${G.alerts.slice(0, 5).map(a => `<div class="li alert"><span><b>${esc(a.t)}</b><small>${F.date(a.d)} · ${esc(a.x)}</small></span><button class="ghost" data-a="dismiss" data-id="${a.id}" aria-label="Dismiss">×</button></div>`).join('')}</div>`;
-  h += U.scenPanel(G, false);
+  h += U.scenPanel(G, false) + U.lineBrief(G);
   // market pulse
   const mine = [...new Set(act.map(s => s.cls))];
   const show = (mine.length ? mine : ['CAPE', 'VLCC', 'MR', 'VLGC', 'LNG174', 'NPMX']).slice(0, 7);
@@ -350,11 +351,12 @@ const shipHtml = s => {
   h += `<section class="ms"><h3>Employment</h3><div class="row wrap">`;
   if (!busy) {
     if (c.basis !== 'tc') h += `<button data-a="employ" data-id="${s.id}">Voyage cargoes</button>`;
-    if (own || c.basis === 'tc') h += `<button class="ghost" data-a="employtc" data-id="${s.id}">Period charter enquiries</button>`;
+    if ((own || c.basis === 'tc') && !SG.LN.of(G, s)) h += `<button class="ghost" data-a="employtc" data-id="${s.id}">Period charter enquiries</button>`;
+    if (c.seg === 'box') h += U.lineBox(G, s);
     if (c.basis !== 'tc') h += s.emp && s.emp.type === 'pool' ? (s.emp.end ? '' : `<button class="ghost" data-a="leavepool" data-id="${s.id}">Give pool notice</button>`) : (!emp && !s.pendingFix && s.st !== 'layup' ? `<button class="ghost" data-a="joinpool" data-id="${s.id}">Join the ${esc(c.name)} pool</button>` : '');
   }
-  h += `</div><label class="chk"><input type="checkbox" id="auto-${s.id}" data-c="auto" data-id="${s.id}" ${s.auto ? 'checked' : ''}> Let the chartering department employ her automatically when open</label>`;
-  if (!busy && s.st === 'idle' && !s.voy) h += `<div class="row wrap"><label>Reposition in ballast to ${sel('repo', Object.values(SG.PORTS).filter(p => E.canReach(G, s, p.id)).sort((a, b) => a.name.localeCompare(b.name)).map(p => [p.id, p.name]), s.port)}</label><button class="ghost" data-a="repo" data-id="${s.id}">Sail</button></div>`;
+  h += '</div>'; if (!SG.LN.of(G, s)) h += `<label class="chk"><input type="checkbox" id="auto-${s.id}" data-c="auto" data-id="${s.id}" ${s.auto ? 'checked' : ''}> Let the chartering department employ her automatically when open</label>`;
+  if (!busy && s.st === 'idle' && !s.voy) h += `<div class="row wrap"><label>Reposition in ballast to ${sel('repo', Object.values(SG.PORTS).filter(p => (!p.box || c.seg === 'box') && E.canReach(G, s, p.id)).sort((a, b) => a.name.localeCompare(b.name)).map(p => [p.id, p.name]), s.port)}</label><button class="ghost" data-a="repo" data-id="${s.id}">Sail</button></div>`;
   h += `</section>`;
   if (U.shipOpex) h += U.shipOpex(s);
   if (U.shipEarn) h += U.shipEarn(s);
@@ -388,7 +390,7 @@ U.views.charter = () => {
 };
 const voyView = () => {
   const ships = tradeable();
-  if (!ships.length) return `<div class="empty"><p>You need a bulker, tanker, gas carrier or LNG carrier to fix voyage cargoes. Container ships work on time charters only.</p></div>`;
+  if (!ships.length) return `<div class="empty"><p>You need a bulker, tanker, gas carrier or LNG carrier to fix voyage cargoes. Containerships work on time charters or on your own <button class="link" data-a="go" data-t="liner">liner services</button>.</p></div>`;
   if (!U.chShip || !ships.find(s => s.id === U.chShip)) U.chShip = (ships.find(s => s.st === 'idle' && !s.pendingFix) || ships[0]).id;
   const s = E.ship(G, U.chShip), c = SG.CLASS[s.cls];
   let h = `<div class="chips scroll">${ships.map(x => `<button data-a="chship" data-id="${x.id}" aria-pressed="${x.id === s.id}">${segDot(SG.CLASS[x.cls].seg)}${esc(x.name)}<small>${esc(x.st === 'idle' && !x.voy ? 'open ' + F.pn(x.port) : status(x).split(',')[0])}</small></button>`).join('')}</div>`;
@@ -661,7 +663,7 @@ $('#shq').innerHTML = SG.HQS.map(h => `<option value="${h.id}" ${h.id === 'PIR' 
 ['syear', 'sstart', 'scap', 'shq'].forEach(id => { $('#' + id).addEventListener('input', U.setupPreview); $('#' + id).addEventListener('change', U.setupPreview); });
 $('#shist').addEventListener('change', U.setupMode);
 $('#setupform').addEventListener('submit', e => { e.preventDefault(); U.newGame(); });
-$('#continue').addEventListener('click', () => { try { G = JSON.parse(SG.reviveSave(U.unpack(U.store.get(KEY)))); U.enter(); } catch (err) { U.toast('Could not load', 'The saved game is damaged.'); } });
+$('#continue').addEventListener('click', () => { try { G = SG.readSave(U.unpack(U.store.get(KEY))); U.enter(); } catch (err) { U.toast('Could not load', 'The saved game is damaged.'); } });
 
 // label stacked table cells on phones; keep the sticky tab bar under the header
 new MutationObserver(() => { for (const c of document.querySelectorAll('.stack td:not([data-l])')) { let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan; const t = c.closest('table'); c.dataset.l = (t.tHead && t.tHead.rows[0].cells[i] ? t.tHead.rows[0].cells[i].textContent : ''); } }).observe(document.body, { childList: true, subtree: true });

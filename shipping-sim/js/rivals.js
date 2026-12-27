@@ -522,7 +522,7 @@ R.me = (G, only) => {
   for (const r of G.ledHist.slice(-12)) for (const k in r) L[k] = (L[k] || 0) + r[k];
   const g = k => L[k] || 0;
   a.fv = fv / MIL; a.assets = (fv + Math.max(0, nbv) + Math.max(0, hm) + Math.max(0, G.co.cash) + (SG.Inv ? SG.Inv.total(G) : 0)) / MIL; a.debt = debt / MIL; a.cash = G.co.cash / MIL; a.nav = E.nav(G) / MIL; a.ltv = fv ? debt / fv : 0;
-  a.rev = (g('freight') + g('dem') + g('hire') + g('pool')) / MIL; a.net = 0; a.eb = 0;
+  a.rev = (g('freight') + g('dem') + g('hire') + g('pool') + g('box')) / MIL; a.net = 0; a.eb = 0;
   for (const k in L) if (k !== 'm' && !k.startsWith('cf_')) { a.net += L[k] / MIL; if (!['dep', 'interest', 'prefdiv', 'fin', 'gain', 'hedge', 'dd', 'invinc', 'invgain'].includes(k)) a.eb += L[k] / MIL; }
   return a;
 };

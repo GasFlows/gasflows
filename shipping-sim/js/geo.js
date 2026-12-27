@@ -102,5 +102,5 @@ SG.routeLine = r => {
   }
   return out;
 };
-SG.nearestPort = (lat, lon, list) => { let best = null, bd = 1e9; for (const id of list || Object.keys(SG.PORTS)) { const d = gc([lat, lon], pts[id]); if (d < bd) { bd = d; best = id; } } return best; };
+SG.nearestPort = (lat, lon, list) => { let best = null, bd = 1e9; for (const id of list || Object.keys(SG.PORTS).filter(p => !SG.PORTS[p].box)) { const d = gc([lat, lon], pts[id]); if (d < bd) { bd = d; best = id; } } return best; };
 })();

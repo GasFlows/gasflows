@@ -109,6 +109,17 @@ M.init = (G, startDay, mode) => {
   M.daily(G, startDay);
 };
 
+// a class added to the game after a save was made: its market takes the course of the next smaller one of its segment
+M.adopt = G => {
+  for (const c of SG.CLASSES) {
+    if (G.mk.sim.cls[c.id]) continue;
+    const o = SG.CLASSES.filter(x => x.seg === c.seg && G.mk.sim.cls[x.id]).pop(), a = G.mk.sim.cls[o.id], kr = c.lrBase / o.lrBase, kn = c.nbBase / o.nbBase, cp = x => JSON.parse(JSON.stringify(x));
+    const n = G.mk.sim.cls[c.id] = cp(a); for (const k of ['spot', 'tc1']) n[k] = a[k].map(v => v * kr); n.nb = a.nb.map(v => v * kn); G.mk.noise[c.id] = { s: 0, t: 0 };
+    if (G.mk.fund[o.id]) { const f = G.mk.fund[c.id] = cp(G.mk.fund[o.id]); f.nb *= kn; if (f.w0) { const m = G.mk.cur.m; f.w0 *= SG.Miles.days(G, c.id, m) / SG.Miles.days(G, o.id, m); } }
+    const q = cp(G.mk.cur[o.id]); delete q._p; q.spot *= kr; q.tc1 *= kr; q.nb *= kn; q.lr *= kr; q.be = (q.nb * 0.0897 * 1000) / 365 + c.run * G.mk.cur.opexIdx / 1000; G.mk.cur[c.id] = q;
+  }
+};
+
 // month value getters (history for months before simStart, simulation after)
 const histG = (k, m) => MH[k][clamp(m, 0, NM - 1)];
 M.g = (G, k, m) => m < G.mk.simStart ? histG(k, m) : G.mk.sim.g[k][m - G.mk.simStart];

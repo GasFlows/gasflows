@@ -21,6 +21,25 @@ const ZONES = [
   { tag: 'bsea', lat: 43.5, lon: 34, r: 4.5, label: 'Black Sea war risk' }, { tag: 'gog', lat: 3, lon: 4, r: 5, label: 'Gulf of Guinea piracy' },
 ];
 
+// a still map of a rotation: ports numbered in the order of the calls, seen as large as the panel allows
+MAP.rotation = (cv, ports, routes) => {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(200, r.width), H = Math.max(140, r.height), x = cv.getContext('2d'); cv.width = W * dpr; cv.height = H * dpr;
+  const m = {}; readCol(m); const C = m.col, lines = []; let end = null, pos = [];
+  const near = (lo, ref) => ref == null ? lo : lo + 360 * Math.round((ref - lo) / 360);
+  routes.forEach((rt, i) => { const L = MAP.lineOf(rt), s = near(L[0][1], end) - L[0][1], q = L.map(([la, lo]) => [la, lo + s]); lines.push(q); pos[i] = q[0]; end = q[q.length - 1][1]; });
+  if (!routes.length) pos = ports.map(p => [SG.PORTS[p].lat, SG.PORTS[p].lon]);
+  const all = lines.flat().concat(pos); if (!all.length) all.push([20, 60]);
+  let a0 = 90, a1 = -90, o0 = 999, o1 = -999; for (const [la, lo] of all) { a0 = Math.min(a0, la); a1 = Math.max(a1, la); o0 = Math.min(o0, lo); o1 = Math.max(o1, lo); }
+  const pad = 26, k = Math.min((W - 2 * pad) / Math.max(8, o1 - o0), (H - 2 * pad) / Math.max(5, a1 - a0), 26), cx = (o0 + o1) / 2, cy = (a0 + a1) / 2, xy = (la, lo) => [W / 2 + (lo - cx) * k, H / 2 - (la - cy) * k];
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = C.sea; x.fillRect(0, 0, W, H); const P = landPath();
+  for (const o of [-720, -360, 0, 360, 720]) { x.setTransform(k * dpr, 0, 0, k * dpr, (W / 2 + (o - cx) * k) * dpr, (H / 2 + cy * k) * dpr); x.fillStyle = C.land; x.fill(P); x.strokeStyle = C.coast; x.lineWidth = 0.8 / k; x.stroke(P); }
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.lineJoin = 'round'; x.strokeStyle = C.acc; x.lineWidth = 2;
+  lines.forEach(q => { x.beginPath(); q.forEach(([la, lo], j) => { const [X, Y] = xy(la, lo); j ? x.lineTo(X, Y) : x.moveTo(X, Y); }); x.stroke(); });
+  x.font = '600 11px "Montserrat", sans-serif'; const seen = {}, put = []; ports.forEach((p, i) => { (seen[p] = seen[p] || []).push(i + 1); });
+  pos.forEach(([la, lo], i) => { const p = ports[i]; if (seen[p][0] !== i + 1) return; const [X, Y] = xy(la, lo); x.fillStyle = C.acc; x.beginPath(); x.arc(X, Y, 4, 0, 7); x.fill(); x.strokeStyle = C.halo; x.lineWidth = 1.5; x.stroke(); put.push([X, Y, `${seen[p].join(', ')} ${SG.PORTS[p].name}`]); });
+  const box = []; for (const [X, Y, t] of put) { const w = x.measureText(t).width, c = [[X + 7, Y + 4], [X - 7 - w, Y + 4], [X - w / 2, Y - 9], [X - w / 2, Y + 17]].find(([a, b]) => a > 2 && a + w < W - 2 && b > 10 && b < H - 2 && !box.some(q => a < q[2] && a + w > q[0] && b - 10 < q[3] && b + 3 > q[1])); if (!c) continue; box.push([c[0], c[1] - 10, c[0] + w, c[1] + 3]); x.lineWidth = 3; x.strokeStyle = C.sea; x.strokeText(t, c[0], c[1]); x.fillStyle = C.label; x.fillText(t, c[0], c[1]); }
+};
+
 MAP.create = (canvas, onSelect) => {
   const m = { canvas, ctx: canvas.getContext('2d'), lon0: 62, lat0: 14, k: 3, w: 300, h: 200, dpr: 1, sel: null, hov: null, hits: [], vis: [], col: {}, colAge: 0, off: new Set(), co: null, frev: 0, key: '', idle: 0, onSelect, ptr: new Map(), moved: 0 };
   const fit = () => { m.k = Math.max(1.4, m.w / 300); };
@@ -135,14 +154,18 @@ MAP.draw = (m, G, t) => {
   const drawShip = (cls, lat, lon, hdg, L, o) => { const [x, y] = m.xy(lat, lon); if (x < -30 || x > m.w + 30 || y < -30 || y > m.h + 30) return null; ctx.save(); ctx.translate(x, y); SG.SP.top(ctx, cls, hdg, L, o); ctx.restore(); return [x, y]; };
   // the chosen main route lies under the ships
   if (G && m.line) { ctx.strokeStyle = C.route; ctx.globalAlpha = 0.55; ctx.lineWidth = 5; ctx.lineJoin = 'round'; stroke(m, m.line); ctx.globalAlpha = 1; }
+  // your liner services
+  if (G && G.ln && G.ln.lines.length) { ctx.strokeStyle = C.acc; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.globalAlpha = 0.5; for (const L of G.ln.lines) for (const g of SG.LN.legs(G, L.ports, SG.CLASS[L.cls])) if (g.rt) stroke(m, MAP.lineOf(g.rt)); ctx.globalAlpha = 1; }
   if (G) rivals(m, G, t);
   // ports
   const busy = new Set(); if (G) for (const s of G.ships) { if (s.port) busy.add(s.port); if (s.voy) for (const L of s.voy.legs) if (L.at) busy.add(L.at); }
+  if (G && G.ln) for (const L of G.ln.lines) for (const p of L.ports) busy.add(p);
   ctx.font = '500 10.5px "Montserrat", sans-serif'; ctx.textAlign = 'left';
   const vis = [];
   for (const p of Object.values(SG.PORTS)) {
     const [x, y] = m.xy(p.lat, p.lon); if (x < -40 || x > m.w + 40 || y < -20 || y > m.h + 20) continue;
-    const b = busy.has(p.id) || (m.mark && m.mark(p.id)); vis.push({ p, x, y, b, pri: b ? 0 : p.hub ? 1 : 2 });
+    const b = busy.has(p.id) || (m.mark && m.mark(p.id)); if (p.box && !b && m.k < 5) continue; // container ports appear closer in
+    vis.push({ p, x, y, b, pri: b ? 0 : p.hub ? 1 : 2 });
     ctx.fillStyle = b ? C.acc : C.label; ctx.globalAlpha = b ? 1 : 0.65; ctx.beginPath(); ctx.arc(x, y, b ? 3.2 : 2.2, 0, 7); ctx.fill();
   }
   // labels: busy ports first, then hubs; skip any label that would overlap one already placed

@@ -302,6 +302,20 @@ SG.SHIPINFO = {
     play: 'Long charters, often 5–10 years, to the top liner companies. Charter rates exploded in the container boom of 2021–22.',
     mw: [30, 45], crew: 23, spaces: 'About 10 holds',
   },
+  ULCV: {
+    aka: 'Ultra-large containership (ULCV), about 14,500–24,000 TEU',
+    what: 'The largest containerships afloat. They carry a box more cheaply than any other ship, but only when they sail full between the biggest ports.',
+    cargo: 'Containers',
+    trades: 'Far East to Northern Europe and the Mediterranean',
+    hull: 'Twin-island design with the bridge forward of the funnel, 23–24 container rows across',
+    gear: 'Gearless',
+    engine: 'One two-stroke diesel engine of about 45–60 MW, designed for 20–23 knots',
+    fuel: 'Heavy fuel oil with scrubbers or 0.5% sulphur fuel; many newer ships burn LNG',
+    ports: 'Only deep-water hubs with cranes that reach 24 rows; too wide for the Panama Canal',
+    hist: 'The first ship above 14,500 TEU entered service in 2006. Each size step lowered the cost per slot, and since 2015 this size has dominated the Asia–Europe trade.',
+    play: 'Built for your own mainline service: lowest cost per container, highest risk when the ship sails half empty. Feeder lines help to fill her.',
+    mw: [45, 60], crew: 25, spaces: '11–12 holds',
+  },
 };
 
 // ---------- helpers ----------
@@ -341,7 +355,7 @@ const fits = (g, c, key) => {
 // how the game's own ships of the type use the canals (commercial practice, not only physics)
 const use = (g, c, key) => {
   if (key === 'suez') return c.suez ? '' : 'Laden ships of this type go round the Cape: the toll and the draft limit cost more than the shorter route saves. In ballast she may use the canal.';
-  if (key === 'panama') return c.panama === 'no' ? 'Not used by ships of this type: her trades do not need it, and a part cargo through the canal rarely pays.' : c.panama === 'neo' && !E.panamaOk(g, c) ? 'Only after the larger locks open in June 2016.' : '';
+  if (key === 'panama') return c.beam > 51.25 ? '' : c.panama === 'no' ? 'Not used by ships of this type: her trades do not need it, and a part cargo through the canal rarely pays.' : c.panama === 'neo' && !E.panamaOk(g, c) ? 'Only after the larger locks open in June 2016.' : '';
   return '';
 };
 

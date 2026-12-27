@@ -91,12 +91,16 @@ SG.CLASSES = [
   { id: 'NPMX',  seg: 'box', name: 'Neo-Panamax box', size: '9,000 TEU', dwt: 110000, cap: 9000, unit: 'TEU', ldt: 30000, speed: 21, cons: 140, opex: [3090, 790, 930], gt: 95000, port: 150000, panama: 'neo', suez: true, basis: 'tc', dd: 1.8, life: 25,
     tc1:  [30,28,22,32,45,48,40,42,38,18,25,32,20,20,22,28,15,18,22,25,28,85,100,50,60,60],
     nb:   [75,73,70,78,90,100,103,105,110,85,85,88,84,80,82,85,80,78,82,85,85,100,115,112,112,110] },
+  // (new classes only at the end of the list: saves refer to classes by their place in it)
+  { id: 'ULCV',  seg: 'box', name: 'Ultra-large box ship', size: '20,000 TEU', dwt: 210000, cap: 20000, unit: 'TEU', ldt: 62000, speed: 22, cons: 215, opex: [3280, 1250, 1500], gt: 210000, port: 230000, panama: 'no', suez: true, basis: 'tc', dd: 2.8, life: 25, nbFrom: 2006,
+    tc1:  [50,47,37,53,74,79,66,69,63,31,42,53,34,34,37,46,26,31,37,42,47,135,158,82,98,98],
+    nb:   [135,131,126,140,160,176,180,184,192,152,150,154,146,140,144,150,144,142,148,152,152,180,212,215,218,215] },
 ];
 // Long-run equilibrium 1-year TC rate in 2020 dollars ($000/day): anchors the simulated future. At or below the median of the record and close
 // to what a new ship costs to own and run, so that the average ship earns a modest return and the good years make the difference.
 // LNG: the rate of the best design of the day; the older designs follow SG.LNG_TECH from year to year (M.lrBase).
 SG.LR = { CAPE: 18.5, KMAX: 13, UMAX: 12.5, HANDY: 11.5, VLCC: 33, SUEZ: 25, AFRA: 21, LR2: 22, LR1: 18.5, MR: 16.3, CH38: 18.6, CH19: 14.5,
-  VLGC: 30, MGC: 22, LNG174: 68, LNG160: 38, LNG145: 16, FEED: 12.3, PMAX: 18.2, NPMX: 30 };
+  VLGC: 30, MGC: 22, LNG174: 68, LNG160: 38, LNG145: 16, FEED: 12.3, PMAX: 18.2, NPMX: 30, ULCV: 50 };
 // How the market of each segment behaves.
 // k: how steeply rates climb when ships run short · fl: how low rates fall before owners lay ships up, as a share of running costs (segments working under contracts hardly fall below them)
 // sh: lasting shocks to demand each month · sw: passing swings in demand (share left after a month, size)
@@ -116,15 +120,15 @@ SG.DYN = {
 // Size of the monthly surprises in spot earnings: larger ships have fewer cargoes and ports to choose from and swing far more than small ones;
 // chemical tankers and mid-size gas carriers work largely under contracts. Containerships are hired by the period: no spot market.
 SG.SVOL = { CAPE: 0.22, KMAX: 0.14, UMAX: 0.115, HANDY: 0.085, VLCC: 0.22, SUEZ: 0.19, AFRA: 0.185, LR2: 0.17, LR1: 0.15, MR: 0.14, CH38: 0.045, CH19: 0.035,
-  VLGC: 0.18, MGC: 0.06, LNG174: 0.20, LNG160: 0.21, LNG145: 0.23, FEED: 0.02, PMAX: 0.024, NPMX: 0.024 };
+  VLGC: 0.18, MGC: 0.06, LNG174: 0.20, LNG160: 0.21, LNG145: 0.23, FEED: 0.02, PMAX: 0.024, NPMX: 0.024, ULCV: 0.024 };
 // How strongly each size feels the swings of its segment, in the replayed months and in the simulation
-SG.AMP = { CAPE: 1.25, KMAX: 1, UMAX: 0.85, HANDY: 0.7, VLCC: 1.15, SUEZ: 1, AFRA: 0.95, LR2: 1.1, LR1: 1, MR: 0.9, CH38: 1, CH19: 0.9, VLGC: 1.05, MGC: 0.65, LNG174: 1, LNG160: 1, LNG145: 1, FEED: 0.95, PMAX: 1.05, NPMX: 1 };
+SG.AMP = { CAPE: 1.25, KMAX: 1, UMAX: 0.85, HANDY: 0.7, VLCC: 1.15, SUEZ: 1, AFRA: 0.95, LR2: 1.1, LR1: 1, MR: 0.9, CH38: 1, CH19: 0.9, VLGC: 1.05, MGC: 0.65, LNG174: 1, LNG160: 1, LNG145: 1, FEED: 0.95, PMAX: 1.05, NPMX: 1, ULCV: 1 };
 SG.CLASS = Object.fromEntries(SG.CLASSES.map(c => [c.id, c]));
 for (const c of SG.CLASSES) { c.parts = c.opex; c.opex = c.parts.reduce((a, b) => a + b, 0); }
 // Size for the narrow waters: length overall (m), beam (m) and summer draft at full deadweight (m), typical of each class
 SG.DIMS = { CAPE: [292, 45, 18.2], KMAX: [229, 32.25, 14.45], UMAX: [200, 32.24, 13.3], HANDY: [180, 30, 10.5], VLCC: [333, 60, 22.5], SUEZ: [274, 48, 17.0],
   AFRA: [250, 44, 15.0], LR2: [250, 44, 15.0], LR1: [228, 32.24, 14.3], MR: [183, 32.2, 13.3], CH38: [183, 32.2, 11.2], CH19: [145, 23.7, 9.3], VLGC: [230, 36.6, 11.6],
-  MGC: [180, 30, 11.0], LNG174: [295, 46.4, 12.0], LNG160: [290, 46, 12.0], LNG145: [285, 43.4, 11.8], FEED: [170, 27.4, 9.6], PMAX: [262, 32.25, 12.6], NPMX: [300, 48.2, 14.5] };
+  MGC: [180, 30, 11.0], LNG174: [295, 46.4, 12.0], LNG160: [290, 46, 12.0], LNG145: [285, 43.4, 11.8], FEED: [170, 27.4, 9.6], PMAX: [262, 32.25, 12.6], NPMX: [300, 48.2, 14.5], ULCV: [400, 58.8, 16.0] };
 for (const c of SG.CLASSES) [c.loa, c.beam, c.tmax] = SG.DIMS[c.id];
 // Narrow waters on the sea lanes (the tags of SG.EDGES) and what fits through them in month m: lim() is the deepest draft a ship may have (m),
 // 0 if she is too long or too wide to pass at all. dry: the Panama Canal is short of water. A ship deeper than the limit must load less, or go round.
@@ -306,7 +310,21 @@ SG.PORTS = Object.fromEntries([
   ['HAM','Hamburg',53.9,8.7,'Northwest Europe','e'], ['PRI','Primorsk',60.35,28.67,'Baltic','e'], ['SUL','Sullom Voe',60.45,-1.28,'North Sea','e'],
   ['NOV','Novorossiysk',44.72,37.79,'Black Sea',''], ['AUG','Augusta',37.2,15.23,'Mediterranean',''], ['ALX','Alexandria',31.2,29.9,'Mediterranean',''],
   ['ALG','Algeciras',36.13,-5.43,'Mediterranean','h'], ['JED','Jeddah',21.48,39.1,'Red Sea',''],
-].map(([id, name, lat, lon, region, f]) => [id, { id, name, lat, lon, region, eca: f.includes('e'), hub: f.includes('h'), node: true }]));
+  // container ports (b): only containerships use them. New ports only at the end: saves refer to the first 64 by their place in the list
+  ['PUS','Busan',35.08,129.05,'Korea','b'], ['SZN','Hong Kong–Shenzhen',22.4,114.2,'China','b'], ['TXG','Tianjin',38.9,117.9,'China','b'],
+  ['KHH','Kaohsiung',22.55,120.25,'Taiwan','b'], ['PKG','Port Klang',2.98,101.3,'Southeast Asia','b'], ['LCB','Laem Chabang',13.05,100.85,'Southeast Asia','b'],
+  ['SGN','Ho Chi Minh City',10.3,107.05,'Southeast Asia','b'], ['HPH','Haiphong',20.7,106.9,'Southeast Asia','b'], ['JKT','Jakarta',-6.05,106.88,'Indonesia','b'],
+  ['MNL','Manila',14.55,120.6,'Southeast Asia','b'], ['CMB','Colombo',6.95,79.75,'East India','b'], ['NSA','Nhava Sheva',18.9,72.75,'West India','b'],
+  ['MUN','Mundra',22.7,69.7,'West India','b'], ['KHI','Karachi',24.7,66.95,'West India','b'], ['MAA','Chennai',13.1,80.4,'East India','b'], ['CGP','Chittagong',22.2,91.7,'East India','b'],
+  ['JEA','Jebel Ali',25.05,55.0,'Arabian Gulf','b'], ['SLL','Salalah',16.9,54.0,'Arabian Sea','b'], ['DUR','Durban',-29.87,31.08,'South Africa','b'],
+  ['LOS','Lagos',6.35,3.4,'West Africa','b'], ['ABJ','Abidjan',5.1,-4.0,'West Africa','b'], ['PIR','Piraeus',37.9,23.6,'Mediterranean','b'],
+  ['GOA','Genoa',44.35,8.9,'Mediterranean','b'], ['VLC','Valencia',39.4,-0.2,'Mediterranean','b'], ['IST','Istanbul',40.95,28.7,'Mediterranean','b'],
+  ['ANR','Antwerp',51.4,3.4,'Northwest Europe','be'], ['FXT','Felixstowe',51.95,1.35,'Northwest Europe','be'], ['GDN','Gdansk',54.4,18.8,'Baltic','be'],
+  ['GOT','Gothenburg',57.65,11.7,'Baltic','be'], ['HEL','Helsinki',60.1,25.0,'Baltic','be'], ['SAV','Savannah',32.0,-80.8,'US East Coast','be'],
+  ['COL','Colon',9.4,-79.9,'Caribbean','b'], ['CTG','Cartagena',10.4,-75.6,'Caribbean','b'], ['KIN','Kingston',17.9,-76.8,'Caribbean','b'],
+  ['CLL','Callao',-12.05,-77.2,'South America West Coast','b'], ['SAI','San Antonio',-33.6,-71.7,'South America West Coast','b'], ['MZL','Manzanillo',19.05,-104.35,'Mexico West Coast','b'],
+  ['BUE','Buenos Aires',-34.6,-58.3,'River Plate','b'], ['MEL','Melbourne',-38.4,144.6,'East Australia','b'], ['AKL','Auckland',-36.7,175.1,'New Zealand','b'],
+].map(([id, name, lat, lon, region, f]) => [id, { id, name, lat, lon, region, eca: f.includes('e'), hub: f.includes('h'), box: f.includes('b'), node: true }]));
 
 // Sea-lane waypoints
 SG.NODES = {
@@ -336,6 +354,10 @@ SG.NODES = {
   US_SF:[37.3,-123.3], US_JDF:[48.4,-125.0], US_JDF2:[48.3,-123.6], P_N2:[50.0,-150.0], P_N1:[47.0,170.0], P_MIDN:[32.0,-160.0],
   // deep water from eastern Australia to Asia: Jomard Entrance, Solomon Sea, Vitiaz Strait, Bismarck Sea
   AU_NSWE:[-31.0,154.0], AU_SANDY:[-24.0,154.6], AU_JOMARD:[-11.3,152.3], P_SOLSEA:[-8.0,150.8], P_VITIAZ:[-5.8,148.0], P_BISM:[-3.9,147.7], P_BISMN:[-1.0,148.4],
+  // approaches to the container ports
+  C_BOH1:[37.7,123.0], C_BOH2:[38.5,121.0], C_GOT1:[8.0,103.5], C_GOT2:[12.3,100.6], C_VUNG:[9.8,108.2], C_TONK:[17.6,108.3], C_LUZW:[18.0,119.7], C_MNL:[14.2,119.6],
+  I_SLE:[7.0,83.0], C_GASP1:[-0.5,106.4], C_GASP2:[-2.6,107.1], AU_OTWE:[-39.1,143.6], G_SHJ:[26.1,55.2], AT_GCST:[4.0,0.0], M_CRETW:[34.8,23.0], M_GOL:[41.5,6.2], M_SARD:[38.0,7.6], M_ALB:[36.3,-2.0], M_PALOS:[37.2,-0.4], M_NAO:[38.6,0.6],
+  W_GDAN:[55.0,19.2], SA_W1:[0.0,-82.0], SA_W2:[-5.5,-82.0], SA_W3:[-15.0,-77.5], SA_W4:[-33.0,-73.0], SA_PL1:[-35.8,-54.0], SA_PL2:[-35.1,-56.5], NZ_N:[-34.0,172.3], NZ_E:[-34.4,174.0],
 };
 // Lanes between waypoints/ports. Tags: suez, panama, hra (Gulf of Aden / Somali basin), red (Red Sea), bsea (Black Sea), gog (Gulf of Guinea),
 // and the narrow waters of SG.WAYS: torres, belt (Great Belt), bosp (Bosporus), sing (Singapore Strait)
@@ -361,7 +383,14 @@ A_RASH-G_GOO G_GOO-FUJ G_GOO-G_HORM G_HORM-G_GULF G_GULF-RTA G_GULF-JUB G_GULF-R
 R_BAB-R_RED3:red R_RED3-R_RED2:red R_RED2-JED:red R_RED2-R_RED1:red R_RED1-S_SUEZS S_SUEZS-S_SUEZN:suez S_SUEZN-M_PSD IO_SOM-A_ARAB:hra IO_SOM-A_GOA2:hra
 IO_SOM-IO_EAF:hra IO_EAF-MBA IO_EAF-IO_MOZ IO_MOZ-IO_DUR IO_DUR-RBY IO_DUR-IO_PE IO_PE-AT_CGH AT_CGH-IO_S1 IO_PE-IO_S1 IO_S1-IO_S2 IO_S2-IO_S3 IO_S1-IO_MOZ
 NCL-AU_NSWE AU_NSWE-AU_SANDY GLD-AU_SANDY AU_SANDY-AU_CORAL AU_SANDY-AU_JOMARD AU_CORAL-AU_JOMARD AU_JOMARD-P_SOLSEA P_SOLSEA-P_VITIAZ P_VITIAZ-P_BISM P_BISM-P_BISMN
-P_BISMN-P_GUAM P_BISMN-P_PHE P_BISMN-P_MIND P_BISMN-C_ECS`;
+P_BISMN-P_GUAM P_BISMN-P_PHE P_BISMN-P_MIND P_BISMN-C_ECS
+C_KST-PUS C_HK-SZN C_YEL-C_BOH1 C_BOH1-C_BOH2 C_BOH2-TXG C_TW-KHH C_HK-KHH P_LUZ-KHH K_MAL1-PKG K_MAL2-PKG C_S1-C_GOT1 C_S2-C_GOT1 C_GOT1-C_GOT2 C_GOT2-LCB C_VUNG-SGN C_VUNG-C_S3 C_VUNG-C_S2
+C_TONK-HPH C_TONK-C_S4 C_TONK-C_S3 P_SUNDAE-JKT P_JAVA-JKT C_S0-C_GASP1 C_GASP1-C_GASP2 C_GASP2-JKT P_LUZ-C_LUZW C_LUZW-C_MNL C_LUZW-C_S4 C_MNL-MNL C_MNL-C_S3 I_DONDRA-CMB I_8DEG-CMB I_KHAM-NSA I_8DEG-NSA A_ARAB-NSA I_KUTCH-MUN
+I_KUTCH-KHI A_RASH-KHI A_ARAB-KHI I_DONDRA-I_SLE I_SLE-MAA I_SLE-I_BOB I_BOB-MAA I_BOB-CGP G_HORM-G_SHJ G_SHJ-JEA G_SHJ-G_GULF A_SOC-SLL:hra A_ARAB-SLL:hra IO_DUR-DUR AT_GUIN-AT_GCST:gog AT_GCST-LOS:gog
+AT_GCST-AT_GOG:gog AT_GUIN-ABJ AT_GCST-ABJ:gog M_MALEA-PIR M_CRETE-M_CRETW M_CRETW-M_MALEA M_WMED-M_GOL M_GOL-GOA M_WMED-M_SARD M_SIC-M_SARD M_SARD-M_GOL W_GIB-M_ALB M_ALB-M_WMED M_ALB-M_PALOS M_PALOS-M_NAO
+M_NAO-VLC M_WMED-M_NAO M_NAO-M_GOL M_MARM-IST W_DOVER-ANR W_DOVER-FXT W_NSEA-FXT ANR-W_NSEA W_BALT1-W_GDAN W_BALT2-W_GDAN W_GDAN-GDN W_SKAW-GOT W_GOF-HEL US_FLE-SAV US_HAT-SAV PAN_A-COL
+CAR_C-CTG PAN_A-CTG CAR_C-KIN CAR_W-KIN PAN_A-KIN PAN_P-SA_W1 CA_W1-SA_W1 SA_W1-SA_W2 SA_W2-SA_W3 SA_W2-CLL SA_W3-CLL SA_W3-SA_W4 SA_W4-SAI SA_W2-P_MIDN SA_W4-P_MIDN MX_W-MZL AT_SBR-SA_PL1 SA_PL1-SA_PL2 SA_PL2-BUE
+AU_BASS-MEL AU_OTW-AU_OTWE AU_OTWE-MEL SYD-NZ_N AU_GABO-NZ_N AU_NSWE-NZ_N NZ_N-NZ_E NZ_E-AKL`;
 
 // Trade lanes per class: [load, discharge, weight, cargo, fromYear, toYear]
 SG.LANES = {
@@ -390,6 +419,8 @@ SG.CONGESTION = { QDO: 1.5, NGB: 1, TUB: 2, SSZ: 3, PNG: 4, SMD: 2, PDP: 3, NCL:
 // names changed since earlier versions: saved games are updated as they load
 SG.RENAMED = [['Riverstone Energy Trading', 'Tallmere Energy Trading']];
 SG.reviveSave = txt => SG.RENAMED.reduce((t, [a, b]) => t.split(a).join(b), txt);
+// what a save from before a ship class needs to go on: its market, filled in from the class next to it (M.adopt)
+SG.readSave = txt => { const G = JSON.parse(SG.reviveSave(txt)); if (G && G.mk && G.mk.sim) SG.Market.adopt(G); return G; };
 SG.CHARTERERS = [
   ['Meridian Petroleum','AA','major','crude product lpg'], ['Northsea Energy','A','major','crude product'], ['Pacific Crown Oil','A','major','crude product chem'],
   ['Gulf National Oil Co','A','noc','crude product lpg'], ['Orinoco Estatal','BB','noc','crude'], ['Vantage Trading','BBB','trader','crude product lpg chem'],

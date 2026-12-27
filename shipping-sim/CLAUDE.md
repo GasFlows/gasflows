@@ -17,12 +17,12 @@ session, and push at the end when asked.
 ## Code
 
 - `index.html` loads the scripts in a fixed order. Engine: data, land, scenarios, market, geo, engine, ops, charter, brand, credit,
-  termsheet, finhealth, repay, pe, stocks, stakes, ma, routes, miles, cargo, rivals-data, rivals, traffic. Interface: sprites, map, charts, look, ui, ui2, termsheet-ui, repay-ui,
-  rivals-ui, traffic-ui, markets-ui, stocks-ui, ma-ui, brand-ui, shiptypes. A new engine file also goes into `tools/load.js`.
+  termsheet, finhealth, repay, pe, stocks, stakes, ma, routes, miles, liner, cargo, rivals-data, rivals, traffic. Interface: sprites, map, charts, look, ui, ui2, termsheet-ui, repay-ui,
+  rivals-ui, traffic-ui, markets-ui, stocks-ui, ma-ui, brand-ui, liner-ui, shiptypes. A new engine file also goes into `tools/load.js`.
 - Everything hangs off the global `SG`: `SG.E` engine, `SG.Market` markets, `SG.CP` charter terms, `SG.CR` lenders' credit desk,
   `SG.TS` loan term sheets, `SG.FH` financial
   health, `SG.RP` repayment plan and payment warnings, `SG.PE` private equity, `SG.SM` stock market, `SG.Inv` investments, `SG.SK` stakes in competitors (`G.stk`), `SG.MA` takeovers and subsidiaries (`G.ma`), `SG.Traffic` competitors' ships,
-  `SG.BR` customers, brand and network (`G.br`),
+  `SG.BR` customers, brand and network (`G.br`), `SG.LN` liner services, container cargo and shippers (`G.ln`),
   `SG.LK` company look (house flag `G.logo`, ship colours and design `G.look`), `SG.U` interface.
 - The whole game is one plain object `G`, saved as JSON in the browser's localStorage. Long games reach 1 to 4 MB, so
   save slots are packed, and the monthly save too when room runs out: read both through `U.unpack`. Saves move between computers
@@ -91,6 +91,25 @@ the root of awareness times image (`BR.brand`): offices, marketing and conferenc
   three months' notice, so that switching things on and off gains nothing.
 - Balance to keep: a company that ignores all this earns about what it did without the feature. A small network (one office, about $1.9m a year)
   pays for itself from about 12 ships, the full one (about $14m) from about 35 mid-size ships. Freight never moves more than about 2% through it.
+
+## Liner services
+
+`js/liner.js` (engine) and `js/liner-ui.js` (the tab). Containerships sail on lines of type main or feeder: a rotation of ports, a departure
+every 7, 10 or 14 days, a price against the market and a share of space for spot cargo.
+
+- Cargo: ports (`LN.P`: exports, imports, largest ship, moves an hour, handling, `ts` = share that comes by feeder) and yearly flows between 14
+  regions (`LN.FLOW`, million TEU, 2025). `LN.flow` gives TEU a week between two ports today, with world demand, season and events.
+- Freight: `LN.rate` is built from what the ships of the other lines cost on that trade (hire, fuel, canals, port days), so it moves with the
+  market. `EDGE` and `CROWD` set how hard lines compete on a trade, `VIA` what a feeder and a hub add for small ports.
+- `LN.plan` is the forecast of a line in steady state (cargo, load per leg, money a week); the ships are really sailed by `LN.arrive` and
+  `LN.next`, and both must agree. A change to one belongs in the other. Plans are cached: call `LN.dirty(G)` after changing a line.
+- Money of a line is booked under `box` (freight) and `hand` (handling, containers, empties), and per month in `L.hist`. What a main line pays a
+  feeder line (`xrev`, `LN.thr`) moves between lines only, never through the ledger.
+- Contracts (`G.ln.con`), offers (`G.ln.off`), clients `LN.CL` (fictional). Limits: one contract per client and region pair, a share of the flow
+  between two ports, and the room on the line. Spot demand falls by what contracts take.
+- Targets, earnings per ship and day against the 1-year charter rate in a normal market without contracts: well-planned lines 0.9 to 1.3, the
+  best about 1.45, badly planned ones far less; good service and contracts add 0.2 to 0.4. Feeder lines about 0.8 to 1.2, plus what they add to
+  the main line. A company that only charters in ships must be able to lose its money. No price level may be best everywhere.
 
 ## Rules for content
 

@@ -25,6 +25,7 @@ SG.WORLD = {
   FEED:  [[2000, 1900], [2005, 2300], [2010, 2800], [2015, 2700], [2020, 2900], [2025, 3200]],
   PMAX:  [[2000, 650], [2005, 950], [2010, 1500], [2015, 1400], [2020, 1200], [2025, 1250]],
   NPMX:  [[2000, 15], [2005, 70], [2010, 320], [2015, 760], [2020, 1180], [2025, 1750]],
+  ULCV:  [[2006, 0], [2010, 10], [2015, 95], [2020, 240], [2025, 430]],
 };
 
 // How a company behaves. ltv: debt target; cov: share of ships on period charter; lag: months its charter book takes to
@@ -137,14 +138,14 @@ Namhae LNG|Seoul, South Korea|1993|contract|0|LNG145:12 LNG160:3 LNG174:12
 Toyosu LNG Transport|Tokyo, Japan|1992|contract|0|LNG145:10 LNG160:2 LNG174:12
 Zhujiang LNG Shipping|Shenzhen, China|2004|state|0|LNG145:5 LNG160:4 LNG174:16
 Pelican Island LNG|London, UK|2018|fund|0|LNG160:4 LNG174:12
-Mare Nostrum Lines|Geneva, Switzerland|1970|liner|0|FEED:170+140 PMAX:130+70 NPMX:240+90
-Nordlys Container Line|Copenhagen, Denmark|1904|liner|1|FEED:80+110 PMAX:110+70 NPMX:170+70
-Rhône Atlantic Lines|Marseille, France|1978|liner|0|FEED:70+130 PMAX:60+60 NPMX:130+60
-Yangtze Crown Container Lines|Shanghai, China|1997|liner|1|FEED:60+70 PMAX:70+20 NPMX:170+60
-Hanseatic Crown Line|Hamburg, Germany|1847|liner|1|FEED:20+70 PMAX:45+25 NPMX:90+40
-Sakura Ocean Lines|Tokyo, Japan|1964|liner|0|FEED:10+40 PMAX:30+30 NPMX:70+50
-Taroko Marine Lines|Taipei, Taiwan|1968|liner|1|FEED:55+20 PMAX:20+6 NPMX:80+35
-Hanseo Shipping|Seoul, South Korea|1977|liner|1|FEED:4+14 PMAX:14+12 NPMX:38+10
+Mare Nostrum Lines|Geneva, Switzerland|1970|liner|0|FEED:170+140 PMAX:130+70 NPMX:240+90 ULCV:78+22
+Nordlys Container Line|Copenhagen, Denmark|1904|liner|1|FEED:80+110 PMAX:110+70 NPMX:170+70 ULCV:52+8
+Rhône Atlantic Lines|Marseille, France|1978|liner|0|FEED:70+130 PMAX:60+60 NPMX:130+60 ULCV:46+18
+Yangtze Crown Container Lines|Shanghai, China|1997|liner|1|FEED:60+70 PMAX:70+20 NPMX:170+60 ULCV:62+10
+Hanseatic Crown Line|Hamburg, Germany|1847|liner|1|FEED:20+70 PMAX:45+25 NPMX:90+40 ULCV:32+4
+Sakura Ocean Lines|Tokyo, Japan|1964|liner|0|FEED:10+40 PMAX:30+30 NPMX:70+50 ULCV:20+18
+Taroko Marine Lines|Taipei, Taiwan|1968|liner|1|FEED:55+20 PMAX:20+6 NPMX:80+35 ULCV:22+14
+Hanseo Shipping|Seoul, South Korea|1977|liner|1|FEED:4+14 PMAX:14+12 NPMX:38+10 ULCV:20
 Keelung Star Line|Keelung, Taiwan|1972|liner|1|FEED:20+10 PMAX:14+10 NPMX:34+8
 Pacific Orient Lines|Singapore|1967|liner|0|FEED:34+14 PMAX:24+8 NPMX:14+4
 Gulf Box Express|Dubai, UAE|1976|liner|0|FEED:6+14 PMAX:8+10 NPMX:12+6

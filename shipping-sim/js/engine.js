@@ -51,7 +51,7 @@ E.cash = (G, k, v) => { G.co.cash += v; const key = 'cf_' + k + (SPLIT[k] ? (v >
 E.noncash = (G, k, v) => { const key = 'cf_nc_' + k; G.led.cur[key] = (G.led.cur[key] || 0) + v; };
 E.book = (G, k, v) => { G.co.cash += v; G.led.cur[k] = (G.led.cur[k] || 0) + v; };
 E.year = G => SG.yearOf(G.day);
-E.vc = (G, s, k, v) => { E.book(G, k, -v); s.pnl.cost += v; E.sl(G, s, k, -v); if (s.voy && s.voy.fix) s.voy.fix.vc = (s.voy.fix.vc || 0) + v; };
+E.vc = (G, s, k, v) => { if (s.emp && s.emp.type === 'line') SG.LN.cost(G, s, k, v); E.book(G, k, -v); s.pnl.cost += v; E.sl(G, s, k, -v); if (s.voy && s.voy.fix) s.voy.fix.vc = (s.voy.fix.vc || 0) + v; };
 // Ship ledger: each ship's own share of the company ledger, with the same keys and signs (freight, opex, dep, interest,
 // cf_ships, cf_debt_out ...), closed monthly like the company ledger. Shore overheads, hedges, investments and unsecured
 // debt stay with the company. Games saved before it existed start it when it is first needed.
@@ -106,7 +106,7 @@ E.required = G => {
   const crewIn = G.co.crew.scheme === 'inhouse' ? inh : inh * 0.25;
   return {
     chartering: spot ? Math.max(1, spot / 8 + tc / 25) : (n ? 0.5 : 0),
-    operations: n ? Math.max(1, spot / 6 + tc / 15) : 0,
+    operations: n ? Math.max(1, spot / 6 + tc / 15 + sh.filter(s => s.emp && s.emp.type === 'line').length / 12) : 0,
     technical: n ? Math.max(inh ? 1 : 0.5, inh / 4 + tpm / 12 + G.nbs.length / 6) : 0,
     crewing: crewIn / 8,
     hsqe: n ? Math.max(1, n / 10) : 0,
@@ -172,7 +172,7 @@ E.consAt = (G, s, v, laden) => { const c = E.cls(s); return c.cons * Math.pow(v 
 E.fuelPrice = (G, s) => { const q = G.mk.cur; if (s.df) return q.comp * 0.85; if (s.scrubber && q.m >= 240) return q.hsfo + 4; return q.comp; };
 E.portCost = (G, s, port) => E.cls(s).port * (SG.PORT_COST[SG.PORTS[port].region] || 1) * E.idx(G) * (1.08 - 0.08 * Math.min(1, E.cov(G, 'operations'))) * M.portMult(G, port);
 E.canalToll = (G, c, tag, laden) => { const box = c.seg === 'box'; let v = tag === 'suez' ? (box ? c.cap * 80 : c.gt * 4.0) : (box ? c.cap * 100 : c.gt * 3.6); if (!laden) v *= 0.8; v *= E.idx(G) * M.fx(G).toll; if (tag === 'panama' && E.risk(G, 'panamaDry')) v += 400000; return v; };
-E.EU = new Set(['RTM', 'HAM', 'AUG', 'ALG']);
+E.EU = new Set(['RTM', 'HAM', 'AUG', 'ALG', 'ANR', 'GDN', 'GOT', 'HEL', 'PIR', 'GOA', 'VLC']);
 E.etsShare = (G, a, b) => { const y = E.year(G); if (y < 2024) return 0; const ph = y === 2024 ? 0.4 : y === 2025 ? 0.7 : 1; const n = (E.EU.has(a) ? 1 : 0) + (E.EU.has(b) ? 1 : 0); return ph * (n === 2 ? 1 : n === 1 ? 0.5 : 0); };
 
 // ---------- valuation ----------
@@ -222,14 +222,14 @@ E.seaLeg = (G, s, from, to, laden, speedKey, avoid, f) => {
   for (const t of rt.tags) if (t === 'suez' || t === 'panama') days += 1 + (t === 'panama' && E.risk(G, 'panamaDry') ? 4 : 0.3);
   return { k: 'sea', from, to, nm: rt.nm, v, laden, days, rt, tags: rt.tags };
 };
-E.startVoyage = (G, s, voy) => {
-  s.voy = voy; voy.i = -1; E.nextLeg(G, s, G.day);
+E.startVoyage = (G, s, voy, t0 = G.day) => {
+  s.voy = voy; voy.i = -1; E.nextLeg(G, s, t0);
 };
 // a ship that has been sold keeps that status until she is handed over, whatever her last voyage does
 const setSt = (s, st) => { if (s.st !== 'sold' && s.st !== 'scrapping') s.st = st; };
 E.nextLeg = (G, s, t0) => {
   const voy = s.voy; voy.i++;
-  if (voy.i >= voy.legs.length) return E.endVoyage(G, s);
+  if (voy.i >= voy.legs.length) { voy.end = t0; return E.endVoyage(G, s); }
   const L = voy.legs[voy.i]; L.d0 = t0 ?? G.day;
   const ownerPays = voy.ownerCosts !== false && !L.chCost;
   if (L.k === 'sea') {
@@ -256,6 +256,7 @@ E.nextLeg = (G, s, t0) => {
         s.voy = null; s.emp = null; return E.open(G, s);
       }
     }
+    if (L.op === 'line') return SG.LN.arrive(G, s, L);
     if (L.op === 'load' || L.op === 'disch') {
       const rw = r(G), wait = Math.max(0, (SG.CONGESTION[L.at] || 0.6) * (0.4 + 1.2 * rw) + M.wait(G, L.at) * (0.6 + 0.8 * rw));
       const ops = L.ops * (0.85 + 0.5 * r(G));
@@ -306,12 +307,14 @@ E.endVoyage = (G, s) => {
     SG.BR.voyage(G, s, f);
     s.emp = null;
   }
+  if (s.emp && s.emp.type === 'line') return SG.LN.next(G, s, voy.end);
   if (s.emp && ['tc', 'pool', 'bb'].includes(s.emp.type)) { if (s.emp.end && G.day >= s.emp.end) return E.redeliver(G, s); return E.tradeLoop(G, s); }
   if (s.st === 'sold' || s.st === 'scrapping') { s.pendingDock = s.nextFix = null; return; }
   s.st = 'idle';
   if (s.own === 'tcin' && G.day >= s.hire.end) return E.redeliverIn(G, s);
   if (s.pendingDock) return E.goDock(G, s, s.pendingDock);
   if (s.nextFix) { const p = s.nextFix; s.nextFix = null; return E.startFixture(G, s, p); }
+  if (s.back && SG.LN.back(G, s)) return; // out of dry dock and back to her line
   E.open(G, s);
 };
 E.open = (G, s) => {
@@ -351,6 +354,7 @@ E.step = G => {
   E.contractsDay(G);
   E.nbDay(G);
   SG.BR.day(G);
+  SG.LN.day(G);
   SG.Rivals.day(G);
   if (E.marketsDay) E.marketsDay(G);
   if (E.financeDay) E.financeDay(G);
@@ -783,7 +787,7 @@ E.lifexBlock = (G, s) => {
 E.ddCost = (G, s, dock) => E.cls(s).dd * MIL * (0.55 + 0.07 * E.effAge(G, s)) * E.idx(G) * E.DOCKS[dock].cost * (s.soc === 'non' ? 0.85 : 1);
 E.ddDays = (G, s, dock) => (12 + 0.8 * E.effAge(G, s)) * E.DOCKS[dock].days + (s.retro.reduce((a, k) => a + E.RETRO[k].days, 0) + (s.lifex ? E.lifexCost(G, s, s.lifex, dock).days : 0)) * 0.6;
 E.goDock = (G, s, dock) => {
-  if (s.voy && s.voy.kind !== 'trade') { s.pendingDock = dock; E.alert(G, `${s.name}: dry dock booked`, `She will proceed to ${E.DOCKS[dock].name} after the current voyage.`, s.id, false); return; }
+  if (s.voy && s.voy.kind !== 'trade') { s.pendingDock = dock; E.alert(G, `${s.name}: dry dock booked`, `She will proceed to ${E.DOCKS[dock].name} after ${s.emp && s.emp.type === 'line' ? 'this round trip, and then return to her line' : 'the current voyage'}.`, s.id, false); return; }
   s.pendingDock = null; const port = E.DOCKS[dock].port;
   const cur = s.port || SG.nearestPort(s.pos[0], s.pos[1]); s.port = cur;
   const legs = [];
@@ -819,6 +823,7 @@ E.monthEnd = G => {
   // SEEMP programme, TMSA programme
   const own = G.ships.filter(s => s.own !== 'tcin');
   E.book(G, 'ga', -SG.SEEMP[co.seemp].cost * K * own.length * idx / 12);
+  SG.LN.month(G); // liner services
   SG.BR.month(G); // offices abroad, marketing and memberships
   // insurance (Ch.10)
   let ins = 0, flag = 0;

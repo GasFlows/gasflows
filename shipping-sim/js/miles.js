@@ -28,14 +28,15 @@ const FL = {
   MGC: `HOU-RTM ammonia 3 4 3 4 5;RTA-SIK LPG 2 3 4 4 4;BNY-RTM LPG 2 3 3 3 3;HOU-SSZ LPG 2 3 5 7 8;JUB-MBA ammonia 1 1 1 2 2;JUB-SIK ammonia 2 2 3 4 4;PLC-RTM ammonia 4 5 5 4 3;*1500 10 12 14 15 17`,
   LNG: `RLF-TYO LNG 14 18 24 18 14;RLF-NGB LNG 0 1 5 10 25;RLF-DAH LNG 0 7 12 12 13;RLF-RTM LNG 0 6 16 18 11;BNY-RTM LNG 5 16 12 15 14;BNY-NGB LNG 0 2 8 6 6;GLD-TYO LNG 7 15 27 48 45;GLD-NGB LNG 0 3 6 34 32;SAB-RTM LNG 0 0 0 24 68;SAB-TYO LNG 0 0 0 28 20;SAB-NGB LNG 0 0 0 10 2;SAB-DAH LNG 0 0 0 5 6;BTU-TYO LNG 44 50 48 38 38;BTU-NGB LNG 0 4 10 18 24;PRI-RTM LNG! 0 0 0 15 15;PRI-NGB LNG! 0 0 0 5 5;*1500 33 49 77 66 85`,
   NPMX: `SHA-RTM containers 3 9 11 13 15;SHA-ALG containers 2 6 7 9 11;SHA-LAX containers 6 11 13 18 18;SHA-NYC containers 1.5 4 6 9 10;SHA-SSZ containers .6 2 3 4 5;SHA-JUB containers 1.5 5 8 9 11;*3000 2 6 12 16 18`,
+  ULCV: `SHA-RTM containers 0 0 1 4 6;SHA-ALG containers 0 0 .3 1.5 3;*9000 .1 .1 .1 .3 .5`,
   PMAX: `RTM-NYC containers 3 5 5.5 6.5 7;RTM-SSZ containers 1 2 2.5 3 3;SHA-SYD containers 1 2 3 3.5 3.5;RTM-SIN containers 1.5 3 3 3 3;*2500 12 20 25 28 29`,
   FEED: `SHA-SIN containers 8 15 25 32 35;RTM-BNY containers .5 1 1.5 2 2;JED-MBA containers .3 .6 1 1.3 1.5;*1000 20 35 42 46 48`,
 };
 // seaborne volume in years that fall off the line between those dates
 const DIP = { dry: { 2009: .96, 2020: .98, 2022: .97 }, crude: { 2009: .97, 2020: .95, 2021: .97 }, product: { 2009: .99, 2020: .92 }, chem: { 2009: .98 }, lpg: {}, lng: { 2012: .99, 2013: .98 }, box: { 2009: .9, 2020: .97, 2022: .95, 2023: .95 } };
 // length of the empty voyage as a share of the loaded one; days in port and waiting per voyage (containers: one way of the loop)
-const BAL = { CAPE: .85, KMAX: .65, UMAX: .5, HANDY: .45, VLCC: .85, SUEZ: .75, AFRA: .7, LR2: .75, LR1: .65, MR: .5, CH38: .35, CH19: .35, VLGC: .9, MGC: .7, LNG: .9, NPMX: 0, PMAX: 0, FEED: 0 };
-const PORT = { CAPE: 9, KMAX: 11, UMAX: 13, HANDY: 14, VLCC: 5.5, SUEZ: 5, AFRA: 5, LR2: 5, LR1: 5, MR: 6, CH38: 10, CH19: 9, VLGC: 4.5, MGC: 4.5, LNG: 3.5, NPMX: 12, PMAX: 9, FEED: 5 };
+const BAL = { CAPE: .85, KMAX: .65, UMAX: .5, HANDY: .45, VLCC: .85, SUEZ: .75, AFRA: .7, LR2: .75, LR1: .65, MR: .5, CH38: .35, CH19: .35, VLGC: .9, MGC: .7, LNG: .9, NPMX: 0, PMAX: 0, FEED: 0, ULCV: 0 };
+const PORT = { CAPE: 9, KMAX: 11, UMAX: 13, HANDY: 14, VLCC: 5.5, SUEZ: 5, AFRA: 5, LR2: 5, LR1: 5, MR: 6, CH38: 10, CH19: 9, VLGC: 4.5, MGC: 4.5, LNG: 3.5, NPMX: 12, PMAX: 9, FEED: 5, ULCV: 14 };
 // share of ships that avoid the Red Sea while it is under attack: lines and gas carriers nearly all, tankers and bulkers about half
 const AVOID = W.AVOID = { box: .9, lng: .95, lpg: .85, chem: .5, product: .5, crude: .5, dry: .45 };
 // share of Panama traffic that goes the long way: [2016, 2021, from 2025] in normal times, and during a drought

@@ -20,7 +20,7 @@ const HOME = { eu: ['Meridian Petroleum', 'Northsea Energy', 'Vantage Trading', 
 const REGOF = {}; for (const k in HOME) for (const n of HOME[k]) REGOF[n] = k;
 // the other container lines: from the place of their head office
 const byPlace = t => /China|Hong Kong|Japan|Korea|Taiwan/.test(t) ? 'ea' : /Singapore|Malaysia|Indonesia|Vietnam|Thailand|Philippines|Australia/.test(t) ? 'sa' : /UAE|India|Saudi|Qatar|Oman|Kuwait|Pakistan/.test(t) ? 'me' : /USA|Canada|Brazil|Chile|Bermuda|Panama/.test(t) ? 'am' : 'eu';
-BR.home = (G, name) => { if (REGOF[name]) return REGOF[name]; const d = SG.RIVALS.find(x => x.n === name); if (d) return (REGOF[name] = byPlace(d.hq)); const e = G.rv && Object.values(G.rv.en || {}).find(x => x.n === name); return e ? byPlace(e.hq || '') : 'eu'; };
+BR.home = (G, name) => { if (REGOF[name]) return REGOF[name]; const cl = SG.LN && SG.LN.client(name); if (cl) return (REGOF[name] = cl.reg); const d = SG.RIVALS.find(x => x.n === name); if (d) return (REGOF[name] = byPlace(d.hq)); const e = G.rv && Object.values(G.rv.en || {}).find(x => x.n === name); return e ? byPlace(e.hq || '') : 'eu'; };
 
 // ---------- what money can buy ($000 a year in 2020 money) ----------
 BR.SIZE = [null, { name: 'Representative office', cost: 600, aw: 12, svc: 2, staff: 1 }, { name: 'Regional office', cost: 1500, aw: 20, svc: 4, staff: 3 }];
@@ -76,6 +76,7 @@ const service = (G, ch) => {
   const reg = BR.home(G, ch), off = BR.offices(G, reg).reduce((a, o) => Math.max(a, BR.SIZE[o.size].svc + (good(o.id, 'operations') ? 1 : 0)), hqReg(G) === reg ? 2 + (E.hqGood(G, 'operations') ? 1 : 0) : 0);
   return BR.MK.care.svc[lvl(G, 'care')] + off;
 };
+BR.svc = service;
 
 // ---------- the brand ----------
 // how well known the company would become in a region if nothing changed
@@ -84,7 +85,7 @@ function target(G, reg) {
   let a = 18 + Math.min(36, 7 * Math.log2(1 + n)) + (G.co.listed ? 3 : 0), pres = hqReg(G) === reg ? [14 * (E.hqGood(G, 'chartering') ? 1.25 : 1)] : hqReg(G) ? [] : [4];
   for (const o of BR.offices(G, reg)) pres.push(BR.SIZE[o.size].aw * (good(o.id, 'chartering') ? 1.25 : 1));
   pres.sort((x, y) => y - x); pres.forEach((p, i) => { a += p * (i ? 0.35 : 1); }); // a second office in a region adds little
-  let act = 0; for (const k in br.cust) if (k.slice(0, 5) !== 'pool:' && BR.home(G, k) === reg) act += br.cust[k].a;
+  let act = 0; for (const k in br.cust) if (!BR.isPool(k) && BR.home(G, k) === reg) act += br.cust[k].a;
   a += Math.min(12, 3 * Math.sqrt(act));
   for (const k in BR.MK) a += BR.MK[k].aw[lvl(G, k)];
   if (mem(G, 'own')) a += 2;
@@ -106,8 +107,8 @@ BR.seg = (G, seg) => { const c = day(G); if (c.s[seg] != null) return c.s[seg]; 
 BR.cust = (G, name) => BR.get(G).cust[name] || null;
 const cust = (G, name) => { const br = BR.get(G); return br.cust[name] || (br.cust[name] = { v: 50, n: 0, a: 0, l: G.day }); };
 BR.v = (G, name) => { const c = BR.cust(G, name); return c ? c.v : 50; };
-BR.isPool = name => name.slice(0, 5) === 'pool:';
-BR.label = name => BR.isPool(name) ? (SG.CLASS[name.slice(5)] || {}).name + ' pool' : name;
+BR.isPool = name => name.slice(0, 5) === 'pool:' || name.slice(0, 5) === 'line:'; // pools and the many small shippers of a line
+BR.label = (name, G) => name.slice(0, 5) === 'line:' ? `Shippers on ${((G && SG.LN.line(G, name.slice(5))) || { name: 'your line' }).name}` : BR.isPool(name) ? (SG.CLASS[name.slice(5)] || {}).name + ' pool' : name;
 BR.NEED = 75; BR.JOBS = 5; // satisfaction and number of jobs that make a preferred owner
 const note = (G, e) => { const l = G.br.log; l.unshift(Object.assign({ d: G.day }, e)); if (l.length > 80) l.length = 80; };
 const check = (G, name, c) => {

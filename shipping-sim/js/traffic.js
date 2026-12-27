@@ -22,7 +22,7 @@ T.name = (G, s) => { if (s.nm) return s.nm; const n = POOL.length, off = Math.fl
 const FLAGS = { Greece: 'GRC GRC MLT LBR LBR MHL MHL CYP', Norway: 'NIS NIS NIS MHL LBR', Cyprus: 'CYP CYP MLT LBR', Singapore: 'SGP SGP SGP LBR PAN', 'Hong Kong': 'HKG HKG HKG PAN', China: 'HKG HKG PAN PAN LBR', Taiwan: 'PAN PAN LBR SGP', Japan: 'PAN PAN PAN LBR SGP', 'South Korea': 'PAN PAN MHL LBR', Germany: 'LBR LBR LBR MLT CYP', Malaysia: 'SGP MHL LBR', USA: 'MHL MHL LBR', Italy: 'MLT MLT LBR', Türkiye: 'MLT PAN MHL' };
 T.flag = (G, s) => { const d = R.def(G, s.co), a = (d.st === 'shadow' ? 'PAN PAN TGO' : FLAGS[d.hq.split(', ').pop()] || 'MHL MHL LBR LBR PAN MLT').split(' '); return a[Math.floor(T.hash(s, 1) * a.length)]; };
 const yardOf = (sh, c, y) => { const r = rd(sh), g = seg(c); const w = g === 'lng' ? (y < 2000 ? [0, 0.3] : [0.08, 0.8]) : y < 1995 ? [0.08, 0.35] : y < 2005 ? [0.18, 0.42] : g === 'dry' ? [0.55, 0.1] : g === 'box' || g === 'crude' || g === 'lpg' ? [0.33, 0.52] : [0.4, 0.4]; return r < w[0] ? 0 : r < w[0] + w[1] ? 1 : 2; };
-T.SIZE = { CAPE: '292 × 45', KMAX: '229 × 32', UMAX: '200 × 32', HANDY: '180 × 30', VLCC: '333 × 60', SUEZ: '274 × 48', AFRA: '250 × 44', LR2: '250 × 44', LR1: '228 × 32', MR: '183 × 32', CH38: '183 × 32', CH19: '145 × 24', VLGC: '230 × 37', MGC: '180 × 30', LNG174: '295 × 46', LNG160: '290 × 45', LNG145: '285 × 43', FEED: '170 × 27', PMAX: '260 × 32', NPMX: '335 × 43' };
+T.SIZE = { CAPE: '292 × 45', KMAX: '229 × 32', UMAX: '200 × 32', HANDY: '180 × 30', VLCC: '333 × 60', SUEZ: '274 × 48', AFRA: '250 × 44', LR2: '250 × 44', LR1: '228 × 32', MR: '183 × 32', CH38: '183 × 32', CH19: '145 × 24', VLGC: '230 × 37', MGC: '180 × 30', LNG174: '295 × 46', LNG160: '290 × 45', LNG145: '285 × 43', FEED: '170 × 27', PMAX: '260 × 32', NPMX: '335 × 43', ULCV: '400 × 59' };
 // counterparties are kept as short references: a charterer (C12) or one of the companies (r45, e3)
 T.ref = (G, name) => { const co = R.byName(G, name); if (co) return co.id; const c = SG.CHARTERERS.find(x => x.name === name); return c ? c.id : null; };
 T.who = (G, ref) => !ref ? null : ref[0] === 'C' ? (SG.CHARTERERS[+ref.slice(1)] || {}).name : R.name(G, ref);
@@ -120,7 +120,8 @@ const SERVICES = T.SERVICES = [
   ['Yellow Sea feeder', ['QDO', 'ULS', 'TYO', 'SHA'], 1.8, 0, 0], ['North Europe feeder', ['RTM', 'HAM', 'PRI', 'HAM'], 1.8, 0, 0], ['Mediterranean feeder', ['ALG', 'AUG', 'ALX', 'NOV', 'ALX'], 1.8, 0.1, 0],
   ['Red Sea – East Africa', ['JED', 'MBA', 'FUJ'], 1, 0.2, 0], ['Caribbean feeder', ['HOU', 'PBV', 'PLC'], 1, 0.1, 0], ['Europe – West Africa', ['RTM', 'ALG', 'BNY', 'ALG'], 0.8, 0.6, 0], ['South-East Asia feeder', ['SIN', 'BTU', 'SIN', 'SMD'], 1.2, 0, 0],
 ];
-const SVC = { FEED: 2, PMAX: 3, NPMX: 4 }, FAR = new Set(['SHA', 'NGB', 'QDO', 'ULS', 'TYO', 'SIN']);
+for (const v of SERVICES) v[5] = { 'Asia – North Europe': 4, 'Asia – Mediterranean': 1.5 }[v[0]] || 0; // ultra-large ships
+const SVC = { FEED: 2, PMAX: 3, NPMX: 4, ULCV: 5 }, FAR = new Set(['SHA', 'NGB', 'QDO', 'ULS', 'TYO', 'SIN']);
 const FIT = { miner: /iron ore|bauxite|coal/, agri: /grain|soy|wheat|corn|sugar|fert/, utility: /coal|LNG|LPG/, steel: /iron ore|coal|steel/ };
 const ONLY = { C10: 'PHE', C11: 'TUB', C12: 'KMS', C15: 'SMD', C4: 'PLC' };
 // who charters a ship: only shippers that deal in the cargo, and the local miner only at its own port
@@ -208,14 +209,14 @@ const reconcile = (G, sh) => {
     const k = sh.nk[co] = (sh.nk[co] ?? -1) + 1;
     if (old && old.length) { const s = old.pop(); s.co = co; s.k = k; s.nm = null; f[co].push(s); if (R.def(G, co).st === 'liner') s.tc = null; continue; } // sold between competitors: she sails on under a new name
     const s = { id: 'v' + sh.nid++, co, c, y, yd: hint && hint.yd != null ? YARD.indexOf(hint.yd) : yardOf(sh, c, y), k, h: Math.floor(rd(sh) * 4096), st: S.OPEN, a: 'SIN', l: 'SIN', d: 'SIN', d0: sh.day, d1: sh.day + 1, q: 60, w: null, fl: 3, sv: 0, i: 0, tc: null };
-    if (hint && hint.port) { s.a = hint.port; s.d1 = sh.day + 1 + 4 * rd(sh); } else if (y === year && !sh.fresh) { s.a = HUB[YARD[s.yd]]; s.d1 = sh.day + 2 + 6 * rd(sh); } else midway(G, sh, s);
+    if (hint && hint.port) { s.a = SG.PORTS[hint.port].box ? SG.nearestPort(...SG.PTS[hint.port]) : hint.port; s.d1 = sh.day + 1 + 4 * rd(sh); } else if (y === year && !sh.fresh) { s.a = HUB[YARD[s.yd]]; s.d1 = sh.day + 2 + 6 * rd(sh); } else midway(G, sh, s);
     f[co].push(s);
   }
   sh.f = f; sh.hints = []; sh.fresh = false; sh.all = [].concat(...Object.values(f)); sh.stamp = (sh.stamp || 0) + 1;
 };
 T.day = G => { const sh = T.get(G); today(G, sh); for (const s of sh.all) { if (s.hid && !G.ships.some(p => p.id === s.hid)) s.hid = null; if (s.d1 > G.day) continue; let n = 0; while (s.d1 <= G.day && n++ < 60) advance(G, sh, s); } };
 // the player hands a hired ship back: her owner takes her over in that port
-T.returned = (G, p) => { if (!G.rv || !G.rv.sh) return; const sh = T.get(G), s = sh.all.find(x => x.hid === p.id); if (!s) return; s.hid = null; if (p.port) { s.a = s.l = s.d = p.port; s.tc = s.nx = s.fr = null; go(s, S.OPEN, G.day, 1 + 3 * rd(sh)); } };
+T.returned = (G, p) => { if (!G.rv || !G.rv.sh) return; const sh = T.get(G), s = sh.all.find(x => x.hid === p.id); if (!s) return; s.hid = null; if (p.port) { s.a = s.l = s.d = SG.PORTS[p.port].box ? SG.nearestPort(...SG.PTS[p.port]) : p.port; s.tc = s.nx = s.fr = null; go(s, S.OPEN, G.day, 1 + 3 * rd(sh)); } };
 // where a ship that joins a fleet comes from: the yard that built her, or the port where the player handed her over
 T.hint = (G, h) => { if (G.rv && G.rv.sh instanceof Fleet) G.rv.sh.hints.push(h); };
 

@@ -8,7 +8,7 @@ const KE = 0.10;                                           // return equity inve
 const BELOW = ['dep', 'interest', 'prefdiv', 'fin', 'hedge', 'gain', 'invinc', 'invgain']; // P&L lines below EBITDA
 const FINC = ['fin', 'prefdiv'];       // paid to lenders and preferred holders as costs of finance: financing cash flows
 const CAPEX = ['cf_capex', 'cf_ships', 'cf_nb', 'cf_upgr']; // ships, newbuildings and upgrades (cf_capex in older saves)
-const REV = ['freight', 'dem', 'hire', 'pool'];
+const REV = ['freight', 'dem', 'hire', 'pool', 'box'];
 const MIN_M = 3;                                           // months of trading before P&L measures are rated
 const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

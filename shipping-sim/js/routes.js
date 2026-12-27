@@ -19,10 +19,11 @@ const N = 34; X.drift = (seed, key, i, rho) => { let s = 0, w = 1; for (let j = 
 // ---------- regions ----------
 X.BASIN = { atl: 'Atlantic', ind: 'Indian Ocean and Middle East', pac: 'Pacific' };
 X.REG = [
-  ['usg', 'US Gulf and Caribbean', 'atl', ['US Gulf', 'Caribbean']], ['use', 'US East Coast', 'atl', ['US East Coast']], ['sam', 'South America East Coast', 'atl', ['Brazil']],
+  ['usg', 'US Gulf and Caribbean', 'atl', ['US Gulf', 'Caribbean']], ['use', 'US East Coast', 'atl', ['US East Coast']], ['sam', 'South America East Coast', 'atl', ['Brazil', 'River Plate']],
   ['nwe', 'North-West Europe and Baltic', 'atl', ['Northwest Europe', 'Baltic', 'North Sea']], ['med', 'Mediterranean and Black Sea', 'atl', ['Mediterranean', 'Black Sea']], ['waf', 'West Africa', 'atl', ['West Africa']],
-  ['saf', 'South and East Africa', 'ind', ['South Africa', 'East Africa']], ['meg', 'Middle East Gulf and Red Sea', 'ind', ['Arabian Gulf', 'Red Sea']], ['ind', 'India', 'ind', ['West India', 'East India']],
-  ['sea', 'South-East Asia', 'pac', ['Southeast Asia', 'Indonesia']], ['nea', 'China, Korea and Japan', 'pac', ['China', 'Korea', 'Japan']], ['aus', 'Australia', 'pac', ['West Australia', 'East Australia']], ['naw', 'North America West Coast', 'pac', ['US West Coast', 'Canada West Coast']],
+  ['saf', 'South and East Africa', 'ind', ['South Africa', 'East Africa']], ['meg', 'Middle East Gulf and Red Sea', 'ind', ['Arabian Gulf', 'Red Sea', 'Arabian Sea']], ['ind', 'India', 'ind', ['West India', 'East India']],
+  ['sea', 'South-East Asia', 'pac', ['Southeast Asia', 'Indonesia']], ['nea', 'China, Korea and Japan', 'pac', ['China', 'Korea', 'Japan', 'Taiwan']], ['aus', 'Australia', 'pac', ['West Australia', 'East Australia', 'New Zealand']], ['naw', 'North America West Coast', 'pac', ['US West Coast', 'Canada West Coast', 'Mexico West Coast']],
+  ['saw', 'South America West Coast', 'pac', ['South America West Coast']],
 ].map(([id, name, basin, areas]) => ({ id, name, basin, areas }));
 X.R = Object.fromEntries(X.REG.map(r => [r.id, r]));
 const ofArea = {}; for (const r of X.REG) for (const a of r.areas) ofArea[a] = r.id;
@@ -33,9 +34,9 @@ X.regOf = port => ofArea[(SG.PORTS[port] || {}).region];
 const CODE = { 'CAPE:PHE-QDO': 'C5', 'CAPE:TUB-QDO': 'C3', 'CAPE:PBV-RTM': 'C7', 'CAPE:TUB-RTM': 'C2', 'KMAX:NOL-QDO': 'P7', 'KMAX:SSZ-QDO': 'P8', 'VLCC:RTA-NGB': 'TD3C', 'VLCC:BNY-NGB': 'TD15', 'VLCC:CCH-NGB': 'TD22', 'VLCC:RTA-HOU': 'TD1',
   'SUEZ:BNY-RTM': 'TD20', 'SUEZ:NOV-AUG': 'TD6', 'AFRA:PRI-RTM': 'TD17', 'AFRA:NOV-AUG': 'TD19', 'AFRA:SUL-RTM': 'TD7', 'AFRA:PLC-HOU': 'TD9', 'AFRA:HOU-RTM': 'TD25', 'LR2:RTA-TYO': 'TC1', 'LR2:JUB-RTM': 'TC20', 'LR1:RTA-TYO': 'TC5',
   'MR:RTM-NYC': 'TC2', 'MR:HOU-RTM': 'TC14', 'MR:SIN-SYD': 'TC7', 'MR:ULS-SIN': 'TC11', 'MR:JUB-MBA': 'TC17', 'MR:HOU-SSZ': 'TC18', 'VLGC:RTA-TYO': 'BLPG1', 'VLGC:HOU-RTM': 'BLPG2', 'VLGC:HOU-TYO': 'BLPG3', 'LNG:GLD-TYO': 'BLNG1', 'LNG:SAB-RTM': 'BLNG2', 'LNG:SAB-TYO': 'BLNG3' };
-// container trades: freight in $ per 40-foot box in a normal market (2020 money); the ship type that usually serves them
-const BOX = [['SHA', 'RTM', 'Asia – North Europe', 'NPMX', 1750], ['SHA', 'ALG', 'Asia – Mediterranean', 'NPMX', 1950], ['SHA', 'LAX', 'Transpacific to the US West Coast', 'NPMX', 1850], ['SHA', 'NYC', 'Asia – US East Coast', 'NPMX', 3000], ['SHA', 'SSZ', 'Asia – South America East Coast', 'NPMX', 2300], ['SHA', 'JUB', 'Asia – Middle East Gulf', 'NPMX', 1300],
-  ['RTM', 'NYC', 'Transatlantic westbound', 'PMAX', 2000], ['RTM', 'SSZ', 'North Europe – South America East Coast', 'PMAX', 1150], ['SHA', 'SYD', 'Asia – Australia', 'PMAX', 1350], ['SHA', 'SIN', 'Intra-Asia', 'FEED', 500], ['RTM', 'BNY', 'North Europe – West Africa', 'FEED', 1900], ['JED', 'MBA', 'Red Sea – East Africa', 'FEED', 1250]];
+// container trades and the ship type that usually serves them; freight per 40-foot box comes from js/liner.js
+const BOX = [['SHA', 'RTM', 'Asia – North Europe', 'NPMX'], ['SHA', 'ALG', 'Asia – Mediterranean', 'NPMX'], ['SHA', 'LAX', 'Transpacific to the US West Coast', 'NPMX'], ['SHA', 'NYC', 'Asia – US East Coast', 'NPMX'], ['SHA', 'SSZ', 'Asia – South America East Coast', 'NPMX'], ['SHA', 'JUB', 'Asia – Middle East Gulf', 'NPMX'],
+  ['RTM', 'NYC', 'Transatlantic westbound', 'PMAX'], ['RTM', 'SSZ', 'North Europe – South America East Coast', 'PMAX'], ['SHA', 'SYD', 'Asia – Australia', 'PMAX'], ['SHA', 'SIN', 'Intra-Asia', 'FEED'], ['RTM', 'BNY', 'North Europe – West Africa', 'FEED'], ['JED', 'MBA', 'Red Sea – East Africa', 'FEED']];
 const lngCls = G => { const y = E.year(G); return y >= 2016 ? 'LNG174' : y >= 2006 ? 'LNG160' : 'LNG145'; };
 const mkRoute = (G, key, cls, l) => ({ id: `${key}:${l[0]}-${l[1]}`, key, cls, seg: SG.CLASS[cls].seg, load: l[0], disch: l[1], cargo: l[3], w: l[2], code: CODE[`${key}:${l[0]}-${l[1]}`] || '', from: X.regOf(l[0]), to: X.regOf(l[1]) });
 // all main routes that trade today, per segment
@@ -44,7 +45,7 @@ X.list = (G, seg) => {
   const k = E.year(G) + '/' + lngCls(G); if (lc.k !== k) lc = { k };
   if (!lc.all) {
     lc.all = []; for (const c of SG.CLASSES) { if (c.seg === 'box' || (c.seg === 'lng' && c.id !== lngCls(G))) continue; for (const l of E.lanes(G, c.id)) lc.all.push(mkRoute(G, c.seg === 'lng' ? 'LNG' : c.id, c.id, l)); }
-    for (const b of BOX) lc.all.push({ id: `BOX:${b[0]}-${b[1]}`, key: 'BOX', cls: b[3], seg: 'box', load: b[0], disch: b[1], cargo: 'containers', name: b[2], base: b[4], w: 1, code: '', from: X.regOf(b[0]), to: X.regOf(b[1]) });
+    for (const b of BOX) lc.all.push({ id: `BOX:${b[0]}-${b[1]}`, key: 'BOX', cls: b[3], seg: 'box', load: b[0], disch: b[1], cargo: 'containers', name: b[2], w: 1, code: '', from: X.regOf(b[0]), to: X.regOf(b[1]) });
     lc.by = Object.fromEntries(lc.all.map(r => [r.id, r]));
   }
   return seg && seg !== 'all' ? (lc[seg] = lc[seg] || lc.all.filter(r => r.seg === seg)) : lc.all;
@@ -112,7 +113,7 @@ const past = (G, m) => {
   const day = SG.dayOf(SG.Y0 + Math.floor(m / 12), m % 12, 15), g = k => M.g(G, k, m), cur = { d: day, m, hsfo: g('hsfo'), vlsfo: g('vlsfo'), opexIdx: g('opexIdx'), eua: g('eua') }; cur.comp = m < 240 ? cur.hsfo : cur.vlsfo;
   return { day, mode: G.mode, mk: { simStart: G.mk.simStart, cur, events: events(G).filter(e => m >= e.m && m <= e.m + e.dur + 3).map(e => Object.assign({ end: e.d + e.dur * 30.4 }, e)) } };
 };
-const boxRate = (G, r, tc, idx, dv) => { const z = Math.min(3.6, tc / (SG.CLASS.NPMX.lrBase * idx)); return r.base * idx * (0.35 + 0.65 * Math.pow(z, 1.9)) * dv; };
+const boxPort = p => SG.LN.P[p] ? p : 'LOS'; // the container port next to a bulk port
 const COMM = { ws: 0.0375, pt: 0.05, trip: 0.025 };
 // voyage result of the average ship at earnings of tce $/day: total freight, $/t and the quoted rate
 const price = (W, r, tce) => {
@@ -122,14 +123,14 @@ const price = (W, r, tce) => {
 };
 X.quote = (G, r) => {
   const dv = X.dev(G, r.cls, r.load, r.disch), q = G.mk.cur[r.cls];
-  if (r.seg === 'box') { const rt = E.passage(G, SG.CLASS[r.cls], r.load, r.disch, true, E.defaultAvoid(G)).rt; return { dev: dv, tce: q.tc1 * K, rate: boxRate(G, r, G.mk.cur.NPMX.tc1, E.idx(G), dv), basis: 'box', nm: rt.nm, days: rt.nm / (SG.CLASS[r.cls].speed * 24 * 0.85), tags: rt.tags }; }
+  if (r.seg === 'box') { const rt = E.passage(G, SG.CLASS[r.cls], r.load, r.disch, true, E.defaultAvoid(G)).rt; return { dev: dv, tce: q.tc1 * K, rate: 2 * SG.LN.rate(G, r.load, boxPort(r.disch)).r, basis: 'box', nm: rt.nm, days: rt.nm / (SG.CLASS[r.cls].speed * 24 * 0.85), tags: rt.tags }; }
   const tce = q.spot * K * dv, p = price(G, r, tce); return Object.assign(p, { dev: dv, tce, nm: p.mv.L, days: p.mv.days, tags: p.mv.rt.tags });
 };
 X.fmt = (basis, v) => basis === 'box' ? '$' + Math.round(v / 10) * 10 + '/40 ft box' : E.fmtRate(basis, v);
 // monthly history of a route: [earnings $/day, quoted rate]
 X.month = (G, r, m) => {
   const d = SG.dayOf(SG.Y0 + Math.floor(m / 12), m % 12, 15), dv = X.dev(G, r.cls, r.load, r.disch, d);
-  if (r.seg === 'box') return [M.c(G, r.cls, 'tc1', m) * K, boxRate(G, r, M.c(G, 'NPMX', 'tc1', m), M.g(G, 'opexIdx', m), dv)];
+  if (r.seg === 'box') return [M.c(G, r.cls, 'tc1', m) * K, 2 * SG.LN.rateM(G, past(G, m), r.load, boxPort(r.disch), m)];
   const tce = M.c(G, r.cls, 'spot', m) * K * dv; return [tce, price(past(G, m), r, tce).rate];
 };
 // change of a route's earnings against the same day a month ago
